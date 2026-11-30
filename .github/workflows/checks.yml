@@ -1,0 +1,26 @@
+name: Powerplay checks
+on: [push, pull_request]
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -B -X utf8 tests/auction_2026_server.py
+      - run: python -B -X utf8 tests/test_auction_http.py
+      - run: python -B -X utf8 tests/test_ratings.py
+      - run: python -B -X utf8 tests/test_card_stats.py
+      - run: node tests/auction-2026.mjs
+      - run: node tests/card-stats.mjs
+      - run: node tests/franchise-theme.mjs
+      - run: node tests/simulation.mjs
+      - run: node tests/season-statistics.mjs
+      - run: node tests/simulation-calibration.mjs --check
+      - run: pip install playwright==1.58.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_flows.py

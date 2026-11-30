@@ -12759,9 +12759,9 @@ export const FULL_PURSE = 120.0;
 
 export const AUCTION_MODES = {
   "retentions_2026": {
-    "name": "IPL 2026/27 Retentions",
+    "name": "IPL 2026 Auction Replay",
     "badge": "Official 2026 Squads",
-    "desc": "Choose and customize your franchise retentions! Official 2026 squads retaining for 2027! Customize franchise retentions under BCCI slabs (max 6, max 2 uncapped @ ₹4 Cr).",
+    "desc": "Replay the 2026 auction with real retained contracts and opening purses. Release players for a full contract refund before bidding.",
     "icon": "shield-check",
     "maxRetentions": 6,
     "isLegacy": false,
@@ -12770,7 +12770,7 @@ export const AUCTION_MODES = {
   "mega_2026": {
     "name": "2026 Mega Auction",
     "badge": "BCCI Regulation",
-    "desc": "Classic mega auction format with 2026 squads. Retain up to 6 players under official salary slabs (18/14/11/18/14/4).",
+    "desc": "Classic mega auction format with the updated 2026 squads, including supplied replacements. Retain up to 6 players under official salary slabs (18/14/11/18/14/4).",
     "icon": "crown",
     "maxRetentions": 6,
     "isLegacy": false,

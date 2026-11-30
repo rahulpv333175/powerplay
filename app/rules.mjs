@@ -1,6 +1,6 @@
 // Draft rules, kept apart from the screen code so they can be tested on their own (node app/rules.test.mjs).
 export const SQUAD = 12;
-export let MAX_OVERSEAS = 4, MIN_BOWLERS = 5, REROLLS = 2;
+export let MAX_OVERSEAS = 4, MIN_BOWLERS = 5, REROLLS = 3;
 // the admin screen can change these; importers see the new values straight away
 export function configure({ maxOverseas, minBowlers, rerolls } = {}) {
   if (Number.isInteger(maxOverseas)) MAX_OVERSEAS = Math.max(0, Math.min(SQUAD, maxOverseas));

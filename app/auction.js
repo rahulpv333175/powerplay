@@ -1,3 +1,7 @@
+import { bestLineup, lineupIssues, completeSquads } from './franchise-tools.mjs';
+import { createAuctionFeatures } from './auction-features.mjs';
+import { applyFranchiseTheme } from "./franchise-theme.mjs?v=stats-1";
+import { SEASON_2026 } from "./auction-2026.mjs?v=season-stats-2";
 // Powerplay · IPL Auction System V5
 // 1. Interactive 2026 Retention Chooser: customize your franchise retentions with real-time BCCI deduction slabs
 // 2. Real-Time Multiplayer Auction Room: join via code or direct shareable link, in-room chat, instant franchise switching, retention selection, synchronized live bidding, and host controls
@@ -17,10 +21,20 @@ import {
   getNextBid,
   formatPurse,
   calculatePurse
-} from "./auction-data.js";
+} from "./auction-data.js?v=stats-1";
 import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, chemistry, shifts } from "./rules.mjs";
 
 export function createAuction(ctx) {
+  if (ctx.data?.cards) {
+    ctx.data.officialContracts2026 = SEASON_2026.finalSquads;
+    ctx.data.officialSquads2026 = Object.fromEntries(Object.entries(SEASON_2026.finalSquads).map(([code, squad]) => [SEASON_2026.franchises[code].name, squad.map(p => p.key)]));
+    Object.assign(ctx.data.cards, SEASON_2026.cards);
+    // Every format reads the same performance rating as its displayed card.
+    for (const p of [...AUCTION_PLAYERS, ...ALL_PLAYERS_2026, ...LEGACY_PLAYERS]) {
+      const c=ctx.data.cards[p.key];
+      if(c) Object.assign(p,{bat:c.bat,bowl:c.bowl,overall:c.overall});
+    }
+  }
   const {
     data,
     card,
@@ -174,6 +188,25 @@ export function createAuction(ctx) {
   // Build mode initial setup
   function buildModeSetup(modeKey) {
     const franchises = JSON.parse(JSON.stringify(DEFAULT_FRANCHISES));
+    if (modeKey === "retentions_2026") {
+      for (const [code, source] of Object.entries(SEASON_2026.franchises)) {
+        franchises[code] = structuredClone(source);
+        const f = franchises[code];
+        f.retentions = structuredClone(f.startingSquad);
+        f.squad = f.retentions.map(p => ({ ...p, retention: true }));
+        f.purse = f.startingPurse;
+        f.rtm = 0;
+      }
+      const retained = new Set(Object.values(franchises).flatMap(f => f.squad.map(p => p.key)));
+      return { franchises, pool: structuredClone(SEASON_2026.pool.filter(p => !retained.has(p.key))) };
+    }
+    if (modeKey === "mega_2026" || modeKey === "mega") {
+      for (const [code, roster] of Object.entries(SEASON_2026.finalSquads)) {
+        const f = franchises[code];
+        f.eligibleRoster = structuredClone(roster);
+        f.retentions = roster.filter(p => !p.uncapped).sort((a,b) => b.overall-a.overall).slice(0,5);
+      }
+    }
 
     if (modeKey === "legacy") {
       for (const code in franchises) {
@@ -181,7 +214,7 @@ export function createAuction(ctx) {
         f.retentions = [];
         f.squad = [];
         f.purse = FULL_PURSE;
-        f.rtm = 6;
+        f.rtm = 0;
       }
       return {
         franchises,
@@ -195,11 +228,11 @@ export function createAuction(ctx) {
         f.retentions = [];
         f.squad = [];
         f.purse = FULL_PURSE;
-        f.rtm = 6;
+        f.rtm = 0;
       }
       return {
         franchises,
-        pool: JSON.parse(JSON.stringify(ALL_PLAYERS_2026))
+        pool: structuredClone([...new Map([...Object.values(SEASON_2026.finalSquads).flat(), ...SEASON_2026.pool].map(p=>[p.key,p])).values()])
       };
     }
 
@@ -240,7 +273,7 @@ export function createAuction(ctx) {
         }));
       }
 
-      const pool = ALL_PLAYERS_2026.filter(p => {
+      const pool = [...new Map([...Object.values(SEASON_2026.finalSquads).flat(), ...SEASON_2026.pool].map(p => [p.key, p])).values()].filter(p => {
         const h = p.key ? p.key.split(":")[0] : "";
         return !retainedHashes.has(h);
       });
@@ -248,7 +281,7 @@ export function createAuction(ctx) {
       return { franchises, pool: JSON.parse(JSON.stringify(pool)) };
     }
 
-    // Default: IPL 2026/27 Retentions (Interactive customizable)
+    // Default: IPL 2026 Auction Replay (Interactive customizable)
     const retainedKeys = new Set();
     for (const code in franchises) {
       const f = franchises[code];
@@ -282,7 +315,7 @@ export function createAuction(ctx) {
     } catch {}
 
     const hasM1 = saved?.pool?.some(p => p.category === "M1" || p.set?.includes("Marquee Set 1"));
-    if (saved && saved.franchises && saved.pool && hasM1 && !targetMode) {
+    if (saved && saved.franchises && saved.pool && (saved.dataVersion === 2026113002 || (hasM1 && saved.phase === "room")) && !targetMode) {
       if (!saved.bidTimer) saved.bidTimer = 10;
       return saved;
     }
@@ -292,6 +325,7 @@ export function createAuction(ctx) {
 
     return {
       mode,
+      dataVersion: 2026113002,
       phase: targetMode ? "hub" : (saved?.phase || "hub"), // "hub" | "room" | "rtm" | "squad" | "summary" | "mode" | "mp-lobby" | "mp-hub"
       userTeam: saved?.userTeam || "CSK",
       franchises: setup.franchises,
@@ -320,7 +354,16 @@ export function createAuction(ctx) {
     };
   }
 
+  function refreshRatings(target) {
+    const franchises=Object.values(target.franchises || {});
+    const players=[...(target.pool || []),...(target.soldList || []),...(target.unsoldList || []),...franchises.flatMap(f=>[...(f.squad || []),...(f.retentions || []),...(f.eligibleRoster || []),...(f.startingSquad || [])])];
+    for(const p of players) {
+      const c=data?.cards?.[p.key];
+      if(c) Object.assign(p,{bat:c.bat,bowl:c.bowl,overall:c.overall});
+    }
+  }
   let session = initSession();
+  refreshRatings(session);
   let timerId = null;
   let bidCountdownInterval = null;
   let aiBidTimeout = null;
@@ -331,108 +374,7 @@ export function createAuction(ctx) {
   let broadcastChannel = null;
   let pollAbortController = null;
 
-  const TEAM_THEMES = {
-    CSK: {
-      primary: "#f5b000",
-      secondary: "#004ba0",
-      accent: "#fff3b0",
-      glow: "rgba(245, 176, 0, 0.4)",
-      onPrimary: "#070b1f",
-      gradient: "linear-gradient(135deg, rgba(245, 176, 0, 0.28) 0%, rgba(0, 75, 160, 0.35) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    SRH: {
-      primary: "#ff6a00",
-      secondary: "#1e1e1e",
-      accent: "#ffe2c1",
-      glow: "rgba(255, 106, 0, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(255, 106, 0, 0.28) 0%, rgba(30, 30, 30, 0.5) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    MI: {
-      primary: "#0066cc",
-      secondary: "#cca038",
-      accent: "#b3deff",
-      glow: "rgba(0, 102, 204, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(0, 102, 204, 0.28) 0%, rgba(0, 43, 91, 0.6) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    RCB: {
-      primary: "#d61a2c",
-      secondary: "#1a1a1a",
-      accent: "#ffa3b0",
-      glow: "rgba(214, 26, 44, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(214, 26, 44, 0.28) 0%, rgba(20, 20, 20, 0.6) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    KKR: {
-      primary: "#6b21a8",
-      secondary: "#cca038",
-      accent: "#e8d8ff",
-      glow: "rgba(107, 33, 168, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(107, 33, 168, 0.28) 0%, rgba(35, 15, 60, 0.6) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    RR: {
-      primary: "#ea1a85",
-      secondary: "#004ba0",
-      accent: "#ffc0e0",
-      glow: "rgba(234, 26, 133, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(234, 26, 133, 0.28) 0%, rgba(0, 75, 160, 0.35) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    DC: {
-      primary: "#2563eb",
-      secondary: "#d61a2c",
-      accent: "#bfbfff",
-      glow: "rgba(37, 99, 235, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(180, 20, 30, 0.3) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    PBKS: {
-      primary: "#dc2626",
-      secondary: "#94a3b8",
-      accent: "#ffb0b0",
-      glow: "rgba(220, 38, 38, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(220, 38, 38, 0.28) 0%, rgba(40, 10, 15, 0.6) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    GT: {
-      primary: "#1e3a8a",
-      secondary: "#cca038",
-      accent: "#c4d4ff",
-      glow: "rgba(30, 58, 138, 0.45)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(30, 58, 138, 0.32) 0%, rgba(15, 23, 42, 0.8) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    },
-    LSG: {
-      primary: "#0284c7",
-      secondary: "#ea580c",
-      accent: "#cbe7ff",
-      glow: "rgba(2, 132, 199, 0.4)",
-      onPrimary: "#ffffff",
-      gradient: "linear-gradient(135deg, rgba(2, 132, 199, 0.28) 0%, rgba(15, 30, 55, 0.7) 60%, rgba(7, 11, 31, 0.98) 100%)"
-    }
-  };
-
-  function applyTeamTheme(teamCode) {
-    const f = session.franchises?.[teamCode] || DEFAULT_FRANCHISES[teamCode] || DEFAULT_FRANCHISES.CSK;
-    const theme = TEAM_THEMES[teamCode] || {
-      primary: f?.a || "#f5b000",
-      secondary: f?.b || "#123f92",
-      accent: f?.c || "#fff3b0",
-      glow: (f?.a || "#f5b000") + "40",
-      onPrimary: "#ffffff",
-      gradient: `linear-gradient(135deg, ${(f?.a || "#f5b000")}28 0%, ${(f?.b || "#123f92")}3d 60%, #070b1f 100%)`
-    };
-    if (typeof document !== "undefined" && document.documentElement) {
-      document.documentElement.style.setProperty("--team-primary", theme.primary);
-      document.documentElement.style.setProperty("--team-secondary", theme.secondary);
-      document.documentElement.style.setProperty("--team-accent", theme.accent);
-      document.documentElement.style.setProperty("--team-glow", theme.glow);
-      document.documentElement.style.setProperty("--team-on-primary", theme.onPrimary);
-      document.documentElement.style.setProperty("--team-gradient", theme.gradient);
-    }
-  }
+  const applyTeamTheme = code => applyFranchiseTheme(code);
 
   try {
     broadcastChannel = new BroadcastChannel(BC_NAME);
@@ -443,8 +385,24 @@ export function createAuction(ctx) {
     };
   } catch {}
 
+  function roomSessions() {
+    try { return JSON.parse(localStorage.getItem('powerplay-private-rooms-v1')) || {}; } catch { return {}; }
+  }
+  function rememberRoom() {
+    const mp=session.multiplayer;
+    if(!mp?.sessionToken)return;
+    try { const rooms=roomSessions();rooms[mp.code]={code:mp.code,playerId:mp.playerId,sessionToken:mp.sessionToken,team:session.userTeam};localStorage.setItem('powerplay-private-rooms-v1',JSON.stringify(rooms)); } catch {}
+  }
   function save() {
+    rememberRoom();
     try {
+      if(!session.multiplayer?.active){
+        session.events ??= [];
+        for(const item of [...(session.history||[])].reverse()) {
+          const signature=JSON.stringify([session.lotIndex,item]);
+          if(!session.events.some(e=>e.signature===signature))session.events.push({...item,signature,time:Date.now(),type:item.type||'auction'});
+        }
+      }
       localStorage.setItem(SAVE_KEY, JSON.stringify(session));
     } catch {}
   }
@@ -538,11 +496,12 @@ export function createAuction(ctx) {
     const duration = isMp && mpRoom?.bidTimer ? mpRoom.bidTimer : (session.bidTimer || 10);
 
     bidTimeRemaining = duration;
-    bidStartTime = Date.now();
+    bidStartTime = isMp && mpRoom?.serverDriven ? mpRoom.timerStart * 1000 + (session.clockOffset || 0) : Date.now();
     bidDurationMs = duration * 1000;
 
     // Immediately snap progress bar to 100% width and clear warning/urgent states
-    updateBidTimerDOM(1.0, duration);
+    const initialRemaining=mpRoom?.paused?(mpRoom.pausedRemaining??duration):Math.max(0,duration-(Date.now()-bidStartTime)/1000);
+    updateBidTimerDOM(initialRemaining/duration,Math.ceil(initialRemaining));
 
     bidCountdownInterval = setInterval(() => {
       const isRoomPhase = (isMp && mpRoom ? mpRoom.phase : session.phase) === "room";
@@ -555,7 +514,7 @@ export function createAuction(ctx) {
         return;
       }
 
-      const elapsed = Date.now() - bidStartTime;
+      const elapsed = mpRoom?.paused ? (duration-(mpRoom.pausedRemaining??duration))*1000 : Date.now() - bidStartTime;
       const remainingMs = Math.max(0, bidDurationMs - elapsed);
       const secRemaining = Math.ceil(remainingMs / 1000);
       const fraction = remainingMs / bidDurationMs;
@@ -568,7 +527,7 @@ export function createAuction(ctx) {
         bidCountdownInterval = null;
         if (isMp) {
           const isHost = mpRoom?.players?.find(p => p.id === session.multiplayer.playerId)?.isHost;
-          if (isHost) {
+          if (!mpRoom?.serverDriven && isHost) {
             mpAct("timeout");
           }
         } else {
@@ -580,7 +539,7 @@ export function createAuction(ctx) {
     // Schedule AI counter-bid or multiplayer bot check
     if (isMp) {
       const isHost = mpRoom?.players?.find(p => p.id === session.multiplayer.playerId)?.isHost;
-      if (isHost && mpRoom?.phase === "room" && mpRoom?.gavelCount < 3 && mpRoom?.gavelCount !== -1) {
+      if (!mpRoom?.serverDriven && isHost && mpRoom?.phase === "room" && mpRoom?.gavelCount < 3 && mpRoom?.gavelCount !== -1) {
         const delay = duration === 5 ? 1600 : 3500;
         aiBidTimeout = setTimeout(() => {
           mpAct("ai-check");
@@ -659,6 +618,7 @@ export function createAuction(ctx) {
   }
 
   function scheduleAutoAdvance() {
+    if (session.multiplayer?.room?.serverDriven) return;
     if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
     autoAdvanceTimer = setTimeout(() => {
       autoAdvanceTimer = null;
@@ -738,7 +698,7 @@ export function createAuction(ctx) {
     const leadingTeam = isMp && mpRoom ? mpRoom.leadingTeam : session.leadingTeam;
     const gavelCount = isMp && mpRoom ? mpRoom.gavelCount : session.gavelCount;
     const historyList = isMp && mpRoom ? mpRoom.history : session.history;
-    const nextBid = getNextBid(curBid);
+    const nextBid = session.multiplayer?.active ? nextRoomBid(session.multiplayer.room) : (session.leadingTeam ? getNextBid(curBid) : currentLot()?.basePrice);
     const isLeading = leadingTeam === user.code;
     const leadingF = leadingTeam ? (isMp ? mpRoom.franchises[leadingTeam] : session.franchises[leadingTeam]) : null;
     const isSold = gavelCount >= 3;
@@ -801,13 +761,13 @@ export function createAuction(ctx) {
       } else {
         const paddleBtn = controlsBox.querySelector(".paddle-btn-primary");
         if (paddleBtn) {
-          paddleBtn.disabled = isLeading || user.purse < nextBid;
+          paddleBtn.disabled = !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-nextBid<Math.max(0,18-user.squad.length-1)*.3;
           paddleBtn.innerHTML = `${icon("gavel")} RAISE PADDLE · ${formatPurse(nextBid)}`;
         }
         const incBtns = controlsBox.querySelectorAll(".quick-inc-btn[data-inc]");
         incBtns.forEach(btn => {
           const inc = +btn.dataset.inc;
-          btn.disabled = user.purse < curBid + inc;
+          btn.disabled = !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-curBid-inc<Math.max(0,18-user.squad.length-1)*.3;
         });
 
         // Update auto-bid panel
@@ -894,7 +854,8 @@ export function createAuction(ctx) {
   }
 
   function renderRatingBadge(ovr) {
-    const val = ovr || 75;
+    if (ovr == null) return `<span class="rating-badge">Unrated</span>`;
+    const val = ovr;
     let cls = "badge-tier-blue";
     if (val >= 90) cls = "badge-tier-gold";
     else if (val >= 85) cls = "badge-tier-purple";
@@ -947,6 +908,7 @@ export function createAuction(ctx) {
   }
 
   function scheduleNextTick() {
+    if (session.multiplayer?.room?.serverDriven) return;
     // Single master shot-clock: AI counter-bids are driven by scheduleAiCounterBid()
     if (session.multiplayer?.active) {
       const isHost = session.multiplayer.room?.players.find(p => p.id === session.multiplayer.playerId)?.isHost;
@@ -968,6 +930,9 @@ export function createAuction(ctx) {
   }
 
   function placeBid(teamCode, amount) {
+    const f=session.franchises[teamCode],lot=currentLot();
+    const expected=session.leadingTeam?getNextBid(session.currentBid):lot?.basePrice;
+    if(!lot||session.phase!=='room'||session.gavelCount!==0||session.leadingTeam===teamCode||!Number.isFinite(amount)||amount<expected||!f||f.squad.length>=25||amount>f.purse-Math.max(0,18-f.squad.length-1)*.3+.001||(lot.overseas&&f.squad.filter(p=>p.overseas).length>=8))return false;
     session.currentBid = amount;
     session.leadingTeam = teamCode;
     session.gavelCount = 0;
@@ -979,6 +944,7 @@ export function createAuction(ctx) {
     });
     playSound("bid");
     resetBidTimer();
+    save();
   }
 
   function finalizeSale(lot, winningTeam, price) {
@@ -986,6 +952,7 @@ export function createAuction(ctx) {
     const f = session.franchises[winningTeam];
     f.purse = +(f.purse - price).toFixed(2);
     const boughtItem = {
+      ...lot,
       key: lot.key,
       name: lot.name,
       price,
@@ -1086,39 +1053,10 @@ export function createAuction(ctx) {
   }
 
   function buildPlayingXI(teamCode) {
-    const f = session.franchises[teamCode];
-    if (!f || !f.squad || f.squad.length === 0) return [];
-
-    const sorted = [...f.squad].sort((a, b) => (b.overall || 70) - (a.overall || 70));
-    const xi = [];
-    let overseas = 0;
-
-    const wk = sorted.find(p => p.role === "batter" && (!p.overseas || overseas < 4));
-    if (wk) {
-      xi.push(wk.key);
-      if (wk.overseas) overseas++;
-    }
-
-    for (const p of sorted) {
-      if (xi.length >= 12) break;
-      if (xi.includes(p.key)) continue;
-      if (p.overseas && overseas >= 4) continue;
-      if (p.role === "bowler" || p.role === "all-rounder") {
-        xi.push(p.key);
-        if (p.overseas) overseas++;
-      }
-    }
-
-    for (const p of sorted) {
-      if (xi.length >= 12) break;
-      if (xi.includes(p.key)) continue;
-      if (p.overseas && overseas >= 4) continue;
-      xi.push(p.key);
-      if (p.overseas) overseas++;
-    }
-
-    return xi;
+    return bestLineup(session.franchises[teamCode]?.squad || [], data.cards);
   }
+  const authHeaders = () => ({ Authorization: `Bearer ${session.multiplayer?.sessionToken || ''}` });
+  const nextRoomBid = r => r.leadingTeam ? getNextBid(r.currentBid) : r.pool[r.lotIndex]?.basePrice;
 
   // --- MULTIPLAYER API & SYNCHRONIZATION ENGINE ---
   async function mpAct(action, payload = {}) {
@@ -1126,33 +1064,51 @@ export function createAuction(ctx) {
     try {
       const res = await fetch("/api/auction/act", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
           code: session.multiplayer.code,
+          lotKey: ['bid','next-lot','skip-set','end-auction'].includes(action) ? currentLot()?.key : undefined,
           playerId: session.multiplayer.playerId,
           action,
           ...payload
         })
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Auction action failed.");
       if (data.ok && data.room) {
         onRoomUpdated(data.room);
         broadcastChannel?.postMessage({ code: session.multiplayer.code, room: data.room });
       }
-    } catch {}
+    } catch (error) { showToast(error.message || "Connection lost. Reconnecting…"); }
   }
 
   function onRoomUpdated(room) {
     if (!room || !session.multiplayer?.active) return;
+    if (room.version < (session.multiplayer.room?.version || 0)) return;
+    refreshRatings(room);
+    const oldPaused=session.multiplayer.room?.paused,oldHost=session.multiplayer.room?.hostId,oldPhase=session.multiplayer.room?.phase;
     const oldVersion = session.multiplayer.room?.version || 0;
     const oldBid = session.multiplayer.room?.currentBid || 0;
     const oldGavel = session.multiplayer.room?.gavelCount ?? 0;
     const oldLot = session.multiplayer.room?.lotIndex ?? -1;
 
+    if(oldLot!==room.lotIndex){session.autoBidMax=null;session.userPassed=false;}
     session.multiplayer.room = room;
+    session.connectionStatus = 'Connected';
+    session.clockOffset = Date.now() - room.serverNow * 1000;
+    session.franchises = room.franchises;
+    session.pool = room.pool;
+    session.soldList = room.soldList;
+    session.unsoldList = room.unsoldList;
+    session.mode = room.mode;
+    const team=room.players.find(p=>p.id===session.multiplayer.playerId)?.team || session.userTeam;
+    if(team!==session.userTeam)session.playingXI=null;
+    session.userTeam=team;
+    if(session.playingXI?.some(k=>!session.franchises[team].squad.some(p=>p.key===k)))session.playingXI=null;
+    save();
 
     // Reset bid timer on bid change or lot change
-    if (room.currentBid > oldBid || room.lotIndex !== oldLot) {
+    if (room.serverDriven || room.currentBid > oldBid || room.lotIndex !== oldLot) {
       resetBidTimer();
     }
 
@@ -1168,25 +1124,30 @@ export function createAuction(ctx) {
     }
 
     // Auto-advance UI phase based on multiplayer room phase
-    let phaseChanged = false;
-    if (room.phase === "room" && session.phase !== "room") {
+    let phaseChanged = oldPaused !== room.paused || oldHost !== room.hostId;
+    if (room.phase === "room" && session.phase !== "room" && (oldPhase!==room.phase || ["mp-hub","mp-lobby"].includes(session.phase))) {
       session.phase = "room";
       phaseChanged = true;
+    } else if (room.phase === "summary" && session.phase !== "summary" && (oldPhase!==room.phase || ["room","mp-lobby","mp-hub"].includes(session.phase))) {
+      session.phase = "summary"; phaseChanged = true;
     } else if (room.phase === "squad" && session.phase !== "squad") {
       session.phase = "squad";
       phaseChanged = true;
     }
 
+    if(room.phase==="lobby" && ["mp-hub","hub"].includes(session.phase)){session.phase="mp-lobby";phaseChanged=true;}
+
     // MULTIPLAYER AUTO-BID EVALUATION
-    if (room.phase === "room" && room.gavelCount < 3 && room.gavelCount !== -1) {
+    if (!room.paused && room.phase === "room" && room.gavelCount < 3 && room.gavelCount !== -1) {
       const myTeam = userFranchise().code;
-      const nextBid = getNextBid(room.currentBid);
+      const nextBid = nextRoomBid(room);
       if (session.autoBidMax != null && session.autoBidMax >= nextBid && room.leadingTeam !== myTeam && !session.userPassed) {
         const myF = userFranchise();
         if (myF.purse >= nextBid) {
+          const targetKey=room.pool[room.lotIndex]?.key;
           setTimeout(() => {
-            if (session.multiplayer?.room?.leadingTeam !== myTeam && session.autoBidMax >= getNextBid(session.multiplayer.room.currentBid)) {
-              mpAct("bid", { amount: getNextBid(session.multiplayer.room.currentBid) });
+            if (currentLot()?.key === targetKey && session.multiplayer?.room?.leadingTeam !== myTeam && session.autoBidMax >= nextRoomBid(session.multiplayer.room)) {
+              mpAct("bid", { amount: nextRoomBid(session.multiplayer.room) });
             }
           }, 350);
         }
@@ -1195,7 +1156,7 @@ export function createAuction(ctx) {
 
     // MULTIPLAYER AUTO-ADVANCE AFTER SALE / UNSOLD (Host triggers next lot after 2.5s)
     const isHost = room.players.find(p => p.id === session.multiplayer.playerId)?.isHost;
-    if (isHost && (room.gavelCount >= 3 || room.gavelCount === -1) && !autoAdvanceTimer) {
+    if (!room.serverDriven && isHost && (room.gavelCount >= 3 || room.gavelCount === -1) && !autoAdvanceTimer) {
       scheduleAutoAdvance();
     }
 
@@ -1205,7 +1166,7 @@ export function createAuction(ctx) {
 
     if (stage && !phaseChanged && !lotChanged && session.phase === "room") {
       updateAuctionRoomDOM();
-    } else {
+    } else if (oldVersion !== room.version || phaseChanged || lotChanged) {
       parentRender();
       if (session.phase === "room") {
         resetBidTimer();
@@ -1213,38 +1174,35 @@ export function createAuction(ctx) {
     }
 
     // Host schedules AI or next tick
-    if (isHost && room.phase === "room" && room.gavelCount < 3 && room.gavelCount !== -1) {
+    if (!room.serverDriven && isHost && room.phase === "room" && room.gavelCount < 3 && room.gavelCount !== -1) {
       scheduleNextTick();
     }
   }
 
   async function startMpLongPoll(code) {
-    if (pollAbortController) pollAbortController.abort();
-    pollAbortController = new AbortController();
-
-    while (session.multiplayer?.active && session.multiplayer.code === code) {
-      const curVersion = session.multiplayer.room?.version || 0;
+    pollAbortController?.abort();
+    const controller = new AbortController();
+    pollAbortController = controller;
+    while (!controller.signal.aborted && session.multiplayer?.active && session.multiplayer.code === code) {
       try {
-        const res = await fetch(`/api/auction/poll?code=${code}&version=${curVersion}`, {
-          signal: pollAbortController.signal
-        });
+        const res = await fetch(`/api/auction/poll?code=${encodeURIComponent(code)}&version=${session.multiplayer.room?.version || 0}`, {signal:controller.signal,headers:authHeaders()});
+        const body = await res.json();
         if (!res.ok) {
-          await new Promise(r => setTimeout(r, 2000));
-          continue;
+          if(res.status === 401) {session.connectionStatus='Session expired';parentRender();break;}
+          throw new Error(body.error);
         }
-        const data = await res.json();
-        if (data.room && session.multiplayer?.active) {
-          onRoomUpdated(data.room);
-        }
-      } catch (err) {
-        if (err.name === "AbortError") break;
-        await new Promise(r => setTimeout(r, 2000));
+        if (!controller.signal.aborted && body.room) onRoomUpdated(body.room);
+      } catch (error) {
+        if(controller.signal.aborted)break;
+        session.connectionStatus='Reconnecting…';
+        await new Promise(resolve=>setTimeout(resolve,2000));
       }
     }
   }
 
   // Check URL hash for direct invite link (e.g. #auction-room=ABCD)
   function checkUrlInvite() {
+    if(session.multiplayer?.active)return;
     const hash = window.location.hash || "";
     const m = hash.match(/#auction-room=([A-Za-z0-9]{4,6})/i) || hash.match(/#auction=([A-Za-z0-9]{4,6})/i);
     if (m && m[1]) {
@@ -1258,7 +1216,7 @@ export function createAuction(ctx) {
   // --- ACTIONS ---
   const actions = {
     auction() {
-      session.phase = session.phase === "room" ? "room" : "hub";
+      session.phase = session.multiplayer?.active ? ({lobby:"mp-lobby",room:"room",summary:"summary"}[session.multiplayer.room?.phase] || "mp-hub") : (session.phase === "room" ? "room" : "hub");
       appState().screen = "auction";
       parentRender();
       checkUrlInvite();
@@ -1272,6 +1230,7 @@ export function createAuction(ctx) {
     },
 
     "auc-select-mode"(el) {
+      if(session.multiplayer?.active) {showToast("Leave the current room before switching formats.");return false;}
       const modeKey = el.dataset.mode;
       if (!AUCTION_MODES[modeKey]) return;
       stopTimer();
@@ -1282,18 +1241,10 @@ export function createAuction(ctx) {
     },
 
     "auc-select-team"(el) {
-      const code = el.dataset.code;
-      session.userTeam = code;
-      applyTeamTheme(code);
-      if (session.multiplayer?.active) {
-        if (session.multiplayer.room) {
-          const myPlayer = session.multiplayer.room.players.find(p => p.id === session.multiplayer.playerId);
-          if (myPlayer) myPlayer.team = code;
-        }
-        mpAct("switch-team", { team: code });
-      }
-      save();
-      parentRender();
+      const code=el.dataset.code;
+      if(!session.franchises[code])return false;
+      if(session.multiplayer?.active){mpAct('switch-team',{team:code});return false;}
+      session.userTeam=code;session.playingXI=null;applyTeamTheme(code);save();parentRender();
     },
 
     "auc-join-pick-team"(el) {
@@ -1318,8 +1269,33 @@ export function createAuction(ctx) {
     },
 
     // INTERACTIVE RETENTION CHOOSER MODAL (BCCI IPL Regulations)
-    "auc-choose-retentions"() {
+    "auc-release-player"(el) {
       const f = userFranchise();
+      if (session.mode !== "retentions_2026" || !["hub", "mp-lobby", "mp-hub"].includes(session.phase)) return false;
+      const p = f.squad.find(p => p.key === el.dataset.key);
+      if (!p) return false;
+      if (session.multiplayer?.active) {
+        mpAct("release-player", { key: p.key }).then(() => actions["auc-choose-retentions"]());
+      } else {
+        f.squad = f.squad.filter(x => x.key !== p.key);
+        f.retentions = f.retentions.filter(x => x.key !== p.key);
+        f.purse = +(f.purse + p.price).toFixed(2);
+        session.playingXI=null;
+        if (!session.pool.some(x => x.key === p.key)) session.pool.push({ ...p, basePrice: p.basePrice || .3 });
+        save(); parentRender(); actions["auc-choose-retentions"]();
+      }
+      return false;
+    },
+    "auc-choose-retentions"() {
+      if (session.career?.preseason || !AUCTION_MODES[session.mode]?.allowCustomRetentions) return false;
+      const f = userFranchise();
+      if (session.mode === "retentions_2026") {
+        openSheet(`<div class="row between"><div><span class="eyebrow">2026 auction preparation</span><h2>${esc(f.name)}</h2></div><button class="btn ghost" data-action="close-sheet">Close</button></div>
+          <p>Keep your contracted squad or release players to refund their full contract price. Released players enter the auction pool.</p>
+          <div class="kpis"><div class="kpi"><b>${formatPurse(f.purse)}</b><span>Available purse</span></div><div class="kpi"><b>${f.squad.length}</b><span>Players retained</span></div></div>
+          <p class="muted" style="font-size:12px">Ratings are calculated from your Cricsheet archive. Players with no recorded deliveries are shown as unrated.</p><div class="release-list">${f.squad.map(p => `<div class="release-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas ? "Overseas" : "India"}</small></span><strong>${formatPurse(p.price)}</strong><button class="btn ghost small" data-action="auc-release-player" data-key="${esc(p.key)}">Release</button></div>`).join("") || "<p>No players retained. All released contracts are in your purse.</p>"}</div>`, "Manage retained squad");
+        return false;
+      }
       const roster = f.eligibleRoster || [];
       const currentKeys = new Set(f.retentions.map(r => r.key));
 
@@ -1495,6 +1471,7 @@ export function createAuction(ctx) {
     },
 
     "auc-save-retentions"() {
+      if (session.career?.preseason || !AUCTION_MODES[session.mode]?.allowCustomRetentions) return false;
       const f = userFranchise();
       const roster = f.eligibleRoster || [];
       const chosenKeys = window._activeRetKeys || new Set();
@@ -1552,7 +1529,7 @@ export function createAuction(ctx) {
       for (const code in session.franchises) {
         session.franchises[code].retentions.forEach(r => allRetainedKeys.add(r.key));
       }
-      session.pool = ALL_PLAYERS_2026.filter(p => !allRetainedKeys.has(p.key));
+      session.pool = [...new Map([...Object.values(SEASON_2026.finalSquads).flat(), ...SEASON_2026.pool].map(p => [p.key,p])).values()].filter(p => !allRetainedKeys.has(p.key));
 
       // Sync to multiplayer server if in multiplayer
       if (session.multiplayer?.active) {
@@ -1576,6 +1553,23 @@ export function createAuction(ctx) {
       parentRender();
     },
 
+    "auc-saved-rooms"(){
+      openSheet(`<h2>Saved private rooms</h2><p>Resume on this browser using your saved private room session. Room codes alone cannot recover a manager's seat.</p>${Object.values(roomSessions()).map(r=>`<p><button class="btn" data-action="auc-load-room" data-code="${esc(r.code)}">${esc(r.code)} · ${esc(r.team)}</button></p>`).join('')||'<p>No saved rooms on this browser.</p>'}<button class="btn ghost" data-action="close-sheet">Close</button>`, 'Saved rooms');return false;
+    },
+    "auc-load-room"(el){
+      const saved=roomSessions()[el.dataset.code];if(!saved)return false;
+      pollAbortController?.abort();session.multiplayer={...saved,active:true,room:null};session.phase='mp-hub';closeSheet();actions['auc-resume-room']();return false;
+    },
+    "auc-pause-room"(){mpAct(session.multiplayer?.room?.paused?"resume-clock":"pause");return false;},
+    async "auc-resume-room"() {
+      if(!session.multiplayer?.sessionToken) {showToast('This saved room predates private sessions. Please create or join a new room.');return false;}
+      try {
+        const res=await fetch(`/api/auction/room?code=${encodeURIComponent(session.multiplayer.code)}`,{headers:authHeaders()});
+        const body=await res.json();if(!res.ok)throw Error(body.error);
+        onRoomUpdated(body.room);startMpLongPoll(session.multiplayer.code);
+      }catch(e){showToast(e.message);}
+      return false;
+    },
     "auc-create-room"() {
       const playerName = document.getElementById("mp-host-name")?.value || "Host";
       const team = document.getElementById("mp-host-team")?.value || session.userTeam;
@@ -1594,15 +1588,19 @@ export function createAuction(ctx) {
       })
       .then(r => r.json())
       .then(data => {
+        if(data.error){alert(data.error);return;}
         if (data.code && data.room) {
           session.multiplayer = {
             active: true,
             code: data.code,
             playerId: data.playerId,
+            sessionToken: data.sessionToken,
             room: data.room,
             chatOpen: false
           };
           session.userTeam = team;
+          session.franchises = data.room.franchises;
+          session.pool = data.room.pool;
           session.phase = "mp-lobby";
           save();
           parentRender();
@@ -1639,7 +1637,7 @@ export function createAuction(ctx) {
                   <button type="button" class="mp-team-pick-btn ${isSel ? "selected" : ""}"
                     data-action="auc-join-pick-team" data-code="${f.code}"
                     style="--team-c:${f.a};">
-                    <span class="mp-pick-crest" style="background:${f.a};color:#fff;">${f.ab}</span>
+                    <img class="team-logo" src="icons/teams/${f.code}.svg" alt="${esc(f.name)} logo" width="52" height="52">
                     <span class="mp-pick-name">${f.name}</span>
                     ${isSel ? `<span class="mp-pick-check">✓</span>` : ""}
                   </button>
@@ -1681,11 +1679,15 @@ export function createAuction(ctx) {
             active: true,
             code,
             playerId: data.playerId,
+            sessionToken: data.sessionToken,
             room: data.room,
             chatOpen: false
           };
           const myTeam = data.room.players.find(p => p.id === data.playerId)?.team || team;
           session.userTeam = myTeam;
+          session.franchises = data.room.franchises;
+          session.pool = data.room.pool;
+          session.mode = data.room.mode;
           session.phase = "mp-lobby";
           closeSheet();
           save();
@@ -1738,6 +1740,7 @@ export function createAuction(ctx) {
     "auc-leave-room"() {
       if (!confirm("Leave this multiplayer room?")) return;
       if (pollAbortController) pollAbortController.abort();
+      rememberRoom();
       session.multiplayer = { active: false, code: "", playerId: "", room: null, chatOpen: false };
       session.phase = "hub";
       save();
@@ -1746,10 +1749,12 @@ export function createAuction(ctx) {
 
     // --- LIVE ROOM BIDDING & TIMER CONTROLS ---
     "auc-start-room"() {
+      if(session.multiplayer?.active){actions["auc-resume-room"]();return false;}
       if (session.lotIndex === 0 && session.leadingTeam == null) {
         randomizeFirstLot();
       }
       session.phase = "room";
+      if(session.career)session.career.preseason=false;
       const lot = currentLot();
       if (lot && session.leadingTeam == null) {
         session.currentBid = lot.basePrice || 2.0;
@@ -1791,7 +1796,7 @@ export function createAuction(ctx) {
       const lot = currentLot();
       if (!lot) return;
       const curBid = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.currentBid : session.currentBid;
-      const nextBid = getNextBid(curBid);
+      const nextBid = session.multiplayer?.active ? nextRoomBid(session.multiplayer.room) : (session.leadingTeam ? getNextBid(curBid) : currentLot()?.basePrice);
       const user = userFranchise();
       if (user.purse < nextBid) return;
 
@@ -1838,7 +1843,7 @@ export function createAuction(ctx) {
       const val = parseFloat(inp?.value);
       const user = userFranchise();
       const curBid = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.currentBid : session.currentBid;
-      const nextBid = getNextBid(curBid);
+      const nextBid = session.multiplayer?.active ? nextRoomBid(session.multiplayer.room) : (session.leadingTeam ? getNextBid(curBid) : currentLot()?.basePrice);
       if (!isNaN(val) && val >= nextBid) {
         session.autoBidMax = Math.min(val, user.purse);
         session.userPassed = false;
@@ -1859,7 +1864,7 @@ export function createAuction(ctx) {
       const val = parseFloat(el.dataset.val);
       const user = userFranchise();
       const curBid = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.currentBid : session.currentBid;
-      const nextBid = getNextBid(curBid);
+      const nextBid = session.multiplayer?.active ? nextRoomBid(session.multiplayer.room) : (session.leadingTeam ? getNextBid(curBid) : currentLot()?.basePrice);
       if (!isNaN(val) && val >= nextBid) {
         session.autoBidMax = Math.min(val, user.purse);
         session.userPassed = false;
@@ -1962,7 +1967,7 @@ export function createAuction(ctx) {
     },
 
     "auc-end-auction"() {
-      if (!confirm("End the auction now? Current rosters will be finalized, and any team with fewer than 12 players will be automatically filled from the remaining pool so you can play immediately.")) {
+      if (!confirm("End the auction now? Current rosters will be finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.")) {
         return;
       }
       stopTimer();
@@ -1972,30 +1977,9 @@ export function createAuction(ctx) {
         return;
       }
 
-      const availablePlayers = session.pool.slice(session.lotIndex);
-      for (const code in session.franchises) {
-        const f = session.franchises[code];
-        while (f.squad.length < 12 && availablePlayers.length > 0) {
-          const p = availablePlayers.shift();
-          if (p.overseas && f.squad.filter(s => s.overseas).length >= 8) continue;
-          const cost = Math.min(f.purse, p.basePrice || 2.0);
-          f.purse = +(f.purse - cost).toFixed(2);
-          const bought = {
-            key: p.key,
-            name: p.name,
-            price: cost,
-            role: p.role,
-            category: p.category,
-            overseas: p.overseas,
-            overall: p.overall,
-            team: code,
-            retention: false
-          };
-          f.squad.push(bought);
-          session.soldList.push(bought);
-        }
-      }
-
+      const purchases=completeSquads(session.franchises,[...session.pool.slice(session.lotIndex),...session.unsoldList],data.cards);
+      session.soldList.push(...purchases);
+      for(const p of purchases)session.history.unshift({type:'sold',text:`Squad completion: ${p.name} to ${p.team} at ${formatPurse(p.price)}`,amount:p.price,team:p.team});
       session.phase = "squad";
       session.playingXI = buildPlayingXI(session.userTeam);
       playSound("sold");
@@ -2014,7 +1998,7 @@ export function createAuction(ctx) {
       stopTimer();
       session.phase = "squad";
       const xi = buildPlayingXI(session.userTeam);
-      session.playingXI = (xi && xi.length >= 12) ? xi : (data.teams[userFranchise().name] || xi);
+      session.playingXI = session.playingXI && !lineupIssues(session.playingXI,userFranchise().squad,data.cards).length ? session.playingXI : xi;
       save();
       parentRender();
     },
@@ -2221,7 +2205,9 @@ export function createAuction(ctx) {
     "auc-play-tournament"() {
       const user = userFranchise();
       const xiCandidates = buildPlayingXI(session.userTeam);
-      const xi = session.playingXI || (xiCandidates && xiCandidates.length >= 12 ? xiCandidates : data.teams[user.name]) || [];
+      const xi = session.playingXI || xiCandidates || [];
+      const problems=lineupIssues(xi,user.squad,data.cards);
+      if(problems.length){alert(problems.join("\n"));return false;}
 
       if (xi.length < 12) {
         alert("Please assemble at least 12 players in your squad before starting the tournament!");
@@ -2248,9 +2234,7 @@ export function createAuction(ctx) {
         .filter(f => f.code !== session.userTeam)
         .map(f => {
           let oppXI = buildPlayingXI(f.code);
-          if (oppXI.length < 12) {
-            oppXI = data.teams[f.name] || oppXI;
-          }
+
           return {
             name: f.name,
             players: oppXI,
@@ -2258,17 +2242,27 @@ export function createAuction(ctx) {
           };
         });
 
+      const incomplete=opponents.filter(t=>t.players.length!==12);
+      if(incomplete.length){alert(`Finish squad building before the tournament: ${incomplete.map(t=>t.name).join(", ")} need a legal XII.`);return false;}
+      if(session.career)session.career.preseason=false;
+      save();
       const ast = appState();
       ast.screen = "season";
       ast.name = user.name;
+      ast.franchise = user.code;
       ast.venue = userVenue;
       ast.order = xi;
       ast.opponents = opponents.map(o => o.name);
       ast.seasonSeed = Math.floor(Math.random() * 1000000);
       ast.played = 0;
       ast.tab = "table";
+      ast.statisticsExpanded={};
 
-      window._auctionTournamentTeams = [userObj, ...opponents];
+      ast.auctionTeams = [userObj, ...opponents];
+      window._auctionTournamentTeams = ast.auctionTeams;
+      ast.logged=false;ast.last=null;ast.watch=null;
+      session.lastTournamentSeed=ast.seasonSeed;save();
+      ctx.startSeason?.();
       parentRender();
     }
   };
@@ -2295,10 +2289,10 @@ export function createAuction(ctx) {
                   <h3>IPL 2026 Retentions</h3>
                 </div>
               </div>
-              <p class="mode-desc">Choose your franchise retentions! Pick up to 6 players from your team roster under official BCCI deduction slabs. Real 2026 players in the auction pool.</p>
+              <p class="mode-desc">Start with the real retained contracts and opening purse. Release unwanted players for a full contract refund before the auction.</p>
               <div class="mode-stats-row">
                 <div class="mode-stat-pill"><b>Custom</b> Retentions</div>
-                <div class="mode-stat-pill"><b>~350</b> Pool Size</div>
+                <div class="mode-stat-pill"><b>Expanded</b> Player Pool</div>
                 <div class="mode-stat-pill"><b>2026</b> Stars</div>
               </div>
               <button class="btn ${session.mode === "retentions_2026" ? "primary" : "ghost"} full" data-action="auc-select-mode" data-mode="retentions_2026">
@@ -2393,12 +2387,13 @@ export function createAuction(ctx) {
                 </button>
               </div>
             </div>
-            <h1>Command Your Franchise in the <em>Auction Room</em></h1>
-            <p>${modeInfo.desc}</p>
+            <h1>Your franchise.<br><em>Your next chapter.</em></h1>
+            <p>${session.mode === "retentions_2026" ? "Start with real 2026 retained contracts and opening purses, release players, then bid from an expanded recent-IPL player pool." : modeInfo.desc}</p>
+            <p class="muted" style="font-size:12px">Modern modes use an expanded recent-player pool, separate from Legacy legends. Ratings use the supplied Cricsheet archive; players without deliveries remain unrated.</p>
             <div class="row" style="gap:12px;flex-wrap:wrap">
               <button class="btn primary big" data-action="auc-start-room">${icon("play")} Enter Auction Room</button>
-              <button class="btn ghost" data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4)">
-                ${icon("sparkle")} Choose Retentions (${user.retentions.length})
+              <button class="btn ghost" ${(!AUCTION_MODES[session.mode]?.allowCustomRetentions || session.career?.preseason)?"hidden":""} data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4)">
+                ${icon("sparkle")} ${session.mode === "retentions_2026" ? "Manage retained squad" : "Choose Retentions"} (${user.retentions.length})
               </button>
               <button class="btn ghost" data-action="auc-view-pool">${icon("magnifying-glass")} Pool & Ratings (${session.pool.length})</button>
               <button class="btn ghost" data-action="auc-squad-view">${icon("users-three")} View Squad (${user.squad.length})</button>
@@ -2424,7 +2419,7 @@ export function createAuction(ctx) {
               ${Object.values(session.franchises).map(f => `
                 <div class="franchise-card ${f.code === session.userTeam ? "selected" : ""}" data-action="auc-select-team" data-code="${f.code}">
                   <div class="franchise-card-header">
-                    <div class="franchise-crest" style="background:${f.a};color:#fff">${f.ab}</div>
+                    <img class="team-logo" src="icons/teams/${f.code}.svg" alt="${esc(f.name)} logo" width="52" height="52">
                     <div class="franchise-name-block">
                       <h3>${esc(f.name)}</h3>
                       <span>${esc(f.venue.split(",")[0])}</span>
@@ -2481,7 +2476,7 @@ export function createAuction(ctx) {
                   <h3>Create Auction Room</h3>
                 </div>
               </div>
-              <p class="mode-desc">Create a room, choose format, and share the 4-letter code or invite link with friends.</p>
+              <p class="mode-desc">Create a room, choose format, and share the six-character code or invite link with friends.</p>
               <div class="stack" style="gap:10px;margin-top:6px;">
                 <input type="text" id="mp-host-name" value="Host" placeholder="Your Name"
                   style="padding:8px 12px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:8px;font-size:14px;" />
@@ -2493,7 +2488,7 @@ export function createAuction(ctx) {
                       <button type="button" class="mp-team-pick-btn ${isSel ? "selected" : ""}"
                         data-action="auc-select-team" data-code="${f.code}"
                         style="--team-c:${f.a};">
-                        <span class="mp-pick-crest" style="background:${f.a};color:#fff;">${f.ab}</span>
+                        <img class="team-logo" src="icons/teams/${f.code}.svg" alt="${esc(f.name)} logo" width="52" height="52">
                         <span class="mp-pick-name">${f.name}</span>
                         ${isSel ? `<span class="mp-pick-check">✓</span>` : ""}
                       </button>
@@ -2648,14 +2643,14 @@ export function createAuction(ctx) {
                 <div class="row between" style="align-items:flex-start;flex-wrap:wrap;gap:12px;">
                   <div>
                     <span class="muted" style="font-size:12px">Your Team: <b style="color:#fff">${myFranchise.name}</b></span>
-                    <div style="font-size:15px;margin-top:2px;">Purse: <b style="color:var(--gold)">${formatPurse(myFranchise.purse)}</b> · Retained: <b>${myFranchise.retentions?.length || 0} / 6</b></div>
+                    <div style="font-size:15px;margin-top:2px;">Purse: <b style="color:var(--gold)">${formatPurse(myFranchise.purse)}</b> · Retained: <b>${myFranchise.retentions?.length || 0}${session.mode === "retentions_2026" ? "" : " / 6"}</b></div>
                     <p class="muted" style="font-size:11px;margin:4px 0 0;max-width:380px;">
-                      ✨ You choose ALL retentions for your team (0-6). The other ${Math.max(0, 10 - room.players.length)} AI teams will auto-select retentions on start.
+                      ${session.mode === "retentions_2026" ? "Keep your 2026 contracts or release players for a full refund. AI teams keep their original retained squads." : `Choose up to 6 retentions. AI teams select their retentions on start.`}
                     </p>
                   </div>
                   <div class="row" style="gap:10px;align-items:center;">
-                    <button class="btn ghost" data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4);">
-                      ${icon("sparkle")} Choose Retentions (${myFranchise.retentions?.length || 0})
+                    <button class="btn ghost" ${(!AUCTION_MODES[session.mode]?.allowCustomRetentions || session.career?.preseason)?"hidden":""} data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4);">
+                      ${icon("sparkle")} ${session.mode === "retentions_2026" ? "Manage retained squad" : "Choose Retentions"} (${myFranchise.retentions?.length || 0})
                     </button>
                     <button class="btn ${me.ready ? "ghost" : "primary"}" data-action="auc-mp-toggle-ready">
                       ${me.ready ? "✓ Ready" : "Set Ready"}
@@ -2725,7 +2720,7 @@ export function createAuction(ctx) {
       const leadingTeam = isMp && mpRoom ? mpRoom.leadingTeam : session.leadingTeam;
       const gavelCount = isMp && mpRoom ? mpRoom.gavelCount : session.gavelCount;
       const historyList = isMp && mpRoom ? mpRoom.history : session.history;
-      const nextBid = getNextBid(curBid);
+      const nextBid = session.multiplayer?.active ? nextRoomBid(session.multiplayer.room) : (session.leadingTeam ? getNextBid(curBid) : currentLot()?.basePrice);
       const isLeading = leadingTeam === user.code;
       const leadingF = leadingTeam ? (isMp ? mpRoom.franchises[leadingTeam] : session.franchises[leadingTeam]) : null;
       const isSold = gavelCount >= 3;
@@ -2741,7 +2736,7 @@ export function createAuction(ctx) {
       const neededSlots = Math.max(0, 18 - userSquad.length - 1);
       const minReserve = +(neededSlots * 0.30).toFixed(2);
       const isPurseShort = (user.purse - nextBid) < minReserve;
-      const cannotBid = isLeading || user.purse < nextBid || isOverseasCapped || isSquadCapped;
+      const cannotBid = !!mpRoom?.paused || isLeading || isPurseShort || user.purse < nextBid || isOverseasCapped || isSquadCapped;
 
       return `
         <div class="auction-stage">
@@ -3026,7 +3021,9 @@ export function createAuction(ctx) {
     squad() {
       const user = userFranchise();
       const xiCandidates = buildPlayingXI(session.userTeam);
-      const xi = session.playingXI || (xiCandidates && xiCandidates.length >= 12 ? xiCandidates : data.teams[user.name]) || [];
+      const xi = session.playingXI || xiCandidates || [];
+      const problems=lineupIssues(xi,user.squad,data.cards);
+
       const overseasXI = xi.map(k => card(k)).filter(c => c && c.overseas).length;
 
       return `
@@ -3034,6 +3031,7 @@ export function createAuction(ctx) {
           <div class="row between">
             <div>
               <h1>${esc(user.name)} Assembled Squad</h1>
+              ${problems.length?`<p role="status">${problems.map(esc).join(" ")} <button class="btn ghost" data-action="tools-planner">Open squad planner</button></p>`:""}
               <p class="muted">Total Players: <b>${user.squad.length}</b> · Remaining Purse: <b style="color:var(--gold)">${formatPurse(user.purse)}</b> · Overseas in XI: <b style="color:${overseasXI > 4 ? "var(--hot2)" : "var(--win)"}">${overseasXI} / 4</b></p>
             </div>
             <div class="row" style="gap:10px">
@@ -3149,11 +3147,11 @@ export function createAuction(ctx) {
     // Mobile App Switch & Sleep Resilience: Auto-reconnect on visibility and focus
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && session.multiplayer?.active && session.multiplayer?.code) {
-        fetch(`/api/auction/room?code=${session.multiplayer.code}`)
+        fetch(`/api/auction/room?code=${session.multiplayer.code}`, {headers:authHeaders()})
           .then(res => res.json())
           .then(data => {
             if (data.room) {
-              onMultiplayerUpdate(data.room);
+              onRoomUpdated(data.room);
               startMpLongPoll(session.multiplayer.code);
             }
           })
@@ -3164,10 +3162,10 @@ export function createAuction(ctx) {
     if (typeof window !== "undefined") {
       window.addEventListener("focus", () => {
         if (session.multiplayer?.active && session.multiplayer?.code) {
-          fetch(`/api/auction/room?code=${session.multiplayer.code}`)
+          fetch(`/api/auction/room?code=${session.multiplayer.code}`, {headers:authHeaders()})
             .then(res => res.json())
             .then(data => {
-              if (data.room) onMultiplayerUpdate(data.room);
+              if (data.room) onRoomUpdated(data.room);
             })
             .catch(() => {});
         }
@@ -3175,12 +3173,17 @@ export function createAuction(ctx) {
     }
   }
 
+  const features=createAuctionFeatures({getSession:()=>session,userFranchise,data,esc,openSheet,closeSheet,save,render:parentRender,appState,notify:showToast,seasonResult:ctx.seasonResult});
+  Object.assign(actions,features.actions);
+  if(session.multiplayer?.active && session.multiplayer.sessionToken) setTimeout(()=>actions['auc-resume-room'](),0);
+
   // Watch URL hash for direct invite link on startup
   checkUrlInvite();
 
   return {
+    get teamCode() { return userFranchise()?.code || session.userTeam; },
     screen() {
-      applyTeamTheme(session.userTeam);
+      applyTeamTheme(userFranchise()?.code || session.userTeam);
       if (typeof document !== "undefined") {
         document.body.classList.add("in-auction");
         const dockEl = document.querySelector(".dock");
@@ -3189,7 +3192,7 @@ export function createAuction(ctx) {
           dockEl.classList.add("auction-hidden");
         }
       }
-      return screens[session.phase] ? screens[session.phase]() : screens.hub();
+      return features.toolbar() + (screens[session.phase] ? screens[session.phase]() : screens.hub());
     },
     actions,
     get where() {

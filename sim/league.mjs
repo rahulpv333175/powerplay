@@ -43,8 +43,22 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
         row.runsFor += inn.score; row.ballsFor += faced;
         table.get(other.team).runsAgainst += inn.score; table.get(other.team).ballsAgainst += faced;
       }
-      for (const x of inn.batting) { const r = bat.get(x.player.key) ?? { name: x.player.name, team: inn.team, runs: 0, balls: 0 }; r.runs += x.runs; r.balls += x.balls; bat.set(x.player.key, r); }
-      for (const x of inn.bowling) { const r = bowl.get(x.player.key) ?? { name: x.player.name, team: other.team, wickets: 0, runs: 0, balls: 0 }; r.wickets += x.wickets; r.runs += x.runs; r.balls += x.balls; bowl.set(x.player.key, r); }
+      for (const x of inn.batting) {
+        const key=`${inn.team}|${x.player.key}`;
+        const r=bat.get(key) ?? {key:x.player.key,name:x.player.full??x.player.name,season:x.player.season,team:inn.team,runs:0,balls:0,innings:0,outs:0,fours:0,sixes:0,highest:0,highestNotOut:false,fifties:0,hundreds:0,complete:true};
+        r.runs+=x.runs;r.balls+=x.balls;r.innings=(r.innings??0)+1;r.outs=(r.outs??0)+Number(!!x.out);
+        r.fours=(r.fours??0)+(x.fours??0);r.sixes=(r.sixes??0)+(x.sixes??0);
+        if(x.runs>(r.highest??0)||(x.runs===r.highest&&!x.out)){r.highest=x.runs;r.highestNotOut=!x.out;}
+        r.fifties=(r.fifties??0)+Number(x.runs>=50&&x.runs<100);r.hundreds=(r.hundreds??0)+Number(x.runs>=100);
+        bat.set(key,r);
+      }
+      for (const x of inn.bowling) {
+        const key=`${other.team}|${x.player.key}`;
+        const r=bowl.get(key) ?? {key:x.player.key,name:x.player.full??x.player.name,season:x.player.season,team:other.team,wickets:0,runs:0,balls:0,innings:0,bestWickets:0,bestRuns:null,complete:true};
+        r.wickets+=x.wickets;r.runs+=x.runs;r.balls+=x.balls;r.innings=(r.innings??0)+1;
+        if(x.wickets>r.bestWickets||(x.wickets===r.bestWickets&&(r.bestRuns==null||x.runs<r.bestRuns))){r.bestWickets=x.wickets;r.bestRuns=x.runs;}
+        bowl.set(key,r);
+      }
     }
   }
   if (teams.length % 2) throw new Error("a league needs an even number of teams");
@@ -56,11 +70,15 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
   };
   const standings = () => [...table.values()].map(r => ({ ...r, nrr: r.ballsFor && r.ballsAgainst ? 6 * (r.runsFor / r.ballsFor - r.runsAgainst / r.ballsAgainst) : 0 }))
     .sort((x, y) => y.points - x.points || y.nrr - x.nrr);
-  const top = (map, key) => [...map.values()].sort((x, y) => y[key] - x[key] || x.balls - y.balls).slice(0, 5);
+  const top = (map, key, limit=5) => [...map.values()].sort((x, y) => y[key] - x[key] || x.balls - y.balls).slice(0, limit);
 
   const s = {
     rounds, played: [], playoffs: [], champion: null, done: false,
-    standings, orangeCap: () => top(bat, "runs"), purpleCap: () => top(bowl, "wickets"),
+    standings, orangeCap: (limit=5) => top(bat, "runs",limit), purpleCap: (limit=5) => top(bowl, "wickets",limit),
+    statistics: () => ({
+      batting:[...bat.values()].map(r=>({...r,average:r.complete&&r.outs>0?r.runs/r.outs:null,strikeRate:r.balls>0?100*r.runs/r.balls:null,notOuts:r.complete?r.innings-r.outs:null})),
+      bowling:[...bowl.values()].map(r=>({...r,economy:r.balls>0?6*r.runs/r.balls:null,average:r.wickets>0?r.runs/r.wickets:null,strikeRate:r.wickets>0?r.balls/r.wickets:null}))
+    }),
     get leagueDone() { return s.played.length >= rounds.length; },
     // what the next call to playNext() will play
     upcoming() {
@@ -94,8 +112,8 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
   };
   if (restore) {
     for (const row of restore.table) table.set(row.team, row);
-    for (const [k, v] of restore.bat) bat.set(k, v);
-    for (const [k, v] of restore.bowl) bowl.set(k, v);
+    for (const [k, v] of restore.bat) bat.set(`${v.team}|${v.key??k}`, {...v,complete:v.complete??false});
+    for (const [k, v] of restore.bowl) bowl.set(`${v.team}|${v.key??k}`, {...v,complete:v.complete??false});
     while (drawn < restore.drawn) nextSeed();   // the fixture list above already used the same draws as before
     Object.assign(s, { played: Array.from({ length: restore.played }, () => []), playoffs: restore.playoffs, champion: restore.champion, done: restore.done });
   }

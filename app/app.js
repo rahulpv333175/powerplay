@@ -1,3 +1,6 @@
+import { renderSeasonStatistics, STATISTIC_TABLES } from './season-statistics.mjs';
+import { cardMetrics, cardStatRows, cardStatsLabel } from "./card-stats.mjs?v=season-stats-2";
+import { applyFranchiseTheme, rememberedFranchise, franchiseCode, TEAM_THEMES } from "./franchise-theme.mjs?v=stats-1";
 // Powerplay: IPL Mega Auction, Franchise Strategy & T20 Engine.
 // Everything runs in the browser; the match engine is the same module the tests use.
 // Design system: app/style.css and docs/brand-guidelines.md.
@@ -12,7 +15,7 @@ import { createOnline } from "./online.js";
 import { story, grade, awards } from "./story.mjs";
 import { explain, review } from "./why.mjs";
 import { scout, edges, duel, played } from "./scout.mjs";
-import { createAuction } from "./auction.js";
+import { createAuction } from "./auction.js?v=season-stats-2";
 
 // the mark: a white cricket ball coming in on fire (it reuses the gradients and clip defined once in index.html)
 const MARK = `<svg viewBox="0 2 98 94" aria-hidden="true"><path transform="translate(66 62) rotate(0) scale(1) translate(-66 -62)" fill="url(#fo)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(2) scale(0.85) translate(-66 -62)" fill="url(#fm)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(4) scale(0.7) translate(-66 -62)" fill="#ff5a4a" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(6) scale(0.55) translate(-66 -62)" fill="#ffb9ad" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><circle cx="66" cy="62" r="20.5" fill="url(#wb)"/><g fill="none" clip-path="url(#wbc)"><path d="M61.0 41.5Q71.5 62 65.5 82.5" stroke="#c1121f" stroke-width="11" stroke-dasharray="1 2.4" opacity=".55"/><path d="M57.0 41.5Q67.5 62 61.5 82.5M61.0 41.5Q71.5 62 65.5 82.5M65.0 41.5Q75.5 62 69.5 82.5" stroke="#c1121f" stroke-width="1.35"/></g><circle cx="66" cy="62" r="20.5" fill="none" stroke="#7a0a12" stroke-opacity=".35" stroke-width=".8"/></svg>`;
@@ -161,13 +164,8 @@ const tray = (line, fresh = null) => `<div class="tray"><div class="tray-in"><h3
 // ---------- player card ----------
 function nameParts(name) { const i = name.indexOf(" "); return i < 0 ? ["", name] : [name.slice(0, i), name.slice(i + 1)]; }
 // the season's real numbers for the card face: three for a specialist, four for an all-rounder
-function stats(c) {
-  const avg = c.outs ? (c.runs / c.outs).toFixed(1) : c.runs ? `${c.runs}*` : "–", sr = c.balls ? (100 * c.runs / c.balls).toFixed(0) : "–";
-  const econ = c.bowl_balls ? (6 * c.conceded / c.bowl_balls).toFixed(2) : "–", bowlAvg = c.wkts ? (c.conceded / c.wkts).toFixed(1) : "–";
-  if (c.role === "all-rounder") return [["Runs", c.runs], ["SR", sr], ["Wkts", c.wkts], ["Econ", econ]];
-  if (c.role === "bowler") return [["Wkts", c.wkts], ["Econ", econ], ["Avg", bowlAvg]];
-  return [["Runs", c.runs], ["Avg", avg], ["SR", sr]];
-}
+const stats = cardStatRows;
+
 const full = c => c.full ?? c.name;
 // The picture on each card, drawn for this game: a cricket ball (stitched seam round the middle), a bat, the stumps
 // for a keeper, bat and ball for an all-rounder. One colour, so it takes the card's own tint.
@@ -192,17 +190,18 @@ function playerCard(c, { i = 0, why = null, action = null } = {}) {
   const emblem = keeper ? "stumps" : c.role === "bowler" ? "ball" : c.role === "all-rounder" ? "both" : "bat";
   const cap = c.cap?.includes("orange") ? "Orange Cap" : c.cap?.includes("purple") ? "Purple Cap" : c.styles?.[0] ?? "";
   return `<${tag} class="fc ${tier(c.overall)} ${why ? "blocked" : ""}" style="--a:${t.a};--b:${t.b};--c:${t.c};--i:${i}" ${action ? `data-action="${action}" data-key="${c.key}" aria-label="${esc(full(c))}, ${t.ab} ${c.season}, rated ${c.overall}${why ? ". " + why : ""}"` : ""}>
-    <div class="fc-top"><div><span class="fc-ovr">${c.overall}</span><span class="fc-pos">${pos}</span><span class="fc-nat">${NAT[c.country] ?? esc(c.country.slice(0, 3))}${c.overseas ? " · overseas" : ""}</span></div><div class="fc-club">${t.ab}<small>${c.season}</small></div></div>
+    <div class="fc-top"><div><span class="fc-ovr">${c.overall ?? "–"}</span><span class="fc-pos">${pos}</span><span class="fc-nat">${NAT[c.country] ?? esc(c.country.slice(0, 3))}${c.overseas ? " · overseas" : ""}</span></div><div class="fc-club">${t.ab}<small>${c.season}</small></div></div>
     <span class="fc-emblem" aria-hidden="true">${EMBLEMS[emblem]}</span>
     ${c.styles?.length ? `<span class="fc-styles">${c.styles.slice(0, 4).map(st => `<i class="ph-fill ph-${STYLES[st].icon}" title="${st}" role="img" aria-label="${st}"></i>`).join("")}</span>` : ""}
     <div class="fc-name"><small>${esc(first)}</small>${esc(last)}</div>${cap ? `<span class="fc-cap">${esc(cap)}</span>` : ""}
+    <span class="fc-stats-scope">${esc(cardStatsLabel(c))}</span>
     <dl class="fc-stats n${st.length}">${st.map(([k, v]) => `<div><dd>${v}</dd><dt>${k}</dt></div>`).join("")}</dl>
     ${why ? `<div class="fc-why">${why}</div>` : ""}</${tag}>`;
 }
 
 // ---------- helpers for the home page and the reference pages ----------
 const teamTile = t => { const cs = data.teams[t].map(card), v = Object.values(data.venues).find(x => x.home === t);
-  return `<button class="teamtile" data-action="roster" data-team="${esc(t)}" style="--a:${side(t).a};--b:${side(t).b}">${badge(t, true)}<b>${place(t)}</b><span class="num">Rated ${avg(cs.map(c => c.overall))}</span><span>${esc(v.name.split(",")[0])}</span></button>`; };
+  return `<button class="teamtile" data-action="official-roster" data-team="${esc(t)}" style="--a:${side(t).a};--b:${side(t).b}">${badge(t, true)}<b>${place(t)}</b><span class="num">${data.officialSquads2026?.[t]?.length ?? 0} players · 2026</span><span>${esc(v.name.split(",")[0])}</span></button>`; };
 const topCards = n => Object.keys(data.cards).map(card).filter(c => c.overall != null).sort((a, b) => b.overall - a.overall || b.runs + 20 * b.wkts - a.runs - 20 * a.wkts).slice(0, n);
 function playerGrid() {
   const q = (state.pq ?? "").trim().toLowerCase(), f = FILTERS[state.pf ?? "all"][1];
@@ -218,24 +217,22 @@ const screens = {
     const resume = load(), find = (n, s) => { const [key, c] = Object.entries(data.cards).find(([, c]) => c.name === n && c.season === s); return { key, ...c }; };
     return `<section class="hero">
         <div class="stack">
-          <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 14px;background:rgba(255,59,48,0.14);border:1px solid rgba(255,59,48,0.32);border-radius:20px;width:fit-content;font-size:12px;font-weight:700;color:#ff5247;letter-spacing:0.5px;text-transform:uppercase;">
-            ⚡ Official Powerplay Engine
-          </div>
-          <h1>Dominate the <em>Powerplay.</em></h1>
-          <p class="hero-sub">Live IPL Mega Auction · 2026 Franchise Rosters · Real-Time Bidding</p>
-          <p>Command the hammer in high-stakes mega auctions with real-time timers under BCCI rules, retain your 2026 stars, or draft your dream T20 squad to claim ${prize()}.</p>
+          <span class="eyebrow">POWERPLAY / THE FRANCHISE CLUB</span>
+          <h1>Cricket, on<br><em>your terms.</em></h1>
+          <p class="hero-sub">Ten franchises. One team with your name on it.</p>
+          <p>Take a seat at the auction, build a squad you believe in, and play your way to the trophy.</p>
           <div class="cta">
-            <button class="btn big" data-action="auction" style="background:linear-gradient(135deg,#ff3b30,#ff9500);color:#fff;font-weight:800;border:none;box-shadow:0 4px 22px rgba(255,59,48,0.45);transform:scale(1.02);">${icon("gavel")} IPL Mega Auction</button>
-            <button class="btn primary big" data-action="new">${icon("user")} Single Player</button>
+            <button class="btn primary big" data-action="auction">${icon("gavel")} IPL Mega Auction</button>
+            <button class="btn ghost big" data-action="new">${icon("user")} Single Player</button>
             <button class="btn big multi" data-action="o-open">${icon("users-three")} Multiplayer</button>
             <button class="tile" data-action="club-open">${club ? `${clubCrest(club, false)}<b>${esc(club.team)}</b><span>Managed by ${esc(club.name)} · tap to edit your club</span>` : `${icon("shield-star")}<b>Set up your club</b><span>Name, colours and crest</span>`}</button>
             ${resume && resume.screen !== "home" && resume.screen !== "online" ? `<button class="tile" data-action="resume">${icon("clock-counter-clockwise")}<b>Resume single player</b><span>${resume.screen === "season" ? "Back to your season" : "Finish your draft"}</span></button>` : ""}</div>
         ${cabinet().seasons ? `<p class="cab">${icon("trophy")} <b>${count(cabinet().titles, "title")}</b> in ${count(cabinet().seasons, "season")} · best league finish ${ordinal(cabinet().best)}</p>` : ""}</div>
-        <div class="fan" aria-hidden="true">${[find("JJ Bumrah", 2026) || find("SL Malinga", 2011), find("H Klaasen", 2026) || find("AD Russell", 2019), find("V Kohli", 2026) || find("V Kohli", 2016)].map(c => playerCard(c)).join("")}</div>
+        <aside class="home-feature" aria-label="Your season starts here"><div class="row between"><span class="eyebrow">THE 2026 SEASON</span><span class="season-dot">Ready to play</span></div><div class="home-feature-title">A great squad<br>starts with a call.</div><div class="pitch-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="home-steps"><div><span>01</span><b>Choose your colours</b></div><div><span>02</span><b>Build your squad</b></div><div><span>03</span><b>Make your season</b></div></div><div class="home-feature-foot">10 franchises <span>·</span> 20 overs <span>·</span> Your decisions</div></aside>
       </section>
       <section class="how">
-        <div class="panel">${icon("gavel")}<b>Live IPL Mega Auction</b><span class="muted">Real-time paddle bidding, 5s/10s timer, authentic 2026 franchise squads, BCCI retention slabs & mystery gavel draws.</span></div>
-        <div class="panel">${icon("cards-three")}<b>Build Your Powerplay XI</b><span class="muted">Draft twelve players across modern and classic IPL eras. Impact player rules, max 4 overseas, and balanced bowling.</span></div>
+        <div class="panel">${icon("gavel")}<b>A seat at the auction table</b><span class="muted">Real-time paddle bidding, 5s/10s timer, authentic 2026 franchise squads, BCCI retention slabs & mystery gavel draws.</span></div>
+        <div class="panel">${icon("cards-three")}<b>The team is yours to build</b><span class="muted">Draft twelve players across modern and classic IPL eras. Impact player rules, max 4 overseas, and balanced bowling.</span></div>
         <div class="panel">${icon("trophy")}<b>Win ${prize()}</b><span class="muted">Simulate fourteen league games and playoffs against all 10 franchises on authentic home venues.</span></div>
       </section>
       <section class="stack"><div class="row between"><h2>The sides between you and the trophy</h2><button class="btn ghost" data-action="go" data-s="teams">All ten 2026 squads</button></div>
@@ -248,10 +245,8 @@ const screens = {
 
   // ---------- reference pages ----------
   teams() {
-    return `<section class="stack"><h1>Official 2026 <em>Squads</em></h1>
-      <p class="muted">The official 2026 playing 12 for all ten franchises. Tap one to inspect the line-up, overseas balance, and player ratings.</p>
-      <div class="teamgrid">${Object.keys(data.teams).map(teamTile).join("")}</div>
-      <div class="row"><button class="btn primary big" data-action="new">${icon("user")} Play single player</button><button class="btn ghost" data-action="home">Back</button></div></section>`;
+    const tiles = (action) => Object.keys(data.teams).map(t => `<button class="teamtile" data-action="${action}" data-team="${esc(t)}">${badge(t,true)}<b>${place(t)}</b><span>${action === "official-roster" ? "2026 contracted squad" : "Historical player-season cards"}</span></button>`).join("");
+    return `<section class="stack"><h1>Official 2026 <em>Squads</em></h1><p class="muted">Full 2026 squads, including the supplied replacements. Auction ratings come from the supplied Cricsheet archive; no recorded performances means unrated.</p><div class="teamgrid">${tiles("official-roster")}</div><h2>All-time <em>Squads</em></h2><p class="muted">A separate view of historical player-season cards. These are not the 2026 franchise rosters.</p><div class="teamgrid">${tiles("alltime-roster")}</div><button class="btn ghost" data-action="home">Back</button></section>`;
   },
   players() {
     return `<section class="stack"><h1>Every <em>player</em></h1>
@@ -352,7 +347,7 @@ const screens = {
       ${totalDays > 1 || hasPlayoffs ? `
         <div class="scrollx" data-keep="md-chips" role="group" aria-label="Select matchday" style="gap:6px;margin:8px 0 14px;padding-bottom:4px">
           ${live.played.map((_, i) => `<button class="chip" data-action="matchday-select" data-day="${i}" aria-pressed="${activeDay === i}">MD ${i + 1}</button>`).join("")}
-          ${hasPlayoffs ? `<button class="chip" data-action="matchday-select" data-day="playoffs" aria-pressed="${activeDay === "playoffs"}" style="${activeDay === "playoffs" ? "color:var(--gold);font-weight:700" : ""}">${icon("trophy")} Playoffs</button>` : ""}
+          ${hasPlayoffs ? `<button class="chip" data-action="matchday-select" data-day="playoffs" aria-pressed="${activeDay === "playoffs"}" >${icon("trophy")} Playoffs</button>` : ""}
         </div>
       ` : ""}
       <div class="stack">${[...selectedMatches].sort((a, b) => isMine(b) - isMine(a)).map(m => resultRow(m, all.indexOf(m))).join("")}</div>
@@ -361,7 +356,7 @@ const screens = {
     const views = {
       match: () => `${live.done ? `<div class="title ${live.champion === me ? "" : "plain"}"><i class="ph-fill ph-trophy" aria-hidden="true"></i><h3>Champions</h3><h1>${esc(label(live.champion))}</h1>
             <p class="muted">${live.champion === me ? "Champions. Somebody book the open-top bus." : `You finished ${ordinal(mine + 1)}${live.playoffs.some(isMine) ? " and made the playoffs. So close" : " and missed the playoffs, so they went on without you. There is always next season"}.`}</p>
-            <div class="row" style="justify-content:center"><button class="btn primary big" data-action="new">Go again</button><button class="btn" data-action="home">${icon("house")} Home</button><button class="btn" data-action="review">${icon("question")} Why it went that way</button></div></div>
+            <div class="row" style="justify-content:center">${state.auctionTeams?`<button class="btn primary big" data-action="tools-career">Next franchise season</button>`:""}<button class="btn primary big" data-action="new">Go again</button><button class="btn" data-action="home">${icon("house")} Home</button><button class="btn" data-action="review">${icon("question")} Why it went that way</button></div></div>
             <div class="awards">${[{ icon: "trophy", title: "Record", text: `${row.won} won, ${row.lost} lost · ${ordinal(mine + 1)} in the league` }, ...awards(all, me, label)].map(a => `<div class="panel">${icon(a.icon)}<h3>${a.title}</h3><b>${esc(a.text)}</b></div>`).join("")}</div>`
           : `<div class="fixture" style="--h:${(fx.home === me ? kit(me) : side(fx.home)).a};--w:${(fx.away === me ? kit(me) : side(fx.away)).a}"><div class="row between"><h3>${esc(fx.stage ?? up.stage)}</h3><span class="muted" style="font-size:13px">${icon("map-pin")} ${esc(fx.venue)}</span></div>
             <div class="versus"><div class="side">${badge(fx.home, true)}<b>${esc(label(fx.home))}</b>${form(fx.home)}</div><span class="v">v</span><div class="side">${badge(fx.away, true)}<b>${esc(label(fx.away))}</b>${form(fx.away)}</div></div>
@@ -375,9 +370,7 @@ const screens = {
           ${table.map((r, i) => `<tr class="${r.team === me ? "me" : ""} ${i === 3 ? "cut" : ""}"><td>${i + 1}</td><td class="l">${badge(r.team)}<button class="link" data-action="roster" data-team="${esc(r.team)}">${esc(label(r.team))}</button></td><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td><td><b>${r.points}</b></td><td>${(r.nrr >= 0 ? "+" : "") + r.nrr.toFixed(2)}</td></tr>`).join("")}
         </tbody></table></div><p class="muted" style="font-size:13px">Top four make the playoffs. Tap a side to scout its squad.</p>
         ${matchdayResultsView()}`,
-      stats: () => `<div class="grid2">
-          <div class="panel scroll"><h3><span class="tag orange">Orange Cap</span> Most runs</h3><table><tbody>${live.orangeCap().map((x, i) => `<tr class="${x.team === me ? "me" : ""}"><td>${i + 1}</td><td class="l">${badge(x.team)}${esc(x.name)}</td><td><b>${x.runs}</b></td><td class="muted">SR ${x.balls ? (100 * x.runs / x.balls).toFixed(0) : "–"}</td></tr>`).join("")}</tbody></table></div>
-          <div class="panel scroll"><h3><span class="tag purple">Purple Cap</span> Most wickets</h3><table><tbody>${live.purpleCap().map((x, i) => `<tr class="${x.team === me ? "me" : ""}"><td>${i + 1}</td><td class="l">${badge(x.team)}${esc(x.name)}</td><td><b>${x.wickets}</b></td><td class="muted">econ ${x.balls ? (6 * x.runs / x.balls).toFixed(2) : "–"}</td></tr>`).join("")}</tbody></table></div></div>`,
+      stats: () => renderSeasonStatistics(live.statistics(),{expanded:state.statisticsExpanded,esc,badge,me}),
       squad: () => `<div class="panel stack"><div class="row between"><h3>${esc(me)}</h3><span class="muted" style="font-size:13px">${icon("map-pin")} ${esc(state.venue)}</span></div>
           ${chemLine(state.order.map(card))}<div class="sheetlist">${state.order.map(card).map(prow).join("")}</div>
           <div class="row"><button class="btn" data-action="share-squad">${icon("image")} Share squad</button></div></div>`,
@@ -390,8 +383,8 @@ const screens = {
     return `<section class="stack">
         <div class="kpis"><div class="kpi"><b>${row.won}–${row.lost}</b><span>Won–lost</span></div><div class="kpi"><b>${ordinal(mine + 1)}</b><span>Position</span></div>
           <div class="kpi"><b>${row.points}</b><span>Points</span></div><div class="kpi"><b>${(row.nrr >= 0 ? "+" : "") + row.nrr.toFixed(2)}</b><span>Net run rate</span></div></div>
-        <div class="dash"><div class="stack">${tv("match")}${tv("stats")}</div><div class="stack">${tv("table")}${tv("squad")}</div></div>${tv("feed")}</section>
-      <nav class="tabs" role="tablist" aria-label="Season">${tabBtn("match", "cricket", "Match")}${tabBtn("table", "ranking", "Table")}${tabBtn("stats", "chart-bar", "Caps")}${tabBtn("squad", "users-three", "Squad")}${tabBtn("feed", "chat-circle-text", "Feed")}</nav>`;
+        <div class="dash"><div class="stack">${tv("match")}</div><div class="stack">${tv("table")}${tv("squad")}</div></div>${tv("stats")}${tv("feed")}</section>
+      <nav class="tabs" role="tablist" aria-label="Season">${tabBtn("match", "cricket", "Match")}${tabBtn("table", "ranking", "Table")}${tabBtn("stats", "chart-bar", "Statistics")}${tabBtn("squad", "users-three", "Squad")}${tabBtn("feed", "chat-circle-text", "Feed")}</nav>`;
   },
 
   match() {
@@ -443,6 +436,8 @@ function post(m) {
 }
 // a side's crest: its emblem on its colours (your own side wears the house colours; other drafted sides get a colour from their name)
 function badge(t, big = false) {
+  const officialCode = TEAMS[t]?.[0];
+  if (officialCode && ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG"].includes(officialCode)) return `<span class="crest ${big ? "big" : ""}"><img class="team-logo" src="icons/teams/${officialCode}.svg" alt="${esc(t)} logo"></span>`;
   const mine = t === state.name, theirs = mine ? null : online?.kitOf(t);   // another player's club, in a room
   let k = mine ? kit(t) : theirs?.a ? theirs : side(t);
   if (!TEAMS[t] && !mine && !theirs?.a) { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 360; k = { a: `hsl(${h} 62% 46%)`, b: `hsl(${h} 70% 16%)` }; }
@@ -477,6 +472,11 @@ function readClub() {   // the sheet is redrawn when a colour or crest is chosen
   if (clubDraft && v("club-name") != null) Object.assign(clubDraft, { name: v("club-name").trim().slice(0, 18), team: v("club-team").trim().slice(0, 24), venue: v("club-venue") });
 }
 // any side's twelve, in a sheet
+function referenceRoster(title, subtitle, keys, contracts = []) {
+  const rated=keys.map(card).filter(c=>c.overall!=null), prices=new Map(contracts.map(p=>[p.key,p.price]));
+  return `<div class="row between"><h2>${esc(title)}</h2><button class="btn ghost" data-action="close-sheet">Close</button></div><p class="muted">${esc(subtitle)}</p><p>${keys.length} players · ${rated.length} rated for this season${rated.length ? ` · Average ${avg(rated.map(c=>c.overall))}` : ""}</p><div class="release-list">${keys.map(key=>{const c=card(key);return `<button class="release-row btn ghost" style="width:100%;text-align:left" data-action="peek" data-key="${esc(key)}"><span><b>${esc(full(c))}</b><small>${esc(c.role)} · ${c.overseas ? "Overseas" : "India"}${c.ratingSource ? ` · ${esc(c.ratingSource)}` : ` · ${c.season}`}</small></span><strong>${c.overall ?? "Unrated"}</strong>${prices.has(key)?`<strong>${formatContract(prices.get(key))}</strong>`:""}</button>`;}).join("")}</div>`;
+}
+const formatContract = price => `₹${Number(price).toFixed(2)} Cr`;
 function roster(title, sub, keys) {
   const cs = keys.map(card);
   return `<div class="row between"><div><h2>${esc(title)}</h2><p class="muted" style="font-size:13px">${esc(sub)}</p></div><button class="btn icon ghost" data-action="close-sheet" aria-label="Close squad">${icon("x")}</button></div>
@@ -548,9 +548,10 @@ const scoutReport = (mine, theirs, who, plan = {}, action = null, vs = "") => {
 // during a room's draft: what this card would mean against the players the others already have
 const matchups = (c, others) => edges(c, others, data.h2h);
 function inspect(c, why = blockReason(c, lineup()), action = "pick", wait = null, places = openSlots(c, lineup()), extra = []) {
-  const cells = [];
-  if (c.balls >= 30) cells.push([c.runs, "Runs"], [(100 * c.runs / c.balls).toFixed(0), "Strike rate"], [c.outs ? (c.runs / c.outs).toFixed(1) : "–", "Average"]);
-  if (c.bowl_balls >= 24) cells.push([c.wkts, "Wickets"], [(6 * c.conceded / c.bowl_balls).toFixed(2), "Economy"], [(c.bowl_balls / 6).toFixed(0), "Overs"]);
+  const cells = [], metrics=cardMetrics(c);
+  if(c.statsAvailable!==false) cells.push([c.matches ?? "–", "Matches"], [c.innings ?? "–", "Innings"]);
+  if (c.balls > 0) cells.push([metrics.runs, "Runs"], [metrics.strikeRate, "Strike rate"], [metrics.average, "Batting average"], [c.balls, "Balls faced"], [c.fours ?? "–", "Fours"], [c.sixes ?? "–", "Sixes"]);
+  if (c.bowl_balls > 0) cells.push([metrics.wickets, "Wickets"], [metrics.economy, "Economy"], [metrics.overs, "Overs"], [c.conceded,"Runs conceded"], [metrics.bowlingAverage,"Bowling average"], [metrics.bowlingStrikeRate,"Bowling strike rate"]);
   const notes = [];
   if (c.balls >= 100) {
     const mu = Object.entries(c.mu).map(([t, [, out]]) => [out, t]).sort((x, y) => y[0] - x[0]);
@@ -569,6 +570,8 @@ function inspect(c, why = blockReason(c, lineup()), action = "pick", wait = null
   return `<div class="detail">${playerCard(c)}<div class="stack">
         <div><h2>${esc(full(c))}</h2><p class="muted" style="font-size:14px">${place(c.team, c.season)} ${c.season} · ${c.role}${c.bowl_balls >= 60 ? `, ${c.type}` : ""}</p></div>
         <div class="rated"><div><b>${c.bat ?? "–"}</b><span>Batting</span></div><div><b>${c.bowl ?? "–"}</b><span>Bowling</span></div><div><b>${homeSpot(c)}</b><span>${c.role === "bowler" ? "Bowls" : "Bats best at"}</span></div></div></div></div>
+    <details class="rating-explanation"><summary>How this rating works · Shared scale${c.ratingProvisional ? " · Provisional sample" : ""}</summary><p>Performance rating for IPL ${c.ratingSeason ?? c.season}. Batting balances average (45%), strike rate (35%) and run volume (20%). Bowling balances economy (40%), wicket strike rate (35%) and wicket volume (25%). Every year uses the same benchmark from the supplied archive, so identical records receive identical ratings across seasons. More runs can be offset by a lower average or strike rate. Small samples have a confidence ceiling. Overall follows a batter's batting, a bowler's bowling, or an all-rounder's stronger discipline. No recorded performance means unrated.</p></details>
+    <p class="stats-scope-note">${esc(cardStatsLabel(c))} · ${esc(c.statsSource ?? "Cricsheet")}${c.statsThrough ? ` · Archive through ${esc(c.statsThrough)}` : ""}</p>
     ${cells.length ? `<div class="statgrid">${cells.map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>` : ""}
     ${c.styles.length ? `<div class="styles">${c.styles.map(st => `<div><i class="ph-fill ph-${STYLES[st].icon}" aria-hidden="true"></i><span><b>${st}</b>${STYLES[st].say(c)}</span></div>`).join("")}</div>` : ""}
     ${notes.length ? `<div class="notes">${notes.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
@@ -588,7 +591,7 @@ const closeSheet = () => { $sheet.hidden = true; $sheet.innerHTML = ""; };
 // ---------- match playback: every ball, as a broadcast would show it ----------
 const SPEEDS = [["1×", 1], ["2×", 0.45], ["Fast", 0.1]];
 const SAY = { 0: "dot ball", 1: "quick single", 2: "back for two", 3: "three, good running", 4: "FOUR", 5: "five runs", 6: "SIX", w: "wide", b: "leg bye", W: "OUT", R: "RUN OUT" };
-const kit = t => (t === state.name ? { a: club?.a ?? "#d1121f", b: club?.b ?? "#5c0a12" } : online?.kitOf(t)?.a ? online.kitOf(t) : side(t));   // your side wears your club's colours (the house red until you choose)
+const kit = t => (t === state.name ? state.franchise && TEAM_THEMES[state.franchise] ? { a: TEAM_THEMES[state.franchise].primary, b: TEAM_THEMES[state.franchise].secondary } : { a: club?.a ?? TEAM_THEMES[rememberedFranchise()]?.primary ?? "#d1121f", b: club?.b ?? TEAM_THEMES[rememberedFranchise()]?.secondary ?? "#5c0a12" } : online?.kitOf(t)?.a ? online.kitOf(t) : side(t));   // your side wears your club's colours (the house red until you choose)
 function playback() {
   const m = state.watch, nm = x => x.player?.name ?? x.name, short = n => nameParts(n)[1], el = id => document.getElementById(id);
   const inn = m.innings.map(x => ({ src: x, team: x.team, kit: kit(x.team), score: 0, wkts: 0, legal: 0, crease: [0, 1], next: 2, over: [], bars: [], overRuns: 0, overWk: 0, part: [0, 0], lastWkt: "",
@@ -712,8 +715,8 @@ function playback() {
 
 // ---------- actions ----------
 function buildSeason() {
-  if (window._auctionTournamentTeams) {
-    const teams = window._auctionTournamentTeams;
+  if (state.auctionTeams) {
+    const teams = state.auctionTeams;
     soloTeams = Object.fromEntries(teams.map(t => [t.name, t]));
     live = createSeason(sim, teams, { seed: state.seasonSeed });
     for (let i = 0; i < state.played; i++) live.playNext();
@@ -768,10 +771,19 @@ const actions = {
     state.name = club?.team ?? state.name ?? "My XI";
     if (names.includes(state.name)) state.name += " XI";
     state.opponents = names.filter((_, i) => i !== rest);   // nine of the ten all-time XIs; one sits the season out
-    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), played: 0, last: null });
+    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), played: 0, last: null, statisticsExpanded: {} });
     buildSeason();
   },
   tab(el) { state.tab = el.dataset.t; },
+  "official-roster"(el) {
+    const t=el.dataset.team;
+    openSheet(referenceRoster(`${place(t)} · Official 2026 squad`, "2026 contracts and supplied replacements. Ratings and statistics use the same IPL season in the supplied archive.", data.officialSquads2026[t],data.officialContracts2026[place(t)] ?? []), "Official 2026 squad"); return false;
+  },
+  "alltime-roster"(el) {
+    const t=el.dataset.team, best=new Map();
+    for (const [key,c] of Object.entries(data.cards)) if(c.team===t && c.overall!=null && c.season<2026 && (!best.has(c.id)||c.overall>best.get(c.id).overall)) best.set(c.id,{key,...c});
+    openSheet(referenceRoster(`${place(t)} · All-time squad`, "Best historical season for each player; separate from 2026 contracts", [...best.values()].sort((a,b)=>b.overall-a.overall).slice(0,25).map(c=>c.key)), "All-time squad"); return false;
+  },
   roster(el) {
     const t = el.dataset.team, mine = t === state.name;
     openSheet(roster(mine ? t : `${place(t)} all-time XI`, `Home ground: ${mine ? state.venue : Object.values(data.venues).find(v => v.home === t).name}`, mine ? state.order : data.teams[t]), "Squad"); return false;
@@ -788,6 +800,10 @@ const actions = {
   },
   play() { const mine = playOne().find(isMine); if (mine) Object.assign(state, { screen: "match", watch: mine, watchDone: false }); },
   quick() { playOne(); },
+  "statistics-toggle"(el) {
+    const key=el.dataset.stat;if(!STATISTIC_TABLES.some(t=>t.id===key))return false;
+    state.statisticsExpanded={...state.statisticsExpanded,[key]:!state.statisticsExpanded?.[key]};
+  },
   "sim-all"() { const league = !live.leagueDone; while (!live.done && (!league || !live.leagueDone)) playOne(); },
   skip() { state.watchDone = true; },
   go(el) { state.screen = el.dataset.s; },
@@ -886,6 +902,8 @@ function rollPack(id) {
 }
 let shown = "";
 function render() {
+  const playing = ["season", "match", "squad"].includes(state.screen);
+  applyFranchiseTheme(state.screen === "auction" ? auction?.teamCode : (playing ? state.franchise || franchiseCode(state.name) : undefined) || rememberedFranchise());
   clearInterval(ticker); ticker = null;
   document.querySelector(".toast")?.remove();
   const view = state.screen === "online" ? "o-" + online.phase : state.screen + (state.screen === "season" ? state.tab : "");
@@ -952,14 +970,14 @@ document.addEventListener("change", e => { if (e.target.id === "team-name") stat
 try {
   // the launch animation gets its full run even when the data arrives at once
   let config;
-  [data, config] = await Promise.all([fetch("../sim/data.json").then(r => r.json()), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({})), new Promise(r => setTimeout(r, reduced ? 0 : 2100))]);
+  [data, config] = await Promise.all([fetch("../sim/data.json?v=single-player-3", { cache: "no-store" }).then(r => r.json()), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({})), new Promise(r => setTimeout(r, reduced ? 0 : 2100))]);
   setNeutral(config.settings?.neutral);
   applySettings(config.settings ?? {}, { data, TUNE, configure });   // whatever the admin has changed: rules, engine, ratings
   sim = createSim(data);
   allPacks = packs(data.cards);
   auction = createAuction({
     data, sim, card, playerCard, icon, esc, place, side, nameParts, openSheet, closeSheet, inspect,
-    render, state: () => state, createSeason
+    render, state: () => state, createSeason, startSeason:buildSeason, seasonResult:()=>live?.done?{champion:live.champion}:null
   });
   online = createOnline({ state: () => state, data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post, chemLine, badge, traits, cabinet, tray, slotRow, placed,
     balanceReport, styleNudge, club: () => club, clubCrest, openClub(note) { clubDraft = null; clubSheet(note); }, adoptClub(c) { if (!club && c?.team) { saveClub(c); render(); } } });

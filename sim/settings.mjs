@@ -7,7 +7,7 @@
 //                ratings: { "playerId:season": { bat, bowl } },          re-rated cards
 //                neutral: true }                                         the game drops league and franchise names (app/app.js shows cities and "T20")
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-export const DEFAULTS = { rules: { maxOverseas: 4, minBowlers: 5, rerolls: 2 }, clocks: { pick: 45, lineup: 120, ready: 60 }, engine: {}, ratings: {} };
+export const DEFAULTS = { rules: { maxOverseas: 4, minBowlers: 5, rerolls: 3 }, clocks: { pick: 45, lineup: 120, ready: 60 }, engine: {}, ratings: {} };
 // what each field may be: [lowest, highest, whole numbers only]
 export const LIMITS = { rules: { maxOverseas: [0, 12, true], minBowlers: [4, 5, true], rerolls: [0, 10, true] }, clocks: { pick: [10, 600, true], lineup: [20, 1800, true], ready: [10, 1800, true] },
   engine: { runs: [0.8, 1.25], wickets: [0.7, 1.4], chemistry: [0, 0.05], class: [0, 1], pitchOfTheDay: [0, 0.3] } };

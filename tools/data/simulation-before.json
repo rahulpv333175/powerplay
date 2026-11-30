@@ -1,0 +1,20 @@
+{
+  "real": {
+    "matches": 164,
+    "firstInningsMean": 193.46341463414635,
+    "firstInningsWickets": 6.262195121951219,
+    "chaseWinRate": 0.5182926829268293,
+    "p10": 153,
+    "median": 196,
+    "p90": 235
+  },
+  "simulated": {
+    "matches": 820,
+    "firstInningsMean": 203.1158536585366,
+    "firstInningsWickets": 6.263414634146342,
+    "chaseWinRate": 0.5658536585365853,
+    "p10": 162,
+    "median": 199,
+    "p90": 252
+  }
+}

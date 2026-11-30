@@ -13,11 +13,11 @@
 // The same seed always replays the same match.
 
 const PHASES = ["powerplay", "middle", "death"];
-const RUNS = [0, 1, 2, 3, 4, 6];
+const RUNS = [0, 1, 2, 3, 4, 5, 6];
 const phaseOf = over => (over < 6 ? 0 : over < 15 ? 1 : 2);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
-// Tunable game-feel constants, calibrated in sim/test.mjs against real matches of the last five seasons
+// Checked against archive fixtures by tests/simulation-calibration.mjs.
 export const TUNE = {
   runOut: 0.06,            // share of dismissals that are run-outs (not credited to the bowler)
   legBye: 0.028,           // chance a legal ball also yields a bye or leg-bye (about 3 runs an innings, as in real matches)
@@ -37,6 +37,23 @@ export const TUNE = {
                            // handed two bowlers a side every death over and produced 40-wicket seasons)
   parRate: 10.5, chemistry: 0.008,           // required rate (runs an over) at which a chase feels neutral
 };
+
+// Exponential tilting preserves the observed run distribution while matching the requested mean.
+export function runWeights(weights,target) {
+  const goal=clamp(target,.05,5.8);let lo=-8,hi=8;
+  for(let n=0;n<14;n++){
+    const tilt=(lo+hi)/2;let sum=0,runs=0;
+    for(let i=0;i<RUNS.length;i++){const w=weights[i]*Math.exp(tilt*RUNS[i]);sum+=w;runs+=RUNS[i]*w;}
+    if(runs/sum<goal)lo=tilt;else hi=tilt;
+  }
+  return weights.map((w,i)=>w*Math.exp((lo+hi)/2*RUNS[i]));
+}
+
+// Bowling skill changes credited dismissals, not the batter's separate run-out risk.
+export function dismissalChances(batterRisk,bowlerStrength,runOutShare){
+  const weight=runOutShare+(1-runOutShare)*bowlerStrength;
+  return {total:clamp(batterRisk*weight,.004,.3),runOutGivenDismissal:runOutShare/weight};
+}
 
 export function rng(seed) {   // mulberry32
   let a = seed >>> 0;
@@ -62,31 +79,12 @@ export function createSim(data) {
     const L = data.levels;
     const squad = team.players.map(card).map(p => {
       const lift = 1 + TUNE.chemistry * (team.chem?.[p.key] ?? 0), drop = (team.shift?.[p.key] ?? 0) / (L?.spread ?? 15);
-      let rm = p.rm * lift * Math.exp(-(L?.bat[0] ?? 0.08) * drop);
-      let om = p.om * Math.exp((L?.bat[1] ?? 0.2) * drop);
-      let em = p.em / lift;
-      let wm = p.wm ?? 1.0;
+      const rm = p.rm * lift * Math.exp(-(L?.bat[0] ?? 0.08) * drop);
+      const om = p.om * Math.exp((L?.bat[1] ?? 0.2) * drop);
+      const em = p.em / lift;
+      const wm = p.wm ?? 1.0;
 
-      // Underdog & Low-Rated Player Competitiveness Boost:
-      // Taking lower-rated players does not mean they won't perform!
-      const batRating = p.bat ?? p.overall ?? 70;
-      const bowlRating = p.bowl ?? p.overall ?? 70;
-
-      // If batter is lower-rated (< 82), lift scoring floor and reduce excessive wicket risk
-      if (batRating < 82) {
-        const underdogLift = 1 + 0.14 * ((82 - batRating) / 20);
-        rm = Math.max(rm * underdogLift, 0.98);
-        om = Math.min(om / underdogLift, 1.04);
-      }
-
-      // If bowler is lower-rated (< 82), tighten economy and raise wicket punch
-      if (bowlRating < 82) {
-        const bowlerPunch = 1 + 0.12 * ((82 - bowlRating) / 20);
-        wm = Math.max(wm * bowlerPunch, 0.98);
-        em = Math.min(em / bowlerPunch, 1.02);
-      }
-
-      return { ...p, rm, om, em, wm, batRating, bowlRating };
+      return { ...p, rm, om, em, wm };
     });
     if (squad.length !== 12) throw new Error(`${team.name}: a squad is 12 players, got ${squad.length}`);
     if (new Set(squad.map(p => p.id)).size !== 12) throw new Error(`${team.name}: the same player appears twice`);
@@ -143,13 +141,13 @@ export function createSim(data) {
     const v = venue;
     const innF = second && v ? [v.innings.second.runs / v.overall.runs, v.innings.second.wkts / v.overall.wkts] : [1, 1];
 
-    done: for (let over = 0; over < maxOvers; over++) {
+    for (let over = 0; over < maxOvers; over++) {
       const bowler = plan[over], fig = figures(bowler), ph = phaseOf(over), base = data.base[ph];
       const vk = v?.[bowler.kind]?.[PHASES[ph]] ?? {}, today = Math.exp(bowler.kind === "spin" ? lean : -lean);   // the day's lean, for or against this kind of bowling
       const vRuns = (vk.runs ?? v?.phase[PHASES[ph]].runs ?? 1) / today, vWkts = (vk.wkts ?? v?.phase[PHASES[ph]].wkts ?? 1) * today;
       let ballsThisOver = 0, runsThisOver = 0, extras = 0;
       while (ballsThisOver < 6) {
-        if (extras < 4 && rand() < base.wide) { score++; fig.runs++; runsThisOver++; extras++; log.push([B[striker], fig, "w"]); if (target !== null && score >= target) break done; continue; }
+        if (extras < 4 && rand() < base.wide) { score++; fig.runs++; runsThisOver++; extras++; log.push([B[striker], fig, "w"]); if (target !== null && score >= target) break; continue; }
         const b = B[striker], p = b.player;
         // match-ups: his record against this type of bowling, and on top of it his own record against this very bowler (data.h2h), where the two have met enough for it to mean something
         const bType = bowler.type || (bowler.kind === "spin" ? "off spin" : "right-arm pace");
@@ -168,56 +166,51 @@ export function createSim(data) {
         const batClass = 1 - TUNE.class * clamp(((p.bat ?? 0) - 85) / 14, 0, 1), bowlClass = 1 - TUNE.class * clamp(((bowler.bowl ?? 0) - 85) / 14, 0, 1);
         const gRuns = 1 + (vRuns - 1) * (vRuns < 1 ? batClass : bowlClass), gWkts = 1 + (vWkts - 1) * (vWkts > 1 ? batClass : bowlClass);
 
-        // Fearless intent & match-day breakout form for lower-rated players
-        const isUnderdogBat = (p.batRating ?? p.bat ?? p.overall ?? 75) < 82;
-        b.formMultiplier ??= (isUnderdogBat && rand() < 0.35) ? 1.20 : 1.0;
-        const fearlessDeathBoost = (isUnderdogBat && ph === 2) ? 1.15 : 1.0;
-        const fearlessDeathProtection = (isUnderdogBat && ph === 2) ? 0.88 : 1.0;
+        // Modest match-day variation applies equally to every player, independent of rating.
+        b.formMultiplier ??= .97 + rand() * .06;
+        fig.formMultiplier ??= .97 + rand() * .06;
 
-        const isUnderdogBowl = (bowler.bowlRating ?? bowler.bowl ?? bowler.overall ?? 75) < 82;
-        fig.formMultiplier ??= (isUnderdogBowl && rand() < 0.35) ? 1.18 : 1.0;
-
-        const pOut = clamp(base.out * (p.om ?? 1.0) * fearlessDeathProtection * (p.po?.[ph] ?? 1.0) * ((bowler.wm ?? 1.0) * fig.formMultiplier) * (bowler.pw?.[ph] ?? 1.0) * gWkts * innF[1] * muOut * iOut, 0.004, 0.3);
+        const batterRisk=base.out*(p.om??1)*(p.po?.[ph]??1)*gWkts*innF[1]*muOut*iOut;
+        const bowlerStrength=(bowler.wm??1)*fig.formMultiplier*(bowler.pw?.[ph]??1);
+        const dismissal=dismissalChances(batterRisk,bowlerStrength,data.simulation?.extras.runOut??TUNE.runOut);
         ballsThisOver++; legal++; b.balls++; fig.balls++;
-        if (rand() < pOut) {
+        if (rand() < dismissal.total) {
           wickets++;
-          const runOut = rand() < TUNE.runOut;
+          const runOut = rand() < dismissal.runOutGivenDismissal;
           if (!runOut) fig.wickets++;
           b.out = runOut ? "run out" : `b ${bowler.name}`;
           log.push([b, fig, runOut ? "R" : "W"]);
           fall.push({ wicket: wickets, score, over: `${over}.${ballsThisOver}`, batter: p.name });
-          if (wickets >= maxWickets || next >= order.length) break done;
+          if (wickets >= maxWickets || next >= order.length) break;
           striker = next++;
           continue;
         }
         // scoring: tilt the phase's run distribution so its average moves by the combined multiplier
         const handRate = v && p.hand && v.hand?.[p.hand] ? v.hand[p.hand].runs / v.overall.runs : 1;
-        const M = (p.rm ?? 1.0) * b.formMultiplier * fearlessDeathBoost * (p.pr?.[ph] ?? 1.0) * ((bowler.em ?? 1.0) / fig.formMultiplier) * (bowler.pe?.[ph] ?? 1.0) * gRuns * innF[0] * muRun * (1 + batHere) * (1 - bowlHere)
+        const M = (p.rm ?? 1.0) * b.formMultiplier * (p.pr?.[ph] ?? 1.0) * ((bowler.em ?? 1.0) / fig.formMultiplier) * (bowler.pe?.[ph] ?? 1.0) * gRuns * innF[0] * muRun * (1 + batHere) * (1 - bowlHere)
           * handRate * iRun;
         // the ground first reshapes how runs come (more sixes at Chinnaswamy, more fours at Mohali) ...
-        let sum0 = 0, mean0 = 0;
         const w0 = RUNS.map(r => {
-          const x = base.runs[r] * (v && r === 4 ? v.overall.fours / v.overall.runs : v && r === 6 ? v.overall.sixes / v.overall.runs : 1);
-          sum0 += x; mean0 += r * x;
+          const x = (base.runs[r] ?? 0) * (v && r === 4 ? v.overall.fours / v.overall.runs : v && r === 6 ? v.overall.sixes / v.overall.runs : 1);
           return x;
         });
-        // ... then the whole distribution is tilted so its average lands exactly on the target
-        const tilt = (M * base.mean - mean0 / sum0) / base.var;
-        let total = 0;
-        const w = RUNS.map((r, i) => { const x = w0[i] * Math.exp(tilt * r); total += x; return x; });
+        // Solve the tilted distribution's mean instead of using a linear approximation.
+        const w=runWeights(w0,M*base.mean);
+        const total=w.reduce((sum,x)=>sum+x,0);
         let pick = rand() * total, runs = 6;
         for (let i = 0; i < RUNS.length; i++) { pick -= w[i]; if (pick <= 0) { runs = RUNS[i]; break; } }
-        const bye = runs === 0 && rand() < TUNE.legBye / base.runs[0] ? 1 : 0;   // only off a ball the batter did not score from
+        const bye = runs === 0 && rand() < (data.simulation?.extras.legBye ?? TUNE.legBye) / base.runs[0] ? 1 : 0;   // only off a ball the batter did not score from
         log.push([b, fig, bye ? "b" : String(runs)]);
         score += runs + bye; b.runs += runs; fig.runs += runs; runsThisOver += runs + bye;
         if (runs === 4) b.fours++; if (runs === 6) b.sixes++;
         if ((runs + bye) % 2) [striker, other] = [other, striker];
-        if (target !== null && score >= target) break done;
+        if (target !== null && score >= target) break;
       }
       overs.push({ over: over + 1, bowler: bowler.name, runs: runsThisOver, score, wickets });
+      if(wickets>=maxWickets || wickets>=order.length-1 || (target!==null && score>=target))break;
       [striker, other] = [other, striker];
     }
-    const batting = B.filter(b => b.balls || b.out), bowling = [...W.values()];
+    const batting = B.filter((b,index) => b.balls || b.out || index===striker || index===other || log.some(row=>row[0]===b)), bowling = [...W.values()];
     // codes: "0".."6" runs off the bat, "w" wide, "b" leg bye, "W" wicket, "R" run out; batter and bowler are indexes into the lists below
     return { team: bat.name, score, wickets, balls: legal, overs: `${Math.floor(legal / 6)}.${legal % 6}`,
              batting, bowling, fall, byOver: overs, log: log.map(([b, f, c]) => [batting.indexOf(b), bowling.indexOf(f), c]) };

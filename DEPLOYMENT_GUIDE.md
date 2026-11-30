@@ -1,5 +1,7 @@
 # 🚀 Powerplay · Online Hosting & Deployment Guide
 
+Saved auction rooms now use SQLite. Before deploying, read [room persistence and storage setup](docs/auction-features.md#persistence-and-hosting). The existing Render configuration does not provision persistent storage.
+
 This guide provides simple, step-by-step instructions to host **Powerplay: IPL Mega Auction & Franchise Strategy** online so you and your friends can play together on laptops, tablets, and mobile phones from anywhere.
 
 ---

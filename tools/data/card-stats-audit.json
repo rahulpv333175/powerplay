@@ -1,0 +1,40 @@
+{
+  "matches": 1243,
+  "fromDate": "2008-04-18",
+  "throughDate": "2026-05-31",
+  "nonBoundaryRunningShots": 29,
+  "archiveSha256": "46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495",
+  "cardsAudited": 3862,
+  "fieldsPerCard": 11,
+  "seasonRecordsAudited": 3564,
+  "examples": {
+    "Heinrich Klaasen": {
+      "matches": 15,
+      "innings": 15,
+      "runs": 624,
+      "balls": 390,
+      "fours": 48,
+      "sixes": 31,
+      "outs": 13
+    },
+    "Sai Sudharsan": {
+      "matches": 17,
+      "innings": 17,
+      "runs": 722,
+      "balls": 457,
+      "fours": 75,
+      "sixes": 30,
+      "outs": 16
+    },
+    "Vaibhav Sooryavanshi": {
+      "matches": 16,
+      "innings": 16,
+      "runs": 776,
+      "balls": 327,
+      "fours": 63,
+      "sixes": 72,
+      "outs": 16
+    }
+  },
+  "errors": []
+}
