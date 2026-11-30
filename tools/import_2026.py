@@ -15,6 +15,27 @@ alias={'mohammedshami':'mohammadshami','mohammedsiraj':'mohammedsiraj','quintond
 evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8')); stats=evidence['players']; card_stats=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf-8'));  names={norm(n):pid for n,pid in evidence['aliases'].items()}; cards={};fallback=[]
 simulation=json.loads(Path('tools/data/simulation-evidence.json').read_text(encoding='utf8')) if Path('tools/data/simulation-evidence.json').exists() else None
 if simulation and simulation['model']['archiveSha256']!=card_stats['archiveSha256']:raise ValueError('Rebuild simulation evidence for this archive with tools/build_simulation_model.py --apply before importing squads.')
+CAPPED_INDIANS={norm(x) for x in [
+ 'Virat Kohli','Rohit Sharma','Jasprit Bumrah','Hardik Pandya','Suryakumar Yadav','Rishabh Pant','KL Rahul',
+ 'Shubman Gill','Ravindra Jadeja','Ravichandran Ashwin','Mohammed Shami','Mohammed Siraj','Arshdeep Singh',
+ 'Kuldeep Yadav','Yuzvendra Chahal','Axar Patel','Sanju Samson','Ishan Kishan','Shreyas Iyer','Tilak Varma',
+ 'Yashasvi Jaiswal','Rinku Singh','Ruturaj Gaikwad','Shivam Dube','Mukesh Kumar','Avesh Khan','Ravi Bishnoi',
+ 'Washington Sundar','Shardul Thakur','Deepak Chahar','Bhuvneshwar Kumar','Ishant Sharma','Ajinkya Rahane',
+ 'Venkatesh Iyer','Nitish Kumar Reddy','Abhishek Sharma','Harshit Rana','Varun Chakaravarthy','Khaleel Ahmed',
+ 'T Natarajan','Prasidh Krishna','Sai Sudharsan','Riyan Parag','Dhruv Jurel','Jitesh Sharma','Rajat Patidar',
+ 'Mayank Yadav','Umran Malik','Rahul Chahar','Krunal Pandya','Nitish Rana','Manish Pandey','Karun Nair',
+ 'Vijay Shankar','Jaydev Unadkat','Sandeep Sharma','Mohit Sharma','Harshal Patel','Devdutt Padikkal',
+ 'Prithvi Shaw','Sarfaraz Khan','Shahbaz Ahmed','Akash Deep','MS Dhoni','Dinesh Karthik','Shikhar Dhawan',
+ 'Cheteshwar Pujara','Wriddhiman Saha','Mayank Agarwal','Deepak Hooda','Rahul Tripathi','Navdeep Saini',
+ 'Chetan Sakariya','Kamlesh Nagarkoti','Shivam Mavi','Tushar Deshpande','Ramandeep Singh','sai kishore',
+ 'R Sai Kishore','Naman Dhir','Suyash Sharma','Ashutosh Sharma','Shashank Singh','Prabhsimran Singh'
+]}
+def is_uncapped(p,overseas,c):
+ if p.get('category')=='Uncapped' or p.get('uncapped') is True:return True
+ if p.get('category')=='Capped' or overseas:return False
+ if c.get('overall') is None:return True
+ return norm(p['name']) not in CAPPED_INDIANS
+
 def player(p):
  n=p['name'];match=lookup.get(norm(n)) or lookup.get(alias.get(norm(n),'')); role={'Batter':'batter','Wicket-Keeper':'batter','All-Rounder':'all-rounder','Bowler':'bowler'}.get(p.get('role'),'batter')
  if match:
@@ -42,7 +63,7 @@ def player(p):
  overseas=p.get('overseas'  ,c.get('overseas',False));wk=p.get('role')=='Wicket-Keeper' or c.get('wk',False)
  cards[key]={**c,'country':p.get('nationality') or c.get('country') or 'Unknown','role':role,'overseas':overseas,'wk':wk,'team':src['franchises'].get(p.get('team'),{}).get('name',c.get('team',''))}
  cat=p.get('set') or ('WK1' if wk else 'FA1' if role=='bowler' else 'AL1' if role=='all-rounder' else 'BA1')
- return dict(key=key,name=n,role=role,overseas=overseas,isWK=wk,overall=c.get('overall'),bat=c.get('bat'),bowl=c.get('bowl'),styles=c.get('styles',[]),price=p.get('priceCr',p.get('soldPriceCr',0)),basePrice=p.get('basePriceCr') or .3,category=cat,set=cat,uncapped=p.get('category')=='Uncapped')
+ return dict(key=key,name=n,role=role,overseas=overseas,isWK=wk,overall=c.get('overall'),bat=c.get('bat'),bowl=c.get('bowl'),styles=c.get('styles',[]),price=p.get('priceCr',p.get('soldPriceCr',0)),basePrice=p.get('basePriceCr') or .3,category=cat,set=cat,uncapped=is_uncapped(p,overseas,c))
 franchises={};final={}
 for code,meta in src['franchises'].items():
  f=dict(old['DEFAULT_FRANCHISES'][code]);roster=[player(p) for p in src['squads'] if p['team']==code]; retained=[player(p) for p in src['squads'] if p['team']==code and p['status']!='Auction Bought']
