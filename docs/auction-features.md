@@ -47,3 +47,7 @@ The auction flow suite plays two complete 74-match seasons and exercises carried
 Browser checks use development-only Playwright: `pip install playwright`, `python -m playwright install chromium`, then `python tests/browser_flows.py`. The test starts its own temporary server and database; it does not use production rooms.
 
 Browser automation setup follows the [official Playwright Python library documentation](https://playwright.dev/python/docs/library).
+
+### Auction ability ratings
+
+Modern auction OVR uses the last three IPL seasons: 60% best supported season and 40% recent form weighted 3:2:1. Supported seasons require 120 batting balls or 60 bowling balls; cameos are used only when no supported season exists. Missing evidence stays unrated. Season statistics and historical season performance ratings remain separate. This is a game ability estimate, not an official rating.

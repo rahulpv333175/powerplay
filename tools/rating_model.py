@@ -29,3 +29,24 @@ def rate(record,baseline,role):
         bowl=grade(bowl_score,r['bowl_balls'],180)
     overall=bat if role=='batter' else bowl if role=='bowler' else max((x for x in (bat,bowl) if x is not None),default=None)
     return dict(bat=bat,bowl=bowl,overall=overall,ratingSource='Cricsheet archive',ratingScope='season',ratingBalls=r['balls'],ratingBowlBalls=r['bowl_balls'],ratingProvisional=(r['bowl_balls']<180 if role=='bowler' else r['balls']<300 if role=='batter' else (r['balls']<300 and r['bowl_balls']<180)))
+
+
+def auction_ability(seasons, pid, year, baseline, role):
+    """Sustained three-season ceiling plus recent form; never use future seasons."""
+    samples=[]
+    for age in range(3):
+        record=seasons.get(f'{pid}:{year-age}')
+        if record:
+            samples.append((age, rate(record, baseline, role), record))
+    result={}
+    for field, balls, minimum in [('bat','balls',120),('bowl','bowl_balls',60)]:
+        supported=[(age,r[field]) for age,r,record in samples if record[balls]>=minimum and r[field] is not None]
+        available=supported or [(age,r[field]) for age,r,record in samples if r[field] is not None]
+        if available:
+            weights=[3-age for age,value in available]
+            form=sum(value*w for (age,value),w in zip(available,weights))/sum(weights)
+            result[field]=round(.6*max(value for age,value in available)+.4*form)
+        else:result[field]=None
+    result['overall']=result['bat'] if role=='batter' else result['bowl'] if role=='bowler' else max((v for v in result.values() if v is not None),default=None)
+    result.update(ratingBalls=sum(record['balls'] for age,r,record in samples),ratingBowlBalls=sum(record['bowl_balls'] for age,r,record in samples),ratingScope='recent IPL ability',ratingSeason=year,ratingModel='auction-ability-v1',ratingSource='Cricsheet archive',ratingYears=[year-age for age,r,record in samples])
+    return result

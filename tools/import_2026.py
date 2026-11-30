@@ -1,6 +1,7 @@
 import json,re,unicodedata,hashlib,subprocess,sys
 from pathlib import Path
 from build_simulation_model import profile
+from rating_model import auction_ability
 src=json.loads(Path(sys.argv[1] if len(sys.argv)>1 else 'tools/data/ipl_2026_auction_squads.json').read_text(encoding='utf-8'))
 old=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import * as a from './app/auction-data.js'; console.log(JSON.stringify(a));"],encoding='utf-8')); sim=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
 def norm(n):return re.sub('[^a-z0-9]','',unicodedata.normalize('NFKD',n).lower())
@@ -69,11 +70,12 @@ for code in franchises:
   cards[p['key']].update(team=franchises[code]['name'],role=p['role'],wk=p['isWK'],full=p['name'],overseas=p['overseas'])
 for c in cards.values():
  c['overall']=c['bat'] if c['role']=='batter' else c['bowl'] if c['role']=='bowler' else max((v for v in (c['bat'],c['bowl']) if v is not None),default=None)
+ c.update(auction_ability(card_stats['seasons'],c['id'],2026,evidence['commonBenchmark'],c['role']))
  c['ratingProvisional']=c['ratingBowlBalls']<180 if c['role']=='bowler' else c['ratingBalls']<300 if c['role']=='batter' else (c['ratingBalls']<300 and c['ratingBowlBalls']<180)
 for p in pool + [p for squad in final.values() for p in squad] + [p for f in franchises.values() for p in f['startingSquad'] + f['eligibleRoster']]:
  c=cards[p['key']]
  p.update(bat=c['bat'],bowl=c['bowl'],overall=c['overall'],overseas=c['overseas'])
 unique=lambda ps:list({p['key']:p for p in reversed(ps)}.values())
-result=dict(cap=125,franchises=franchises,finalSquads=final,pool=unique(pool),cards=cards,unratedPlayers=sorted({c['full'] for c in cards.values() if c['overall'] is None}),ratingMethod=evidence['method'],ratingModel=evidence['modelVersion'])
+result=dict(cap=125,franchises=franchises,finalSquads=final,pool=unique(pool),cards=cards,unratedPlayers=sorted({c['full'] for c in cards.values() if c['overall'] is None}),ratingMethod='Auction ability: last three IPL seasons, 60% best supported season plus 40% recent form weighted 3:2:1. Season statistics remain separate. No evidence means unrated.',ratingModel='auction-ability-v1')
 Path('app/auction-2026.mjs').write_text('// Generated from supplied squads and Cricsheet deliveries. No evidence means unrated.\nexport const SEASON_2026 = '+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 print('Generated',len(cards),'cards; unrated',len(result['unratedPlayers']));print('MI starting purse',franchises['MI']['startingPurse'])

@@ -1,7 +1,7 @@
 import sys,unittest,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from rating_model import rate,reference
+from rating_model import rate,reference,auction_ability
 class Ratings(unittest.TestCase):
  baseline=dict(average=30,strikeRate=140,runs=400,economy=8,bowlingStrikeRate=22,wickets=16)
  def record(self,**values):return dict(dict(runs=0,balls=0,outs=0,bowl_balls=0,conceded=0,wkts=0),**values)
@@ -21,7 +21,7 @@ class Ratings(unittest.TestCase):
   self.assertEqual(r['overall'],r['bowl'])
  def test_real_2026_rankings_and_dominance(self):
   data=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf-8').split('export const SEASON_2026 = ',1)[1].rstrip(';\n'))
-  named={c['full']:c for c in data['cards'].values()}
+  named={c['full']:c for c in json.loads(Path('sim/data.json').read_text(encoding='utf8'))['cards'].values() if c['season']==2026}
   self.assertGreater(named['Virat Kohli']['bat'],named['Ramandeep Singh']['bat'])
   self.assertGreaterEqual(named['Shubman Gill']['bat'],named['Sai Sudharsan']['bat'])
   cards=[c for c in named.values() if c['role']=='batter' and c['balls']>=300 and c['outs']]
@@ -29,6 +29,17 @@ class Ratings(unittest.TestCase):
    for b in cards:
     if a['runs']>=b['runs'] and a['runs']/a['outs']>=b['runs']/b['outs'] and a['runs']/a['balls']>=b['runs']/b['balls']:
      self.assertGreaterEqual(a['bat'],b['bat'],(a['full'],b['full']))
+ def test_all_auction_abilities_and_preserved_stats(self):
+  modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
+  source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
+  baseline=reference(list(source['seasons'].values()))
+  for c in modern['cards'].values():
+   expected=auction_ability(source['seasons'],c['id'],2026,baseline,c['role'])
+   for field in ['bat','bowl','overall']:self.assertEqual(c[field],expected[field],(c['full'],field))
+  bumrah=next(c for c in modern['cards'].values() if c['full']=='Jasprit Bumrah')
+  self.assertGreaterEqual(bumrah['overall'],80)
+  for squad in [modern['pool'],*modern['finalSquads'].values(),*[f[k] for f in modern['franchises'].values() for k in ['startingSquad','eligibleRoster']]]:
+   for p in squad:self.assertEqual(p['overall'],modern['cards'][p['key']]['overall'])
  def test_every_base_card_matches_its_season_model(self):
   data=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
   evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8'))

@@ -36,8 +36,9 @@ const evidence=JSON.parse(fs.readFileSync('tools/data/cricsheet-ratings.json','u
 for(const c of Object.values(season.cards)) {
   assert(c.country);
   if(c.overall==null){assert.equal(c.bat,null);assert.equal(c.bowl,null);continue;}
-  const record=evidence.seasons[`${c.id}:${c.season}`];assert(record,c.full);
-  for(const field of ['bat','bowl'])assert.equal(c[field],record[field],`${c.full}: ${field}`);
+  assert.equal(c.ratingScope,'recent IPL ability');
+  assert(c.ratingYears.length>0 && c.ratingYears.every(y=>y<=2026&&y>=2024),c.full);
+  assert(c.overall>=35&&c.overall<=99,c.full);
 }
 for(const [code,squad] of Object.entries(season.finalSquads))for(const p of squad)assert.equal(season.cards[p.key].team,season.franchises[code].name);
 console.log('PASS: ratings and statistics match archive records, unrated cards stay null, official ownership is preserved');
