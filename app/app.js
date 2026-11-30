@@ -47,7 +47,7 @@ function side(team, season = 9999) {
   if (neutral && CITY[team]) { const [, a, b, c] = TEAMS[team]; return { ab: CITY[team], a, b, c }; }
   if (team === "Delhi Capitals" && season <= 2018) return { ab: "DD", a: "#d71920", b: "#12235e", c: "#ffd9a0" };   // Daredevils era
   if (team === "Punjab Kings" && season <= 2020) return { ab: "KXIP", a: "#dd1f2d", b: "#5a0d14", c: "#e6e8ea" };  // Kings XI era
-  const [ab, a, b, c] = TEAMS[team] ?? [team, "#3a4270", "#151a3a", "#ffd76a"];
+  const [ab, a, b, c] = TEAMS[team] ?? [team || "Unassigned", "#3a4270", "#151a3a", "#ffd76a"];
   return { ab, a, b, c };
 }
 const place = (team, season) => side(team, season).ab;
@@ -65,8 +65,9 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let data, sim, allPacks, online, admin, auction, live = null, ticker = null;
 const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   // the multiplayer server, or "" when this host is it
 let state = { screen: "home" };
+let appReady = false;
 const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
-const card = key => ({ key, ...data.cards[key] });
+const card = key => ({ key, ...data.cards[key], styles: data.cards[key]?.styles || [], country:data.cards[key]?.country || "Unknown" });
 const squadCards = () => (state.picks ?? []).map(card);
 const lineup = () => (state.slots ?? emptyLineup()).map(k => k && card(k));   // the twelve places, null where empty
 const label = team => (team === state.name ? team : place(team));
@@ -944,10 +945,12 @@ function render() {
 document.addEventListener("click", e => {
   if (e.target === $sheet) return closeSheet();
   const el = e.target.closest("[data-action]");
-  if (!el || el.disabled) return;
+  if (!el || el.disabled || !appReady) return;
   const before = state.screen;
   if (el.closest(".menu")) closeSheet();
-  if ((actions[el.dataset.action] ?? online.actions[el.dataset.action] ?? auction?.actions[el.dataset.action] ?? admin.actions[el.dataset.action])(el) === false) return;   // sheet-only and server requests redraw themselves
+  const handler=actions[el.dataset.action] ?? online?.actions[el.dataset.action] ?? auction?.actions[el.dataset.action] ?? admin?.actions[el.dataset.action];
+  if(!handler)return;
+  if (handler(el) === false) return;   // sheet-only and server requests redraw themselves
   render();
   if (state.screen !== before || ["pick", "reroll", "tab"].includes(el.dataset.action)) scrollTo({ top: 0 });
 });
@@ -984,6 +987,8 @@ try {
   try { state.o = JSON.parse(localStorage.getItem(KEEP + "-online")) ?? undefined; } catch {}
   admin = createAdmin({ API, data, TUNE, state: () => state, render, icon, esc, place, closeSheet,
     reapply(settings) { setNeutral(settings.neutral); applySettings(settings, { data, TUNE, configure }); allPacks.splice(0, allPacks.length, ...packs(data.cards)); } });   // packs hold copies of the cards
+  appReady = true;
+  document.querySelectorAll('header button[disabled]').forEach(button=>button.disabled=false);
   online.arrive();   // back from Google or an email sign-in link
   const invite = (location.hash.match(/^#room-([A-Za-z]{5})$/) ?? [])[1]?.toUpperCase();
   if (/^#auction/i.test(location.hash)) { state.screen = "auction"; auction?.actions?.auction?.(); }

@@ -111,4 +111,57 @@ class AuctionTests(unittest.TestCase):
    self.assertLessEqual(sum(p['overseas'] for p in f['squad']),4)
    self.assertTrue(any(self.catalog.cards[p['key']].get('wk') or p.get('isWK') or p.get('category')=='WK' for p in f['squad']))
 
+class AuctionLiveRegressionTests(AuctionTests):
+ def test_skip_player_marks_only_current_lot_and_requires_host(self):
+  self.create('full_2026');guest=self.service.join(dict(code=self.host['code'],playerName='Guest'))
+  self.act('ready',guest,ready=True);p=self.start()
+  with self.assertRaises(AuctionError):self.act('skip-player',guest)
+  self.act('skip-player')
+  self.assertEqual(self.room['lotIndex'],1)
+  self.assertEqual([x['key'] for x in self.room['unsoldList']],[p['key']])
+  next_player=self.service.lot(self.room);self.act('bid',amount=next_player['basePrice']);self.act('skip-player')
+  self.assertEqual(self.room['lotIndex'],2)
+  self.assertEqual([x['key'] for x in self.room['soldList']],[next_player['key']])
+ def make_rtm(self):
+  self.create('mega_2026','MI')
+  available={p['key']:p for p in self.room['pool']}
+  p=next(available[p['key']] for p in self.room['franchises']['MI']['eligibleRoster'] if p['key'] in available)
+  other=next(x for x in self.room['pool'] if x['key']!=p['key'])
+  self.room['pool']=[p,other];self.room['lotIndex']=0;self.room['phase']='room';self.room['currentBid']=p['basePrice']
+  self.service._bid(self.room,'CSK',p['basePrice'],'AI')
+  self.service._finish(self.room)
+  self.assertEqual(self.room['rtmPending']['team'],'MI')
+  return p
+ def test_rtm_pause_resume_preserves_decision_deadline(self):
+  p=self.make_rtm();self.now+=3;self.act('pause');remaining=self.room['_remaining'];self.now+=100;self.service.tick(self.room)
+  self.assertFalse(self.room['soldList']);self.act('resume-clock')
+  self.assertAlmostEqual(self.room['rtmPending']['deadline'],self.now+remaining)
+  self.assertEqual(self.service.view(self.room)['clockDuration'],12)
+  self.now+=remaining+.1;self.service.tick(self.room)
+  self.assertEqual(self.room['soldList'][0]['key'],p['key']);self.assertEqual(self.room['soldList'][0]['team'],'CSK')
+ def test_end_waits_for_rtm_then_honours_the_bid(self):
+  p=self.make_rtm();self.act('end-auction');self.assertEqual(self.room['phase'],'room');self.assertIn('rtmPending',self.room)
+  self.act('rtm',use=False);self.assertEqual(self.room['phase'],'summary')
+  sales=[x for x in self.room['soldList'] if x['key']==p['key']]
+  self.assertEqual(len(sales),1);self.assertEqual(sales[0]['team'],'CSK');self.assertEqual(sales[0]['price'],p['basePrice'])
+ def test_skip_preserves_current_sale_and_marks_every_skipped_player(self):
+  self.create('full_2026');pool=self.room['pool'];group=pool[0]['set'];expected={p['key'] for p in pool if p['set']==group};p=self.start()
+  self.act('bid',amount=p['basePrice']);self.act('skip-set')
+  self.assertEqual(len(self.room['soldList']),1);self.assertEqual(self.room['soldList'][0]['key'],p['key'])
+  self.assertEqual({x['key'] for x in self.room['unsoldList']},expected-{p['key']})
+  self.assertNotEqual(self.service.lot(self.room)['set'],group)
+  self.assertTrue(any(e['type']=='sold' and e['key']==p['key'] for e in self.room['history']))
+ def test_all_sets_contiguous_until_the_entire_pool_is_resolved(self):
+  from auction_sets import ORDER
+  self.create('full_2026');self.start();seen=[];keys=[]
+  while self.service.lot(self.room):
+   p=self.service.lot(self.room);seen.append(ORDER[p['set']]);keys.append(p['key']);self.service._finish(self.room);self.service._next(self.room)
+  self.assertEqual(seen,sorted(seen));self.assertEqual(len(keys),len(set(keys)));self.assertEqual(self.room['phase'],'summary')
+  self.assertEqual(len(self.room['unsoldList']),len(keys))
+ def test_end_preserves_live_bid_and_history_after_next_player(self):
+  self.create('full_2026');p=self.start();self.act('bid',amount=p['basePrice']);self.now+=11;self.service.tick(self.room);self.act('next-lot')
+  self.assertTrue(any(e['type']=='sold' and e['key']==p['key'] for e in self.room['history']))
+  next_player=self.service.lot(self.room);self.act('bid',amount=next_player['basePrice']);self.act('end-auction')
+  self.assertEqual(self.room['phase'],'summary');self.assertEqual(sum(p['key']==next_player['key'] for p in self.room['soldList']),1)
+
 if __name__=='__main__':unittest.main()

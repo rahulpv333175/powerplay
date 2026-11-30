@@ -2,6 +2,7 @@
 import copy,hashlib,json,math,os,secrets,sqlite3,threading,time
 from pathlib import Path
 from auction_catalog import Catalog
+from auction_sets import prepare_pool
 
 class AuctionError(Exception):
  def __init__(self,message,status=400):super().__init__(message);self.status=status
@@ -64,7 +65,7 @@ class AuctionService:
  def view(self,r):
   keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','rtmPending','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed']
   result={k:copy.deepcopy(r.get(k)) for k in keys};result['players']=[{k:v for k,v in p.items() if k!='lastSeen'}|{'online':self.clock()-p['lastSeen']<35} for p in r['players']]
-  return result|dict(serverDriven=True,serverNow=self.clock(),persistence='sqlite',paused=r.get('paused',False),pausedRemaining=r.get('_remaining',r['bidTimer']))
+  return result|dict(serverDriven=True,serverNow=self.clock(),persistence='sqlite',paused=r.get('paused',False),pausedRemaining=r.get('_remaining',r['bidTimer']),timerEndsAt=r.get('_advanceAt',r['timerStart']+r['bidTimer']) if r.get('rtmPending') or r['gavelCount'] in (3,-1) else r['timerStart']+r['bidTimer'],clockDuration=12 if r.get('rtmPending') else 2.5 if r['gavelCount'] in (3,-1) else r['bidTimer'])
  def _identity(self,r,name,team,host=False):
   if not isinstance(name,str) or len(name.strip())>40:raise AuctionError('Use a display name up to 40 characters.')
   pid=secrets.token_hex(8);token=secrets.token_urlsafe(32)
@@ -117,7 +118,7 @@ class AuctionService:
   if r['leadingTeam']==team:raise AuctionError('Your franchise already leads this lot.')
   if not self.can_buy(f,lot,amount):raise AuctionError('This bid exceeds the purse reserve, squad or overseas limit.')
   r.update(currentBid=amount,leadingTeam=team,leadingPlayer=name,timerStart=self.clock(),_aiAt=self.clock()+1.5)
-  self._event(r,'bid',f'{name} ({team}) bids ₹{amount:.2f} Cr.',team=team,amount=amount,key=lot['key'])
+  self._event(r,'bid',f"{lot['name']}: {name} ({team}) bids ₹{amount:.2f} Cr.",team=team,amount=amount,key=lot['key'])
  def _complete_sale(self,r,lot,team,amount,used_rtm=False):
   f=r['franchises'][team]
   if not self.can_buy(f,lot,amount):raise AuctionError('The leading franchise is no longer eligible for this player.')
@@ -125,6 +126,8 @@ class AuctionService:
   msg=f"RTM! {f['code']} matched ₹{amount:.2f} Cr for {lot['name']}." if used_rtm else f"{lot['name']} sold to {f['code']} for ₹{amount:.2f} Cr."
   self._event(r,'sold',msg,team=f['code'],amount=amount,key=lot['key'])
   r['_advanceAt']=self.clock()+2.5
+  control=r.pop('_afterResolution',None)
+  if control:self._apply_control(r,control)
  def _finish(self,r):
   lot=self.lot(r)
   if not lot:return
@@ -135,7 +138,7 @@ class AuctionService:
    if rtm_team:
     humans={p['team'] for p in r['players']}
     if rtm_team in humans:
-     r['rtmPending']=dict(team=rtm_team,amount=amount,originalTeam=r['leadingTeam'],lotKey=lot['key']);r['gavelCount']=2;r['_advanceAt']=self.clock()+12;return
+     r['rtmPending']=dict(team=rtm_team,amount=amount,originalTeam=r['leadingTeam'],lotKey=lot['key'],deadline=self.clock()+12);r['gavelCount']=2;r['_advanceAt']=r['rtmPending']['deadline'];return
     if self.valuation(r['franchises'][rtm_team],lot)>=amount:
      r['franchises'][rtm_team]['rtm']-=1;self._complete_sale(r,lot,rtm_team,amount,True);return
    self._complete_sale(r,lot,r['leadingTeam'],amount,False)
@@ -145,8 +148,32 @@ class AuctionService:
   r['lotIndex']+=1
   if not self.lot(r):r['phase']='summary';self._chat(r,'Auction complete.');return
   # Draw randomly within the next set while keeping the remaining sets grouped.
-  start=r['lotIndex'];group=r['pool'][start].get('set');indices=[i for i in range(start,len(r['pool'])) if r['pool'][i].get('set')==group];pick=secrets.choice(indices);r['pool'][start],r['pool'][pick]=r['pool'][pick],r['pool'][start]
-  r.update(currentBid=self.lot(r)['basePrice'],leadingTeam=None,leadingPlayer=None,gavelCount=0,timerStart=self.clock(),history=[],_aiAt=self.clock()+1.5)
+  start=r['lotIndex'];r['pool']=prepare_pool(r['pool'],self.catalog.set_cards,start,r['mode']);group=r['pool'][start].get('set');indices=[i for i in range(start,len(r['pool'])) if r['pool'][i].get('set')==group];pick=secrets.choice(indices);r['pool'][start],r['pool'][pick]=r['pool'][pick],r['pool'][start]
+  r.update(currentBid=self.lot(r)['basePrice'],leadingTeam=None,leadingPlayer=None,gavelCount=0,timerStart=self.clock(),_aiAt=self.clock()+1.5)
+ def _request_control(self,r,control):
+  if r.get('rtmPending'):r['_afterResolution']=control;return
+  if r['gavelCount']==0 and r['leadingTeam']:
+   r['_afterResolution']=control;self._finish(r);return
+  self._apply_control(r,control)
+ def _apply_control(self,r,control):
+  lot=self.lot(r)
+  if lot and r['gavelCount']==0:
+   r['leadingTeam']=None;self._finish(r)
+  if control['type']=='skip-player':
+   self._next(r)
+  elif control['type']=='skip':
+   group=control['set'];start=r['lotIndex']+1
+   skipped=[p for p in r['pool'][start:] if p['set']==group];pending=[p for p in r['pool'][start:] if p['set']!=group]
+   for p in skipped:
+    if not any(u['key']==p['key'] for u in r['unsoldList']):r['unsoldList'].append(p)
+    self._event(r,'unsold',f"{p['name']} · Unsold (set skipped).",key=p['key'])
+   r['pool']=r['pool'][:start]+skipped+pending;r['lotIndex']+=len(skipped);self._next(r)
+  else:
+   purchases=self.catalog.completion(r['franchises'],r['pool'][r['lotIndex']:]+r['unsoldList'])
+   r['soldList'].extend(purchases);owned={p['key'] for p in r['soldList']};r['unsoldList']=[p for p in r['unsoldList'] if p['key'] not in owned]
+   for bought in purchases:self._event(r,'sold',f"Squad completion: {bought['name']} to {bought['team']} at base price.",team=bought['team'],amount=bought['price'],key=bought['key'])
+   r['phase']='summary';self._chat(r,'Host ended the auction. Affordable available players completed incomplete playing squads.')
+
  def _ai(self,r):
   lot=self.lot(r);amount=self.next_bid(r['currentBid']) if r['leadingTeam'] else lot['basePrice'];humans={p['team'] for p in r['players']}
   candidates=[f for t,f in r['franchises'].items() if t not in humans and t!=r['leadingTeam'] and self.can_buy(f,lot,amount) and self.valuation(f,lot)>=amount]
@@ -174,7 +201,7 @@ class AuctionService:
   with r['cond']:
    p=self._member(r,token);action=body.get('action');host=p['id']==r['hostId'];f=r['franchises'][p['team']]
    if body.get('playerId') and body['playerId']!=p['id']:raise AuctionError('Room session does not own this player.',403)
-   host_actions={'start','start-auction','next-lot','skip-set','end-auction','set-bid-timer','pause','resume-clock'}
+   host_actions={'start','start-auction','next-lot','skip-player','skip-set','end-auction','set-bid-timer','pause','resume-clock'}
    if action in host_actions and not host:raise AuctionError('Only the host can do that.',403)
    if body.get('lotKey') and self.lot(r) and body['lotKey']!=self.lot(r)['key']:raise AuctionError('The auction moved to another lot.',409)
    if action=='chat':
@@ -227,27 +254,34 @@ class AuctionService:
    elif action=='set-bid-timer':
     value=body.get('timer')
     if value not in (5,10):raise AuctionError('Choose 5 or 10 seconds.')
+    if r.get('rtmPending') or r['gavelCount'] in (3,-1):raise AuctionError('Change the bid clock on the next player.')
     r.update(bidTimer=value,timerStart=self.clock())
+    if r.get('paused'):r['_remaining']=value
    elif action=='next-lot':
     if r['phase']!='room' or r['gavelCount'] not in (3,-1):raise AuctionError('Resolve this lot first.')
     self._next(r)
+   elif action=='skip-player':
+    if r['phase']!='room' or not self.lot(r):raise AuctionError('No active auction.')
+    if body.get('lotKey')!=self.lot(r)['key']:raise AuctionError('Refresh this lot before skipping.',409)
+    self._request_control(r,dict(type='skip-player'))
    elif action=='skip-set':
-    if r['phase']!='room':raise AuctionError('No active auction.')
-    group=self.lot(r).get('set')
-    if r['gavelCount']==0:r['leadingTeam']=None;self._finish(r)
-    self._next(r)
-    while self.lot(r) and self.lot(r).get('set')==group:r['leadingTeam']=None;self._finish(r);self._next(r)
+    if r['phase']!='room' or not self.lot(r):raise AuctionError('No active auction.')
+    self._request_control(r,dict(type='skip',set=self.lot(r)['set']))
    elif action=='end-auction':
     if r['phase']!='room':raise AuctionError('No active auction.')
-    if r['gavelCount']==0:r['leadingTeam']=None;self._finish(r)
-    purchases=self.catalog.completion(r['franchises'],r['pool'][r['lotIndex']:]+r['unsoldList'])
-    r['soldList'].extend(purchases)
-    for bought in purchases:self._event(r,'sold',f"Squad completion: {bought['name']} to {bought['team']} at base price.",team=bought['team'],amount=bought['price'],key=bought['key'])
-    r['phase']='summary';self._chat(r,'Host ended the auction. Affordable available players completed incomplete playing squads.')
+    self._request_control(r,dict(type='end'))
    elif action in ('pause','resume-clock'):
     if r['phase']!='room':raise AuctionError('No active auction.')
-    if action=='pause':r['_remaining']=max(0,r['bidTimer']-(self.clock()-r['timerStart']));r['paused']=True
-    else:r['timerStart']=self.clock()-r['bidTimer']+r.get('_remaining',r['bidTimer']);r['paused']=False;r['_aiAt']=self.clock()+1.5
+    if action=='pause':
+     deadline=r.get('_advanceAt') if r.get('rtmPending') or r['gavelCount'] in (3,-1) else r['timerStart']+r['bidTimer']
+     r['_remaining']=max(0,deadline-self.clock());r['paused']=True
+    else:
+     remaining=r.get('_remaining',r['bidTimer'])
+     if r.get('rtmPending') or r['gavelCount'] in (3,-1):
+      r['_advanceAt']=self.clock()+remaining
+      if r.get('rtmPending'):r['rtmPending']['deadline']=r['_advanceAt']
+     else:r['timerStart']=self.clock()-r['bidTimer']+remaining
+     r['paused']=False;r['_aiAt']=self.clock()+1.5
    elif action in ('timeout','tick','ai-check','ping'):return dict(ok=True,room=self.view(r))
    else:raise AuctionError('Unknown auction action.')
    self._commit(r);return dict(ok=True,room=self.view(r))

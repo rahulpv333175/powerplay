@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from online_rules import open_slots,legal_lineup,positions,is_bowler
 
 ROOT = Path(__file__).resolve().parent
 MODES = {
@@ -247,23 +248,22 @@ class OnlineService:
             self._save_room(r)
         return {"code": r["code"]}
 
-    def _deal_pack(self, r, exclude_ids=None):
-        taken = {k for p in r["players"] for k in p["picks"]}
-        exclude = set(exclude_ids or [])
-        candidates = [
-            p for p in self.packs
-            if p["id"] not in exclude and any(c["key"] not in taken for c in p["cards"])
-        ]
-        if not candidates:
-            candidates = [p for p in self.packs if any(c["key"] not in taken for c in p["cards"])]
-        pack = random.choice(candidates)
-        avail = [c["key"] for c in pack["cards"] if c["key"] not in taken]
-        return {"id": pack["id"]}, avail
+    def _deal_pack(self, r, exclude_ids=None, picker=None):
+        taken={self.cards[k]['id'] for p in r['players'] for k in p['picks']}
+        player=picker or next((p for p in r['players'] if p['id']==(r.get('draft') or {}).get('turn')),r['players'][0])
+        def available(pack):return [c for c in pack['cards'] if c['id'] not in taken]
+        def eligible(pack):return any(open_slots(c,player['slots'],self.cards) for c in available(pack))
+        exclude=set(exclude_ids or [])
+        candidates=[p for p in self.packs if p['id'] not in exclude and eligible(p)]
+        if not candidates:candidates=[p for p in self.packs if eligible(p)]
+        if not candidates:raise OnlineError('No remaining squad offers a legal pick.')
+        pack=random.choice(candidates)
+        return {'id':pack['id']},[c['key'] for c in available(pack)]
 
     def _start_draft(self, r):
         ids = [p["id"] for p in r["players"]]
         random.shuffle(ids)
-        pack, avail = self._deal_pack(r)
+        pack, avail = self._deal_pack(r,picker=next(p for p in r['players'] if p['id']==ids[0]))
         r["phase"] = "draft"
         r["draft"] = {
             "round": 1,
@@ -344,6 +344,7 @@ class OnlineService:
                 text=True,
                 capture_output=True,
                 check=True,
+                timeout=60,
             )
             res = json.loads(proc.stdout)
         else:
@@ -363,6 +364,30 @@ class OnlineService:
         }
         if res["done"]:
             r["phase"] = "done"
+            self._record_results(r)
+
+    def _record_results(self,r):
+        if r.get("resultsRecorded"):return
+        standings=r["season"]["standings"];rank={row["team"]:i+1 for i,row in enumerate(standings)}
+        updates={}
+        for token,session in self.sessions.items():
+            player=next((p for p in r["players"] if p["id"]==session["id"]),None)
+            if not player:continue
+            s=copy.deepcopy(session);team=player["team"];matches=[m for m in r["matches"] if team in (m["home"],m["away"])]
+            won=sum(m["winner"]==team for m in matches);lost=len(matches)-won
+            if any(x.get("code")==r["code"] for x in s.get("recent",[])):continue
+            s.setdefault("recent",[]).insert(0,dict(code=r["code"],mode=r["mode"],when=int(time.time()*1000),team=team,won=won,lost=lost,position=rank.get(team,len(standings)),sides=len(standings),champion=r["season"]["champion"]==team,with_=[]))
+            s["recent"][0]["with"]=[p["name"] for p in r["players"] if p["id"]!=player["id"]];s["recent"][0].pop("with_")
+            for other in r["players"]:
+                if other["id"]==player["id"]:continue
+                f=s.setdefault("friends",{}).setdefault(other["id"],dict(name=other["name"],team=other["team"],won=0,lost=0,seriesWon=0,seriesLost=0,above=0,rooms=0))
+                head=[m for m in matches if other["team"] in (m["home"],m["away"])];f["won"]+=sum(m["winner"]==team for m in head);f["lost"]+=sum(m["winner"]==other["team"] for m in head);f["rooms"]+=1;f["above"]+=rank.get(team,999)<rank.get(other["team"],999)
+                if r["mode"]=="h2h":f["seriesWon"]+=r["season"]["champion"]==team;f["seriesLost"]+=r["season"]["champion"]==other["team"]
+            updates[token]=s
+        with self.lock,self.db:
+            for token,s in updates.items():self.db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?)",(token,json.dumps(s,allow_nan=False)))
+            saved={**r,"resultsRecorded":True};self.db.execute("INSERT OR REPLACE INTO rooms VALUES(?,?)",(r["code"],json.dumps(saved,allow_nan=False)))
+        self.sessions.update(updates);r["resultsRecorded"]=True
 
     def _sim_season_py(self, teams, r, action, play_all):
         # Pure-Python fallback when Node is unavailable (e.g. Render Python-only container).
@@ -476,48 +501,58 @@ class OnlineService:
                 if r["phase"] != "draft" or r["draft"]["turn"] != p["id"]:
                     raise OnlineError("Not your turn.")
                 key = action.get("key")
-                slot = int(action.get("slot", -1))
+                try:slot = int(action.get("slot", -1))
+                except (TypeError,ValueError):raise OnlineError("Choose a valid playing position.")
                 if key not in r["draft"]["avail"] or not (0 <= slot < 12) or p["slots"][slot] is not None:
                     raise OnlineError("Invalid pick or slot.")
+                if slot not in open_slots(self.cards[key],p['slots'],self.cards):raise OnlineError('That pick would make the playing XII illegal.')
+                if any(self.cards[t]['id']==self.cards[key]['id'] for q in r['players'] for t in q['picks']):raise OnlineError('That player has already been drafted in another season.')
                 p["slots"][slot] = key
                 p["picks"].append(key)
                 r["draft"]["taken"].append({"key": key, "by": p["id"]})
                 self._advance_draft(r)
-            elif atype == "team":
-                name = str(action.get("name") or "").strip()[:24]
-                if name:
-                    p["team"] = name
-            elif atype == "venue":
-                v = action.get("name")
-                if v in self.venues:
-                    p["venue"] = v
-            elif atype == "toss":
-                where = action.get("where", "home")
-                p.setdefault("toss", {})[where] = action.get("call")
-            elif atype == "swap":
-                a, b, away = int(action["a"]), int(action["b"]), bool(action.get("away"))
-                arr = p["away"] if (away and p.get("away")) else list(p["slots"])
-                arr[a], arr[b] = arr[b], arr[a]
-                if away:
-                    p["away"] = arr
+            elif atype in ("team","venue","toss","swap","bowl"):
+                if r['phase']!='lineup' or p['ready']:raise OnlineError('The team sheet is locked.')
+                if atype=='team':
+                    name=str(action.get('name') or '').strip()[:24]
+                    if not name or any(q['id']!=p['id'] and q['team']==name for q in r['players']):raise OnlineError('Choose a distinct team name.')
+                    p['team']=name
+                elif atype=='venue':
+                    venue=action.get('name')
+                    if venue not in self.venues or any(q['id']!=p['id'] and q['venue']==venue for q in r['players']):raise OnlineError('That home ground is unavailable.')
+                    p['venue']=venue
+                elif atype=='toss':
+                    where=action.get('where','home');call=action.get('call')
+                    if where not in ('home','away') or call not in (None,'bat','bowl'):raise OnlineError('Choose a valid toss plan.')
+                    p.setdefault('toss',{})[where]=call
+                elif atype=='swap':
+                    try:a,b=int(action.get('a',-1)),int(action.get('b',-1))
+                    except (ValueError,TypeError):raise OnlineError('Choose two playing positions.')
+                    away=bool(action.get('away'));arr=list((p.get('away') or p['slots']) if away else p['slots'])
+                    if a==b or not(0<=a<12 and 0<=b<12) or b not in positions(self.cards[arr[a]]) or a not in positions(self.cards[arr[b]]):raise OnlineError('Those players cannot exchange positions.')
+                    arr[a],arr[b]=arr[b],arr[a]
+                    p['away' if away else 'slots']=arr
                 else:
-                    p["slots"] = arr
-            elif atype == "bowl":
-                key, role, vs, reset = action.get("key"), action.get("role"), action.get("vs"), action.get("reset")
-                target = p.setdefault("bowlVs", {}).setdefault(vs, {}) if vs else p.setdefault("bowl", {})
-                if reset and vs:
-                    p["bowlVs"].pop(vs, None)
-                elif role is None:
-                    target.pop(key, None)
-                else:
-                    target[key] = role
+                    key,role,vs=action.get('key'),action.get('role'),action.get('vs')
+                    if vs and not any(q['id']==vs and q['id']!=p['id'] for q in r['players']):raise OnlineError('Choose an opponent in this room.')
+                    if action.get('reset') and vs:p.setdefault('bowlVs',{}).pop(vs,None)
+                    else:
+                        if key not in p['picks'] or not is_bowler(self.cards[key]) or role not in (None,'off','pp','mid','death'):raise OnlineError('Choose a bowler and valid bowling phase.')
+                        target=p.setdefault('bowlVs',{}).get(vs,{}) if vs else p.get('bowl',{})
+                        plan=dict(target)
+                        if role is None:plan.pop(key,None)
+                        else:plan[key]=role
+                        if sum(is_bowler(self.cards[k]) and plan.get(k)!='off' for k in p['picks'])<5:raise OnlineError('Keep at least five bowlers in the attack.')
+                        if vs:p['bowlVs'][vs]=plan
+                        else:p['bowl']=plan
             elif atype == "ready":
+                if r["phase"]!="lineup" or not legal_lineup(p["slots"],self.cards):raise OnlineError("Complete a legal playing XII before becoming ready.")
                 p["ready"] = True
                 if all(q["ready"] for q in r["players"]):
                     r["phase"] = "season"
                     self._sim_season(r, action="init")
             elif atype == "next":
-                if r["phase"] not in ("season", "done"):
+                if r["phase"] != "season":
                     raise OnlineError("Season has not started.")
                 self._sim_season(r, action="play", play_all=bool(action.get("all")))
             elif atype == "rematch":

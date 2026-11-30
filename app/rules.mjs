@@ -107,10 +107,10 @@ export function blockReason(card, lineup) {
 export function packs(cards) {
   const out = new Map();
   for (const [key, c] of Object.entries(cards)) {
-    if (c.overall == null || (c.balls < 30 && c.bowl_balls < 24)) continue;
+    if (!c.team || c.overall == null || (c.balls < 30 && c.bowl_balls < 24)) continue;
     const id = `${c.team}|${c.season}`;
     if (!out.has(id)) out.set(id, { id, team: c.team, season: c.season, cards: [] });
-    out.get(id).cards.push({ key, ...c });
+    out.get(id).cards.push({ key, ...c, styles:c.styles || [] });
   }
   for (const p of out.values()) p.cards.sort((a, b) => b.overall - a.overall);
   return [...out.values()];
@@ -118,12 +118,9 @@ export function packs(cards) {
 
 // a pack not seen yet in this draft that offers at least one legal pick (lineup: the twelve places so far)
 export function deal(all, used, squad, random = Math.random) {
-  const fresh = all.filter(p => !used.includes(p.id));
-  for (let i = 0; i < 200; i++) {
-    const p = fresh[Math.floor(random() * fresh.length)];
-    if (p.cards.some(c => !blockReason(c, squad))) return p;
-  }
-  throw new Error("no pack offers a legal pick");
+  const fresh = all.filter(p => !used.includes(p.id) && p.cards.some(c => !blockReason(c, squad)));
+  if (!fresh.length) throw new Error("No remaining squad offers a legal pick.");
+  return fresh[Math.min(fresh.length-1,Math.floor(random()*fresh.length))];
 }
 
 // Chemistry: players who wore the same shirt play better together. Three or more from one franchise are linked

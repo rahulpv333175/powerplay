@@ -1,3 +1,4 @@
+import { AUCTION_SET_DEFINITIONS, setId, setCards, preparePool, setProgress } from './auction-sets.mjs';
 import { bestLineup, lineupIssues, completeSquads } from './franchise-tools.mjs';
 import { createAuctionFeatures } from './auction-features.mjs';
 import { applyFranchiseTheme } from "./franchise-theme.mjs?v=stats-1";
@@ -19,6 +20,7 @@ import {
   MEGA_UNCAPPED_COST,
   FULL_PURSE,
   getNextBid,
+  getQuickBid,
   formatPurse,
   calculatePurse
 } from "./auction-data.js?v=stats-1";
@@ -362,7 +364,14 @@ export function createAuction(ctx) {
       if(c) Object.assign(p,{bat:c.bat,bowl:c.bowl,overall:c.overall});
     }
   }
+  const auctionSetCards = setCards(data.cards,ALL_PLAYERS_2026);
+  function normalizePool(target) {
+    const started=target.phase==='room' || target.lotIndex>0 || target.soldList?.length || target.unsoldList?.length;
+    const pool=(target.pool||[]).map(p=>({...p,set:setId(p,auctionSetCards[p.key],target.mode),category:setId(p,auctionSetCards[p.key],target.mode)}));
+    target.pool=preparePool(pool,auctionSetCards,started?target.lotIndex+1:0,target.mode);
+  }
   let session = initSession();
+  normalizePool(session);
   refreshRatings(session);
   let timerId = null;
   let bidCountdownInterval = null;
@@ -399,7 +408,9 @@ export function createAuction(ctx) {
       if(!session.multiplayer?.active){
         session.events ??= [];
         for(const item of [...(session.history||[])].reverse()) {
-          const signature=JSON.stringify([session.lotIndex,item]);
+          item.time ??= Date.now();
+          item.key ??= session.pool[session.lotIndex]?.key;
+          const signature=JSON.stringify(item);
           if(!session.events.some(e=>e.signature===signature))session.events.push({...item,signature,time:Date.now(),type:item.type||'auction'});
         }
       }
@@ -447,7 +458,7 @@ export function createAuction(ctx) {
   function updateBidTimerDOM(fraction, secRemaining) {
     const isMp = session.multiplayer?.active;
     const mpRoom = session.multiplayer?.room;
-    const duration = isMp && mpRoom?.bidTimer ? mpRoom.bidTimer : (session.bidTimer || 10);
+    const duration = isMp && mpRoom?.clockDuration ? mpRoom.clockDuration : (isMp && mpRoom?.bidTimer ? mpRoom.bidTimer : (session.bidTimer || 10));
 
     if (fraction === undefined) {
       secRemaining = bidTimeRemaining;
@@ -481,6 +492,7 @@ export function createAuction(ctx) {
   }
 
   function resetBidTimer() {
+    if(!session.multiplayer?.active && session.rtmPending){startRtmCountdown();return;}
     lastTickSecond = -1;
     if (bidCountdownInterval) {
       clearInterval(bidCountdownInterval);
@@ -493,10 +505,10 @@ export function createAuction(ctx) {
 
     const isMp = session.multiplayer?.active;
     const mpRoom = session.multiplayer?.room;
-    const duration = isMp && mpRoom?.bidTimer ? mpRoom.bidTimer : (session.bidTimer || 10);
+    const duration = isMp && mpRoom?.clockDuration ? mpRoom.clockDuration : (isMp && mpRoom?.bidTimer ? mpRoom.bidTimer : (session.bidTimer || 10));
 
     bidTimeRemaining = duration;
-    bidStartTime = isMp && mpRoom?.serverDriven ? mpRoom.timerStart * 1000 + (session.clockOffset || 0) : Date.now();
+    bidStartTime = isMp && mpRoom?.serverDriven ? (mpRoom.timerEndsAt ? (mpRoom.timerEndsAt-duration)*1000 : mpRoom.timerStart*1000) + (session.clockOffset || 0) : Date.now();
     bidDurationMs = duration * 1000;
 
     // Immediately snap progress bar to 100% width and clear warning/urgent states
@@ -560,7 +572,7 @@ export function createAuction(ctx) {
     const lot = currentLot();
     if (!lot || session.phase !== "room" || session.gavelCount >= 3 || session.gavelCount === -1) return;
 
-    const nextBid = getNextBid(session.currentBid);
+    const nextBid = session.leadingTeam ? getNextBid(session.currentBid) : lot.basePrice;
 
     // 1. Check user auto-bid first
     if (session.autoBidMax != null && session.autoBidMax >= nextBid && session.leadingTeam !== session.userTeam && !session.userPassed) {
@@ -642,7 +654,7 @@ export function createAuction(ctx) {
     if (session.leadingTeam == null) {
       session.gavelCount = -1;
       session.history.unshift({
-        type: "unsold",
+        type: "unsold", key:lot.key,
         text: `❌ Mallika: ${lot.name} is UNSOLD at base price ${formatPurse(lot.basePrice || 2.0)}.`
       });
       session.unsoldList.push(lot);
@@ -653,7 +665,6 @@ export function createAuction(ctx) {
     } else {
       finalizeSale(lot, session.leadingTeam, session.currentBid);
       updateAuctionRoomDOM();
-      scheduleAutoAdvance();
     }
   }
 
@@ -737,7 +748,7 @@ export function createAuction(ctx) {
     if (callTicker) {
       callTicker.innerHTML = `
         <span>
-          ${isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
+          ${session.rtmPending || mpRoom?.rtmPending ? `<b>RTM decision pending · original bid ${formatPurse(curBid)}</b>` : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
             isUnsold ? `❌ <b style="color:var(--warn)">UNSOLD at ${formatPurse(lot.basePrice || 2.0)}</b>` :
             gavelCount === 2 ? `⚠️ Going twice at ${formatPurse(curBid)}...` :
             gavelCount === 1 ? `⏳ Going once at ${formatPurse(curBid)}...` :
@@ -761,13 +772,15 @@ export function createAuction(ctx) {
       } else {
         const paddleBtn = controlsBox.querySelector(".paddle-btn-primary");
         if (paddleBtn) {
-          paddleBtn.disabled = !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-nextBid<Math.max(0,18-user.squad.length-1)*.3;
+          paddleBtn.disabled = gavelCount !== 0 || !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-nextBid<Math.max(0,18-user.squad.length-1)*.3;
           paddleBtn.innerHTML = `${icon("gavel")} RAISE PADDLE · ${formatPurse(nextBid)}`;
         }
         const incBtns = controlsBox.querySelectorAll(".quick-inc-btn[data-inc]");
         incBtns.forEach(btn => {
           const inc = +btn.dataset.inc;
-          btn.disabled = !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-curBid-inc<Math.max(0,18-user.squad.length-1)*.3;
+          const amount=getQuickBid(curBid,lot.basePrice,!!leadingTeam,inc);
+          btn.textContent=`Bid ${formatPurse(amount)}`;
+          btn.disabled = gavelCount!==0 || !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=8) || user.purse-amount<Math.max(0,18-user.squad.length-1)*.3;
         });
 
         // Update auto-bid panel
@@ -813,35 +826,11 @@ export function createAuction(ctx) {
     // 6. Live Feed
     const feedListEl = stage.querySelector("#auc-feed-list");
     if (feedListEl) {
-      if (isSold || isUnsold) {
-        feedListEl.innerHTML = `
-          <div class="feed-item sold-summary ${isSold ? 'sold' : 'unsold'}" style="padding:14px;background:rgba(255,255,255,0.04);border-radius:10px;border-left:4px solid ${isSold ? 'var(--win)' : 'var(--warn)'};">
-            ${isSold ? `
-              <div class="stack" style="gap:4px;">
-                <span class="badge ok" style="align-self:flex-start;font-size:11px;">🔨 SOLD</span>
-                <b style="font-size:15px;color:#fff">${esc(lot.name)} sold to <span style="color:var(--gold)">${esc(leadingF?.name || leadingTeam)}</span></b>
-                <span style="font-size:13px;color:var(--win);font-weight:700;">Winning Bid: ${formatPurse(curBid)}</span>
-                <span class="muted" style="font-size:11px;margin-top:4px;">⏱️ Moving to next player automatically...</span>
-              </div>
-            ` : `
-              <div class="stack" style="gap:4px;">
-                <span class="badge warn" style="align-self:flex-start;font-size:11px;">❌ UNSOLD</span>
-                <b style="font-size:15px;color:#fff">${esc(lot.name)} remains unsold</b>
-                <span class="muted" style="font-size:12px;">Base price was ${formatPurse(lot.basePrice || 2.0)}</span>
-                <span class="muted" style="font-size:11px;margin-top:4px;">⏱️ Moving to next player automatically...</span>
-              </div>
-            `}
-          </div>
-        `;
-      } else {
-        feedListEl.innerHTML = historyList.map(item => `
-          <div class="feed-item ${item.type}">
-            <span>${item.type === "bid" ? icon("hand-pointing") : item.type === "sold" ? icon("check-circle") : icon("radio-button")}</span>
-            <span>${esc(item.text)}</span>
-          </div>
-        `).join("");
-      }
+      feedListEl.innerHTML = renderAuctionFeed();
     }
+    const progressEl=stage.querySelector('#auc-set-progress');
+    if(progressEl)progressEl.innerHTML=renderSetProgress();
+    updatePoolDOM();
 
     // 7. Chat update
     if (isMp && mpRoom) {
@@ -852,6 +841,44 @@ export function createAuction(ctx) {
     const userPurseEl = stage.querySelector("#auc-user-purse");
     if (userPurseEl) userPurseEl.textContent = formatPurse(user.purse);
   }
+
+  const auctionState=()=>session.multiplayer?.active && session.multiplayer.room ? session.multiplayer.room : session;
+  let poolQuery='',poolSet='ALL';
+  function renderSetProgress() {
+    const room=auctionState(),sets=setProgress(room,auctionSetCards),active=sets.find(s=>s.current);
+    if(!active)return '<span>All sets complete</span>';
+    const ordinal=sets.filter(s=>s.total).findIndex(s=>s.id===active.id)+1;
+    return `<b>Set ${ordinal}/${sets.filter(s=>s.total).length} · ${esc(active.name)}</b><span>${active.total} players · ${active.sold} sold · ${active.unsold} unsold · ${active.remaining} remaining</span>${(room.rtmPending && (room.rtmPending.team===userFranchise().code || room.rtmPending.rtmTeam===userFranchise().code))?'<button class="btn ghost" data-action="auc-open-rtm">Reopen RTM decision</button>':''}`;
+  }
+  function renderAuctionFeed() {
+    const room=auctionState(),lot=room.pool?.[room.lotIndex];
+    const bids=(room.history||[]).filter(e=>e.type==='bid' && (e.key===lot?.key || e.lotIndex===room.lotIndex)).slice(0,12);
+    const sales=(room.soldList||[]).slice(-4).reverse();
+    return `<section class="auction-feed-section"><h4>Current player · ${esc(lot?.name||'Auction complete')}</h4>${bids.length?bids.map(e=>`<div class="feed-item bid"><span>${icon('hand-pointing')}</span><span>${esc(e.text)}</span></div>`).join(''):'<p class="muted">Waiting for an opening bid.</p>'}</section>
+      <section class="auction-feed-section"><h4>Recent sales</h4>${sales.length?sales.map(p=>`<div class="feed-item sold"><span>${icon('check-circle')}</span><span><b>${esc(p.name)}</b><br>Sold to ${esc(p.team)} · <b>${formatPurse(p.price)}</b></span></div>`).join(''):'<p class="muted">No players sold yet.</p>'}</section>
+      ${(room.unsoldList||[]).length?`<section class="auction-feed-section"><h4>Recent unsold players</h4>${room.unsoldList.slice(-3).reverse().map(p=>`<div class="feed-item unsold">${esc(p.name)} · Unsold at ${formatPurse(p.basePrice||.3)}</div>`).join('')}</section>`:''}`;
+  }
+  function updatePoolDOM() {
+    const root=document.getElementById('auc-pool-results');
+    if(!root)return;
+    const room=auctionState(),sets=setProgress(room,auctionSetCards),query=poolQuery.trim().toLowerCase();
+    const selected=sets.filter(s=>poolSet==='ALL'||s.id===poolSet);
+    let count=0;
+    root.innerHTML=selected.map(set=>{
+      const rows=set.players.filter(({player:p})=>!query||[p.name,p.role,set.name,p.set,auctionSetCards[p.key]?.full].join(' ').toLowerCase().includes(query));
+      count+=rows.length;
+      if(!rows.length)return '';
+      return `<section class="auction-pool-set"><h3>${esc(set.name)} <small>${set.total} total · ${set.sold} sold · ${set.unsold} unsold · ${set.remaining} remaining</small></h3>${rows.map(({player:p,status,sale})=>`<div class="auction-pool-player" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result"><span class="pool-status ${status}">${sale?`Sold to ${esc(sale.team)} · ${formatPurse(sale.price)}`:status==='active'?'On the podium':status==='not-offered'?'Not offered':status==='unsold'?'Unsold':'Upcoming'}</span>${renderRatingBadge(data.cards[p.key]?.overall??p.overall)}<button class="btn ghost" data-action="inspect" data-key="${esc(p.key)}" aria-label="View ${esc(p.name)} card">View card</button></div></div>`).join('')}</section>`;
+    }).join('') || '<p class="auction-pool-empty">No players match this search and set. Clear the filters to see the full pool.</p>';
+    const countEl=document.getElementById('auc-pool-count');if(countEl)countEl.textContent=count;
+    const progress=document.getElementById('auc-pool-current');if(progress)progress.innerHTML=room.phase==='room'?renderSetProgress():`<b>${room.pool.length} players across ${sets.filter(s=>s.total).length} sets</b><span>Players are drawn randomly within each set, in the set order shown below.</span>`;
+    for(const chip of document.querySelectorAll('[data-action="auc-pool-set"]')) {
+      const set=sets.find(s=>s.id===chip.dataset.set);
+      chip.setAttribute('aria-pressed',String(chip.dataset.set===poolSet));
+      chip.textContent=chip.dataset.set==='ALL'?`All sets (${room.pool.length})`:`${set.name} (${set.total})`;
+    }
+  }
+  document.addEventListener('input',e=>{if(e.target.id==='auc-pool-search'){poolQuery=e.target.value;updatePoolDOM();}});
 
   function renderRatingBadge(ovr) {
     if (ovr == null) return `<span class="rating-badge">Unrated</span>`;
@@ -938,9 +965,10 @@ export function createAuction(ctx) {
     session.gavelCount = 0;
     session.history.unshift({
       type: "bid",
+      key: lot.key,
       team: teamCode,
       amount,
-      text: `${session.franchises[teamCode].name} bids ${formatPurse(amount)}!`
+      text: `${lot.name}: ${session.franchises[teamCode].name} bids ${formatPurse(amount)}!`
     });
     playSound("bid");
     resetBidTimer();
@@ -960,6 +988,9 @@ export function createAuction(ctx) {
   }
 
   function completeSale(lot, winningTeam, price, usedRtm = false) {
+    if(session.soldList.some(p=>p.key===lot.key))return;
+    stopTimer();
+    session.rtmPending=null;
     session.gavelCount = 3;
     const f = session.franchises[winningTeam];
     f.purse = +(f.purse - price).toFixed(2);
@@ -979,6 +1010,7 @@ export function createAuction(ctx) {
     session.soldList.push(boughtItem);
     session.history.unshift({
       type: "sold",
+      key: lot.key, team:winningTeam, amount:price,
       text: usedRtm
         ? `🃏 RTM! ${f.name} exercised Right to Match for ${lot.name} at ${formatPurse(price)}!`
         : `🔨 SOLD! ${lot.name} is acquired by ${f.name} for ${formatPurse(price)}!`
@@ -986,25 +1018,97 @@ export function createAuction(ctx) {
     playSound("sold");
     launchConfetti();
     save();
+    const after=session.afterLotAction;session.afterLotAction=null;
+    if(after){afterCurrentLot(after);return;}
     scheduleAutoAdvance();
+  }
+
+  let shownMpRtm=null;
+  function openMultiplayerRtm() {
+    const room=session.multiplayer?.room,pend=room?.rtmPending;if(!pend || pend.team!==session.userTeam)return;
+    const lot=room.pool[room.lotIndex];
+    openSheet(`<h2>Match bid for ${esc(lot.name)}?</h2><p>${esc(room.franchises[pend.originalTeam]?.name||pend.originalTeam)} won the bidding at ${formatPurse(pend.amount)}.</p><p>Use an RTM card before the decision clock expires, or keep the original winner.</p><div class="row"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(pend.amount)})</button></div>`,'Right to Match');
+  }
+  function openSoloRtm() {
+    const pending=session.rtmPending;if(!pending)return;
+    const {lot,winningTeam,price,rtmTeam}=pending,uf=session.franchises[rtmTeam];
+    openSheet(`<h2>Match bid for ${esc(lot.name)}?</h2><p>${esc(session.franchises[winningTeam].name)} won the bidding at ${formatPurse(price)}. You have ${uf.rtm} RTM cards and ${formatPurse(uf.purse)} remaining.</p><p>Choose within 12 seconds. Closing this dialog keeps the original winner unless you reopen it and match in time.</p><div class="row"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(price)})</button></div>`,'Right to Match');
+  }
+  function resolveSoloRtm(use) {
+    const pending=session.rtmPending;if(!pending||pending.lot.key!==currentLot()?.key)return;
+    const {lot,winningTeam,price,rtmTeam}=pending,fr=session.franchises[rtmTeam];
+    const eligible=fr.rtm>0 && fr.squad.length<25 && (!lot.overseas || fr.squad.filter(p=>p.overseas).length<8) && fr.purse-price>=Math.max(0,18-fr.squad.length-1)*.3-.001;
+    const matched=use && eligible && Date.now()<pending.deadline;
+    if(matched)fr.rtm--;
+    if(document.querySelector('[data-action="auc-rtm-use"]'))closeSheet();
+    completeSale(lot,matched?rtmTeam:winningTeam,price,matched);
+    parentRender();
+  }
+  function startRtmCountdown() {
+    stopTimer();
+    const pending=session.rtmPending;if(!pending)return;
+    const tick=()=>{
+      const remaining=Math.max(0,pending.deadline-Date.now());bidTimeRemaining=Math.ceil(remaining/1000);updateBidTimerDOM(remaining/12000,bidTimeRemaining);
+      if(!remaining)resolveSoloRtm(false);
+    };
+    bidCountdownInterval=setInterval(tick,100);tick();
+  }
+  function resumeSoloClock() {
+    if(session.rtmPending){openSoloRtm();startRtmCountdown();}
+    else if([3,-1].includes(session.gavelCount))scheduleAutoAdvance();
+    else if(session.gavelCount===2 && session.leadingTeam)finalizeSale(currentLot(),session.leadingTeam,session.currentBid);
+    else resetBidTimer();
+  }
+
+  function skipSoloSet(group) {
+    stopTimer();
+    const lot=currentLot();
+    if(lot && ![3,-1].includes(session.gavelCount)) {
+      if(!session.unsoldList.some(p=>p.key===lot.key))session.unsoldList.push(lot);
+      session.history.unshift({type:'unsold',key:lot.key,text:`${lot.name} · Unsold (${group===null?"player skipped":"set skipped"})`});
+    }
+    const rest=session.pool.slice(session.lotIndex+1),skipped=rest.filter(p=>group!==null && p.set===group),pending=rest.filter(p=>group===null || p.set!==group);
+    for(const p of skipped) {
+      if(!session.unsoldList.some(u=>u.key===p.key))session.unsoldList.push(p);
+      session.history.unshift({type:'unsold',key:p.key,text:`${p.name} · Unsold (set skipped)`});
+    }
+    session.pool=[...session.pool.slice(0,session.lotIndex+1),...skipped,...pending];
+    session.lotIndex+=skipped.length;session.gavelCount=-1;
+    save();nextLot();
+  }
+  function finishSoloAuction() {
+    stopTimer();
+    const lot=currentLot();
+    if(lot && !session.leadingTeam && ![3,-1].includes(session.gavelCount) && !session.unsoldList.some(p=>p.key===lot.key))session.unsoldList.push(lot);
+    const purchases=completeSquads(session.franchises,[...session.pool.slice(session.lotIndex),...session.unsoldList],data.cards);
+    session.soldList.push(...purchases);
+    const owned=new Set(session.soldList.map(p=>p.key));session.unsoldList=session.unsoldList.filter(p=>!owned.has(p.key));
+    for(const p of purchases)session.history.unshift({type:'sold',key:p.key,text:`Squad completion: ${p.name} to ${p.team} at ${formatPurse(p.price)}`,amount:p.price,team:p.team});
+    session.auctionEnded=true;session.phase='squad';session.playingXI=buildPlayingXI(session.userTeam);save();parentRender();
+  }
+  function afterCurrentLot(action) {
+    const lot=currentLot();
+    if(session.rtmPending){session.afterLotAction=action;save();openSoloRtm();return;}
+    if(lot && session.gavelCount===0 && session.leadingTeam){session.afterLotAction=action;finalizeSale(lot,session.leadingTeam,session.currentBid);return;}
+    if(action.type==='skip-player')skipSoloSet(null);
+    else if(action.type==='skip')skipSoloSet(action.set);
+    else finishSoloAuction();
   }
 
   function finalizeSale(lot, winningTeam, price) {
     const rtmTeam = rtmEligibleTeam(lot, winningTeam, price);
     if (rtmTeam) {
       if (rtmTeam === session.userTeam) {
-        session.gavelCount = 2;
-        stopBidTimer();
-        window._pendingRtm = { lot, winningTeam, price, rtmTeam };
-        const uf = session.franchises[rtmTeam];
-        openSheet(`<div class="row between"><div><span class="eyebrow">Right to Match (RTM)</span><h2>Match bid for ${esc(lot.name)}?</h2></div></div>
-          <p><b>${esc(session.franchises[winningTeam].name)}</b> won the bidding at <b>${formatPurse(price)}</b>. Since ${esc(lot.name)} was in your 2026 squad, you can use an RTM card to sign him at ${formatPurse(price)}.</p>
-          <div class="kpis"><div class="kpi"><b>${formatPurse(price)}</b><span>Match price</span></div><div class="kpi"><b>${uf.rtm}</b><span>RTM cards left</span></div><div class="kpi"><b>${formatPurse(uf.purse)}</b><span>Your purse</span></div></div>
-          <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(price)})</button></div>`, "Right to Match");
+        stopTimer();
+        session.gavelCount=2;
+        session.rtmPending={lot,winningTeam,price,rtmTeam,deadline:Date.now()+12000};
+        save();
+        openSoloRtm();
+        startRtmCountdown();
         return;
       } else {
         const aiFr = session.franchises[rtmTeam];
-        const aiVal = calculateAiValuation(aiFr, lot);
+        const aiVal = calculateValuation(rtmTeam, lot);
         if (aiVal >= price || (lot.overall || 0) >= 84) {
           aiFr.rtm -= 1;
           completeSale(lot, rtmTeam, price, true);
@@ -1069,6 +1173,7 @@ export function createAuction(ctx) {
   }
 
   function nextLot() {
+    if (![3,-1].includes(session.gavelCount)) return;
     stopTimer();
     randomizeNextLot();
     session.lotIndex++;
@@ -1082,7 +1187,6 @@ export function createAuction(ctx) {
     session.currentBid = lot.basePrice || 2.0;
     session.leadingTeam = null;
     session.gavelCount = 0;
-    session.history = [];
     session.autoBidMax = null;
     session.userPassed = false;
     session.phase = "room";
@@ -1107,7 +1211,7 @@ export function createAuction(ctx) {
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
           code: session.multiplayer.code,
-          lotKey: ['bid','next-lot','skip-set','end-auction'].includes(action) ? currentLot()?.key : undefined,
+          lotKey: ['bid','next-lot','skip-player','skip-set','end-auction'].includes(action) ? currentLot()?.key : undefined,
           playerId: session.multiplayer.playerId,
           action,
           ...payload
@@ -1162,18 +1266,12 @@ export function createAuction(ctx) {
     } else if (room.gavelCount > 0 && room.gavelCount !== oldGavel) {
       playSound("gavel");
     }
-    if (room.gavelCount === 2 && room.rtmPending?.team === session.userTeam && oldGavel !== 2) {
-      const pend = room.rtmPending;
-      const lot = room.pool?.[room.lotIndex];
-      const uf = room.franchises[pend.team];
-      if (lot && uf) {
-        openSheet(`<div class="row between"><div><span class="eyebrow">Right to Match (RTM)</span><h2>Match bid for ${esc(lot.name)}?</h2></div></div>
-          <p><b>${esc(room.franchises[pend.originalTeam]?.name || pend.originalTeam)}</b> won the bidding at <b>${formatPurse(pend.amount)}</b>. Use an RTM card to sign ${esc(lot.name)} at ${formatPurse(pend.amount)}.</p>
-          <div class="kpis"><div class="kpi"><b>${formatPurse(pend.amount)}</b><span>Match price</span></div><div class="kpi"><b>${uf.rtm}</b><span>RTM cards left</span></div><div class="kpi"><b>${formatPurse(uf.purse)}</b><span>Your purse</span></div></div>
-          <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(pend.amount)})</button></div>`, "Right to Match");
-      }
-    } else if (oldGavel === 2 && room.gavelCount !== 2) {
-      closeSheet();
+    if(room.rtmPending?.team===session.userTeam) {
+      const decision=room.rtmPending.lotKey;
+      if(shownMpRtm!==decision){shownMpRtm=decision;openMultiplayerRtm();}
+    } else if(shownMpRtm) {
+      shownMpRtm=null;
+      if(document.querySelector('[data-action="auc-rtm-use"]'))closeSheet();
     }
 
     // Auto-advance UI phase based on multiplayer room phase
@@ -1273,6 +1371,7 @@ export function createAuction(ctx) {
       appState().screen = "auction";
       parentRender();
       checkUrlInvite();
+      if(!session.multiplayer?.active && session.phase==='room' && !bidCountdownInterval && !autoAdvanceTimer)resumeSoloClock();
     },
 
     "auc-mode-screen"() {
@@ -1288,6 +1387,7 @@ export function createAuction(ctx) {
       if (!AUCTION_MODES[modeKey]) return;
       stopTimer();
       session = initSession(modeKey);
+      normalizePool(session);
       session.phase = "hub";
       save();
       parentRender();
@@ -1322,31 +1422,14 @@ export function createAuction(ctx) {
     },
 
     "auc-rtm-use"() {
-      if (session.multiplayer?.active) { closeSheet(); mpAct("rtm", { use: true }); return false; }
-      const pending = window._pendingRtm;
-      if (!pending) return false;
-      window._pendingRtm = null;
-      closeSheet();
-      const fr = session.franchises[pending.rtmTeam];
-      if (fr && fr.rtm > 0) {
-        fr.rtm -= 1;
-        completeSale(pending.lot, pending.rtmTeam, pending.price, true);
-      } else {
-        completeSale(pending.lot, pending.winningTeam, pending.price, false);
-      }
-      render();
-      return false;
+      if(session.multiplayer?.active){closeSheet();mpAct('rtm',{use:true});return false;}
+      resolveSoloRtm(true);return false;
     },
     "auc-rtm-pass"() {
-      if (session.multiplayer?.active) { closeSheet(); mpAct("rtm", { use: false }); return false; }
-      const pending = window._pendingRtm;
-      if (!pending) return false;
-      window._pendingRtm = null;
-      closeSheet();
-      completeSale(pending.lot, pending.winningTeam, pending.price, false);
-      render();
-      return false;
+      if(session.multiplayer?.active){closeSheet();mpAct('rtm',{use:false});return false;}
+      resolveSoloRtm(false);return false;
     },
+    "auc-open-rtm"() {session.multiplayer?.active?openMultiplayerRtm():openSoloRtm();return false;},
     // INTERACTIVE RETENTION CHOOSER MODAL (BCCI IPL Regulations)
     "auc-release-player"(el) {
       const f = userFranchise();
@@ -1861,20 +1944,19 @@ export function createAuction(ctx) {
     // --- LIVE ROOM BIDDING & TIMER CONTROLS ---
     "auc-start-room"() {
       if(session.multiplayer?.active){actions["auc-resume-room"]();return false;}
-      if (session.lotIndex === 0 && session.leadingTeam == null) {
+      if (session.lotIndex === 0 && session.leadingTeam == null && session.gavelCount===0) {
         randomizeFirstLot();
       }
       session.phase = "room";
       if(session.career)session.career.preseason=false;
       const lot = currentLot();
-      if (lot && session.leadingTeam == null) {
+      if (lot && session.leadingTeam == null && session.gavelCount===0) {
         session.currentBid = lot.basePrice || 2.0;
         session.gavelCount = 0;
       }
       save();
       parentRender();
-      resetBidTimer();
-      scheduleNextTick();
+      resumeSoloClock();
     },
 
     "auc-set-bid-timer"(el) {
@@ -1884,6 +1966,7 @@ export function createAuction(ctx) {
         mpAct("set-bid-timer", { timer: val });
       }
       save();
+      if(!session.multiplayer?.active && session.phase==='room')resumeSoloClock();
       parentRender();
     },
 
@@ -1927,7 +2010,7 @@ export function createAuction(ctx) {
       const lot = currentLot();
       if (!lot) return;
       const curBid = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.currentBid : session.currentBid;
-      const newBid = +(curBid + inc).toFixed(2);
+      const newBid = getQuickBid(curBid,lot.basePrice,!!(session.multiplayer?.active?session.multiplayer.room?.leadingTeam:session.leadingTeam),inc);
       const user = userFranchise();
       if (user.purse < newBid) return;
 
@@ -2019,96 +2102,38 @@ export function createAuction(ctx) {
       nextLot();
     },
 
+    "auc-skip-player"() {
+      if(!currentLot() || auctionState().phase!=='room')return false;
+      if(session.multiplayer?.active)mpAct('skip-player');
+      else afterCurrentLot({type:'skip-player'});
+      return false;
+    },
+
     "auc-skip-set"() {
       const lot = currentLot();
       const setName = lot?.set || "current set";
       openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Skip ${esc(setName)}?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
-        <p>All remaining players in <b>${esc(setName)}</b> will be marked unsold and the auction will advance to the next set.</p>
+        <p>The current winning bid and any RTM decision will be honoured. Remaining players in <b>${esc(setName)}</b> will be marked unsold and the auction will advance to the next set.</p>
         <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Cancel</button><button class="btn primary" data-action="auc-skip-set-confirm">Skip set</button></div>`, "Skip set");
       return false;
     },
     "auc-skip-set-confirm"() {
       closeSheet();
-      if (session.multiplayer?.active) {
-        mpAct("skip-set");
-        return false;
-      }
-
-      const lot = currentLot();
-      if (!lot) return false;
-      const currentSet = lot.set;
-
-      let nextIndex = session.lotIndex + 1;
-      while (nextIndex < session.pool.length && session.pool[nextIndex].set === currentSet) {
-        nextIndex++;
-      }
-
-      if (nextIndex >= session.pool.length) {
-        if (confirm(`You have reached the end of all sets. Would you like to conclude the auction now?`)) {
-          actions["auc-end-auction"]();
-          return;
-        }
-        return;
-      }
-
-      stopTimer();
-      // Randomize the first draw of the newly opened set
-      const nextSet = session.pool[nextIndex]?.set || session.pool[nextIndex]?.category || "";
-      const remainingInNextSet = [];
-      for (let i = nextIndex; i < session.pool.length; i++) {
-        const s = session.pool[i].set || session.pool[i].category || "";
-        if (s === nextSet) remainingInNextSet.push(i);
-      }
-      if (remainingInNextSet.length > 0) {
-        const pick = remainingInNextSet[Math.floor(Math.random() * remainingInNextSet.length)];
-        if (pick !== nextIndex) {
-          const tmp = session.pool[nextIndex];
-          session.pool[nextIndex] = session.pool[pick];
-          session.pool[pick] = tmp;
-        }
-      }
-
-      const nextLotItem = session.pool[nextIndex];
-      session.lotIndex = nextIndex;
-      session.currentBid = nextLotItem.basePrice || 2.0;
-      session.leadingTeam = null;
-      session.gavelCount = 0;
-      session.history = [];
-      session.autoBidMax = null;
-      session.userPassed = false;
-      session.history.unshift({
-        type: "call",
-        text: `⏩ Mallika: Skipped remainder of ${currentSet}. Now opening ${nextLotItem.set} with ${nextLotItem.name}!`
-      });
-      playSound("gavel");
-      save();
-      parentRender();
-      scheduleNextTick();
+      if(session.multiplayer?.active){mpAct('skip-set');return false;}
+      if(currentLot())afterCurrentLot({type:'skip',set:currentLot().set});
+      return false;
     },
 
     "auc-end-auction"() {
       openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>End the auction now?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
-        <p>Current rosters will be finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.</p>
+        <p>Any current winning bid and RTM decision will be resolved before rosters are finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.</p>
         <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Continue auction</button><button class="btn primary" data-action="auc-end-auction-confirm">End auction</button></div>`, "End auction");
       return false;
     },
     "auc-end-auction-confirm"() {
       closeSheet();
-      stopTimer();
-
-      if (session.multiplayer?.active) {
-        mpAct("end-auction");
-        return;
-      }
-
-      const purchases=completeSquads(session.franchises,[...session.pool.slice(session.lotIndex),...session.unsoldList],data.cards);
-      session.soldList.push(...purchases);
-      for(const p of purchases)session.history.unshift({type:'sold',text:`Squad completion: ${p.name} to ${p.team} at ${formatPurse(p.price)}`,amount:p.price,team:p.team});
-      session.phase = "squad";
-      session.playingXI = buildPlayingXI(session.userTeam);
-      playSound("sold");
-      save();
-      parentRender();
+      if(session.multiplayer?.active){mpAct('end-auction');return false;}
+      afterCurrentLot({type:'end'});return false;
     },
 
     "auc-hub"() {
@@ -2131,6 +2156,7 @@ export function createAuction(ctx) {
       if (!confirm("Reset auction? All bids and acquired squads will be restored.")) return;
       stopTimer();
       session = initSession(session.mode);
+      normalizePool(session);
       save();
       parentRender();
     },
@@ -2148,141 +2174,18 @@ export function createAuction(ctx) {
     },
 
     "auc-view-pool"() {
-      window._activePoolCat = "ALL";
-      const isMp = session.multiplayer?.active;
-      const mpRoom = session.multiplayer?.room;
-      const activePool = (isMp && mpRoom?.pool) ? mpRoom.pool : session.pool;
-      const soldList = (isMp && mpRoom?.soldList) ? mpRoom.soldList : session.soldList;
-      const unsoldList = (isMp && mpRoom?.unsoldList) ? mpRoom.unsoldList : session.unsoldList;
-      const soldMap = new Map((soldList || []).map(s => [s.key, s]));
-      const unsoldSet = new Set((unsoldList || []).map(u => u.key));
-      const curLot = currentLot();
-
-      window._filterPoolList = function(q, cat) {
-        if (cat) window._activePoolCat = cat;
-        const currentCat = window._activePoolCat || "ALL";
-        const query = (q !== undefined ? q : (document.getElementById("auc-pool-search")?.value || "")).toLowerCase().trim();
-        const rows = document.querySelectorAll(".pool-player-row");
-        let visible = 0;
-        rows.forEach(r => {
-          const name = r.dataset.name || "";
-          const role = r.dataset.role || "";
-          const pCat = r.dataset.cat || "";
-          const pSet = r.dataset.set || "";
-          const matchText = !query || name.includes(query) || role.includes(query);
-          const matchCat = currentCat === "ALL" ||
-            pCat === currentCat ||
-            pSet.toLowerCase().includes(currentCat.toLowerCase()) ||
-            (currentCat === "M1" && (pCat === "M1" || pSet.includes("Marquee Set 1"))) ||
-            (currentCat === "M2" && (pCat === "M2" || pSet.includes("Marquee Set 2"))) ||
-            (currentCat === "UNCAPPED" && (pCat.startsWith("U") || pSet.toLowerCase().includes("uncapped")));
-          if (matchText && matchCat) {
-            r.style.display = "flex";
-            visible++;
-          } else {
-            r.style.display = "none";
-          }
-        });
-
-        document.querySelectorAll(".pool-cat-chip").forEach(ch => {
-          if (ch.dataset.cat === currentCat) {
-            ch.classList.add("active");
-          } else {
-            ch.classList.remove("active");
-          }
-        });
-
-        const countEl = document.getElementById("auc-pool-count");
-        if (countEl) countEl.textContent = visible;
-      };
-
-      openSheet(`
-        <div class="row between">
-          <div>
-            <h2>Auction Players Pool & Ratings</h2>
-            <p class="muted">Showing <b id="auc-pool-count" style="color:var(--gold)">${activePool.length}</b> of <b>${activePool.length}</b> players in auction pool</p>
-          </div>
-          <button class="btn icon ghost" data-action="close-sheet">${icon("x")}</button>
-        </div>
-
-        <div class="stack" style="gap:12px;margin-top:14px">
-          <input type="text" id="auc-pool-search" placeholder="Search by player name or role (e.g. Pant, Iyer, Rahul, spinner)..."
-            style="width:100%;padding:10px 14px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:10px;font-size:14px;"
-            oninput="window._filterPoolList(this.value, null)" />
-
-          <div class="chips-scroll-row" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">
-            ${[
-              ["ALL", "All Sets"],
-              ["M1", "Marquee 1"],
-              ["M2", "Marquee 2"],
-              ["BA1", "Batters"],
-              ["WK1", "WKs"],
-              ["AL1", "All-Rounders"],
-              ["FA1", "Fast Bowlers"],
-              ["SP1", "Spinners"],
-              ["UNCAPPED", "Uncapped Sets"]
-            ].map(([c, label]) => `
-              <button class="chip pool-cat-chip ${c === "ALL" ? "active" : ""}" data-cat="${c}"
-                onclick="window._filterPoolList(undefined, '${c}')">
-                ${label}
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="panel" style="padding:10px 14px;background:rgba(255,215,106,0.08);border:1px solid rgba(255,215,106,0.25);border-radius:10px;font-size:12px;color:var(--gold);line-height:1.4;">
-            🎲 <b>BCCI Mystery Gavel Draw</b>: Each player from the active set is rolled at random when the gavel drops! Draw sequence is completely unpredictable to preserve auction room suspense.
-          </div>
-
-          <div style="max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;">
-            ${(() => {
-              const setOrder = ["M1", "M2", "BA1", "WK1", "AL1", "FA1", "SP1", "UBA1", "UWK1", "UAL1", "UFA1", "USP1"];
-              const sorted = [...activePool].sort((a, b) => {
-                const catA = a.category || "BA1", catB = b.category || "BA1";
-                const idxA = setOrder.indexOf(catA), idxB = setOrder.indexOf(catB);
-                if (idxA !== idxB) return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-                return a.name.localeCompare(b.name);
-              });
-
-              return sorted.map((p, idx) => {
-                let statusHtml = `<span class="badge" style="font-size:11px;background:rgba(255,255,255,0.06);color:var(--dim);">🎲 Mystery Roll</span>`;
-                if (curLot && curLot.key === p.key) {
-                  statusHtml = `<span class="badge star" style="font-size:11px;background:rgba(255,215,106,0.2);color:var(--gold);">🔴 Active on Podium</span>`;
-                } else if (soldMap.has(p.key)) {
-                  const s = soldMap.get(p.key);
-                  statusHtml = `<span class="badge ok" style="font-size:11px;">Sold: ${esc(s.team)} (${formatPurse(s.price)})</span>`;
-                } else if (unsoldSet.has(p.key)) {
-                  statusHtml = `<span class="badge warn" style="font-size:11px;">Unsold</span>`;
-                }
-
-                return `
-                  <div class="result-row pool-player-row"
-                    data-name="${esc(p.name.toLowerCase())}"
-                    data-role="${esc(p.role.toLowerCase())}"
-                    data-cat="${p.category || ''}"
-                    data-set="${esc(p.set || '')}"
-                    style="padding:10px 14px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;">
-                    <span class="row" style="gap:12px;align-items:center;">
-                      <span class="badge" style="width:32px;text-align:center;">${idx + 1}</span>
-                      <span class="stack" style="gap:2px;">
-                        <b>${esc(p.name)}</b>
-                        <span class="muted" style="font-size:12px">${p.role} · ${p.overseas ? "✈️ Overseas" : "🇮🇳 India"} · <b style="color:var(--gold)">${esc(p.set || p.category)}</b></span>
-                      </span>
-                    </span>
-                    <span class="row" style="gap:12px;align-items:center;">
-                      ${statusHtml}
-                      <span class="muted" style="font-size:12px">Base: <b>${formatPurse(p.basePrice || 2.0)}</b></span>
-                      <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--dim);font-size:11px;">★ Scouted</span>
-                    </span>
-                  </div>
-                `;
-              }).join("");
-            })()}
-          </div>
-        </div>
-      `, "Auction Pool");
-
+      poolQuery='';poolSet='ALL';
+      const room=auctionState(),sets=setProgress(room,auctionSetCards);
+      openSheet(`<div class="row between"><div><h2>Auction Players Pool & Ratings</h2><p>Showing <b id="auc-pool-count">${room.pool.length}</b> of <b>${room.pool.length}</b> players</p></div><button class="btn icon ghost" data-action="close-sheet" aria-label="Close player pool">${icon('x')}</button></div>
+        <div id="auc-pool-current" class="auction-set-progress"></div>
+        <label class="auction-pool-search">Search players or roles<input type="search" id="auc-pool-search" placeholder="Search name, role or set" autocomplete="off"></label>
+        <button class="btn ghost" data-action="auc-clear-pool">Clear filters</button><div class="auction-set-filters">${[{id:'ALL',name:'All sets'},...sets.filter(s=>s.total)].map(s=>`<button class="chip" data-action="auc-pool-set" data-set="${s.id}" aria-pressed="${s.id==='ALL'}">${esc(s.name)}</button>`).join('')}</div>
+        <div id="auc-pool-results" aria-live="polite"></div>`, 'Auction pool and sets');
+      updatePoolDOM();
       return false;
     },
+    "auc-pool-set"(el) {poolSet=el.dataset.set;updatePoolDOM();return false;},
+    "auc-clear-pool"() {poolSet='ALL';poolQuery='';const input=document.getElementById('auc-pool-search');if(input)input.value='';updatePoolDOM();return false;},
 
     "auc-view-franchises"() {
       openSheet(`
@@ -2860,19 +2763,20 @@ export function createAuction(ctx) {
       const neededSlots = Math.max(0, 18 - userSquad.length - 1);
       const minReserve = +(neededSlots * 0.30).toFixed(2);
       const isPurseShort = (user.purse - nextBid) < minReserve;
-      const cannotBid = !!mpRoom?.paused || isLeading || isPurseShort || user.purse < nextBid || isOverseasCapped || isSquadCapped;
+      const cannotBid = gavelCount !== 0 || !!mpRoom?.paused || isLeading || isPurseShort || user.purse < nextBid || isOverseasCapped || isSquadCapped;
 
       return `
         <div class="auction-stage">
           <div class="stage-main">
             <!-- Podium Header with Timer & Controls -->
             <div class="podium-box">
+              <div id="auc-set-progress" class="auction-set-progress">${renderSetProgress()}</div>
               <div class="podium-header">
                 <div class="auctioneer-info">
                   <div class="gavel-icon-wrap ${gavelCount > 0 ? "strike" : ""}">${icon("gavel")}</div>
                   <div class="auctioneer-status">
                     <h4>Mallika Sagar · Auctioneer</h4>
-                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(lot.set)}</b></span>
+                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(AUCTION_SET_DEFINITIONS.find(s=>s.id===setId(lot,auctionSetCards[lot.key]))?.name||lot.set)}</b></span>
                   </div>
                 </div>
                 <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
@@ -2882,8 +2786,9 @@ export function createAuction(ctx) {
                   ${isHost ? `
                     <button class="host-ctrl-btn" data-action="auc-toggle-bid-timer" title="Toggle between 10s and 5s timer">⏱️ ${session.bidTimer || 10}s</button>
                   ` : ""}
+                  ${isHost?`<button class="host-ctrl-btn" data-action="auc-skip-player">Skip Player</button>
                   <button class="host-ctrl-btn" data-action="auc-skip-set" title="Skip remaining players in this set">⏩ Skip Set</button>
-                  <button class="host-ctrl-btn danger" data-action="auc-end-auction" title="End auction & proceed to squad">🏁 End Auction</button>
+                  <button class="host-ctrl-btn danger" data-action="auc-end-auction" title="End auction & proceed to squad">🏁 End Auction</button>`:""}
                   <button class="btn icon ghost" data-action="auc-view-pool" title="View Full Pool & Ratings">${icon("list")}</button>
                   <button class="btn icon ghost" data-action="auc-toggle-sound" title="Toggle Sound">${icon(session.sound ? "speaker-high" : "speaker-slash")}</button>
                   <button class="btn icon ghost" data-action="auc-view-franchises" title="Franchises Status">${icon("chart-bar")}</button>
@@ -2930,7 +2835,7 @@ export function createAuction(ctx) {
               <!-- Gavel Status Bar -->
               <div class="bid-call-ticker">
                 <span>
-                  ${isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
+                  ${session.rtmPending || mpRoom?.rtmPending ? `<b>RTM decision pending · original bid ${formatPurse(curBid)}</b>` : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
                     isUnsold ? `❌ <b style="color:var(--warn)">UNSOLD at ${formatPurse(lot.basePrice || 2.0)}</b>` :
                     gavelCount === 2 ? `⚠️ Going twice at ${formatPurse(curBid)}...` :
                     gavelCount === 1 ? `⏳ Going once at ${formatPurse(curBid)}...` :
@@ -3015,9 +2920,7 @@ export function createAuction(ctx) {
                 </button>
 
                 <div class="quick-increments-row">
-                  <button class="quick-inc-btn" data-action="auc-quick-bid" data-inc="0.20" ${cannotBid || user.purse < curBid + 0.20 ? "disabled" : ""}>+20 Lakh</button>
-                  <button class="quick-inc-btn" data-action="auc-quick-bid" data-inc="0.50" ${cannotBid || user.purse < curBid + 0.50 ? "disabled" : ""}>+50 Lakh</button>
-                  <button class="quick-inc-btn" data-action="auc-quick-bid" data-inc="1.00" ${cannotBid || user.purse < curBid + 1.00 ? "disabled" : ""}>+1.00 Crore</button>
+                  ${[.2,.5,1].map(inc=>{const amount=getQuickBid(curBid,lot.basePrice,!!leadingTeam,inc);return `<button class="quick-inc-btn" data-action="auc-quick-bid" data-inc="${inc}" ${cannotBid||user.purse-amount<minReserve?'disabled':''}>Bid ${formatPurse(amount)}</button>`;}).join('')}
                   <button class="quick-inc-btn" data-action="auc-pass" style="color:var(--hot2)">Pass</button>
                 </div>
 
@@ -3061,32 +2964,7 @@ export function createAuction(ctx) {
                 <span class="badge ok">${isMp ? `ROOM ${mpRoom.code}` : session.speed.toUpperCase()}</span>
               </div>
               <div class="feed-list" id="auc-feed-list">
-                ${isSold || isUnsold ? `
-                  <div class="feed-item sold-summary ${isSold ? 'sold' : 'unsold'}" style="padding:14px;background:rgba(255,255,255,0.04);border-radius:10px;border-left:4px solid ${isSold ? 'var(--win)' : 'var(--warn)'};">
-                    ${isSold ? `
-                      <div class="stack" style="gap:4px;">
-                        <span class="badge ok" style="align-self:flex-start;font-size:11px;">🔨 SOLD</span>
-                        <b style="font-size:15px;color:#fff">${esc(lot.name)} sold to <span style="color:var(--gold)">${esc(leadingF?.name || leadingTeam)}</span></b>
-                        <span style="font-size:13px;color:var(--win);font-weight:700;">Winning Bid: ${formatPurse(curBid)}</span>
-                        <span class="muted" style="font-size:11px;margin-top:4px;">⏱️ Moving to next player automatically...</span>
-                      </div>
-                    ` : `
-                      <div class="stack" style="gap:4px;">
-                        <span class="badge warn" style="align-self:flex-start;font-size:11px;">❌ UNSOLD</span>
-                        <b style="font-size:15px;color:#fff">${esc(lot.name)} remains unsold</b>
-                        <span class="muted" style="font-size:12px;">Base price was ${formatPurse(lot.basePrice || 2.0)}</span>
-                        <span class="muted" style="font-size:11px;margin-top:4px;">⏱️ Moving to next player automatically...</span>
-                      </div>
-                    `}
-                  </div>
-                ` : `
-                  ${historyList.map(item => `
-                    <div class="feed-item ${item.type}">
-                      <span>${item.type === "bid" ? icon("hand-pointing") : item.type === "sold" ? icon("check-circle") : icon("radio-button")}</span>
-                      <span>${esc(item.text)}</span>
-                    </div>
-                  `).join("")}
-                `}
+                ${renderAuctionFeed()}
               </div>
             </div>
 

@@ -12813,3 +12813,11 @@ export function calculatePurse(retentions) {
   const total = retentions.reduce((s, r) => s + r.price, 0);
   return +(120.0 - total).toFixed(2);
 }
+
+// Express quick bids as valid prices on the current increment ladder.
+export function getQuickBid(currentBid, basePrice, hasLeader, increment) {
+  const minimum=hasLeader?getNextBid(currentBid):basePrice;
+  const step=+(getNextBid(currentBid)-currentBid).toFixed(2);
+  const target=Math.max(minimum,currentBid+increment);
+  return +(minimum+Math.ceil((target-minimum-1e-8)/step)*step).toFixed(2);
+}

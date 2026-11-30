@@ -1,6 +1,7 @@
 """Canonical auction setups shared with the browser's generated data."""
 import copy,json,re
 from pathlib import Path
+from auction_sets import prepare_pool,set_cards
 ROOT=Path(__file__).resolve().parent
 
 def exported(file,name):
@@ -16,6 +17,7 @@ class Catalog:
   self.modern=exported('app/auction-data.js','ALL_PLAYERS_2026')
   self.legacy=exported('app/auction-data.js','LEGACY_PLAYERS')
   self.cards=json.loads((ROOT/'sim/data.json').read_text(encoding='utf-8'))['cards']|self.season['cards']
+  self.set_cards=set_cards(self.cards,self.modern)
   for p in self.modern+self.legacy:
    c=self.cards.get(p['key'],{});p.update(overall=c.get('overall'),bat=c.get('bat'),bowl=c.get('bowl'),isWK=bool(c.get('wk')))
  @staticmethod
@@ -36,7 +38,7 @@ class Catalog:
    for team in f.values():team.update(squad=[],retentions=[],purse=120,rtm=0)
   else:raise ValueError('Unknown auction format.')
   retained={p['key'] for team in f.values() for p in team['squad']}
-  return f,[p for p in self.unique(pool) if p['key'] not in retained]
+  return f,prepare_pool([p for p in self.unique(pool) if p['key'] not in retained],self.set_cards,mode=mode)
 
  def completion(self,franchises,pool):
   owned={p['key'] for f in franchises.values() for p in f['squad']};purchases=[]
