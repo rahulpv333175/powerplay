@@ -1,7 +1,7 @@
 import json,re,unicodedata,hashlib,subprocess,sys
 from pathlib import Path
 from build_simulation_model import profile
-from rating_model import auction_ability,MODEL_VERSION,RATING_METHOD
+from rating_model import rate_player,load_evidence,MODEL_VERSION,RATING_METHOD
 src=json.loads(Path(sys.argv[1] if len(sys.argv)>1 else 'tools/data/ipl_2026_auction_squads.json').read_text(encoding='utf-8'))
 old=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import * as a from './app/auction-data.js'; console.log(JSON.stringify(a));"],encoding='utf-8')); sim=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
 def norm(n):return re.sub('[^a-z0-9]','',unicodedata.normalize('NFKD',n).lower())
@@ -72,8 +72,7 @@ canonical={c['id']:c['role'] for c in sim['cards'].values() if c['season']==2026
 for c in cards.values():
  if c['id'] in canonical:c['role']=canonical[c['id']]
  c['overall']=c['bat'] if c['role']=='batter' else c['bowl'] if c['role']=='bowler' else max((v for v in (c['bat'],c['bowl']) if v is not None),default=None)
- c.update(auction_ability(card_stats['seasons'],c['id'],2026,evidence['commonBenchmark'],c['role']))
- c['ratingProvisional']=c['ratingBowlBalls']<180 if c['role']=='bowler' else c['ratingBalls']<300 if c['role']=='batter' else (c['ratingBalls']<300 and c['ratingBowlBalls']<180)
+ c.update(rate_player(load_evidence(),c['id'],2026,c['role']))
 for p in pool + [p for squad in final.values() for p in squad] + [p for f in franchises.values() for p in f['startingSquad'] + f['eligibleRoster']]:
  c=cards[p['key']]
  p.update(bat=c['bat'],bowl=c['bowl'],overall=c['overall'],overseas=c['overseas'],role=c['role'])

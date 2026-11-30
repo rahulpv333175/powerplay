@@ -1,7 +1,7 @@
 """Rebuild every season's ratings; never compare career ratings to season stats."""
 import json,sys,re
 from pathlib import Path
-from rating_model import reference,auction_ability,MODEL_VERSION,RATING_METHOD
+from rating_model import rate_player,load_evidence,MODEL_VERSION,RATING_METHOD
 from build_card_stats import aggregate,empty
 path=Path('tools/data/cricsheet-card-stats.json')
 source=aggregate(sys.argv[1]) if len(sys.argv)>1 else json.loads(path.read_text(encoding='utf-8'))
@@ -12,29 +12,33 @@ norm=lambda n:re.sub('[^a-z0-9]','',n.lower())
 roles={norm(p['name']):{'Batter':'batter','Wicket-Keeper':'batter','All-Rounder':'all-rounder','Bowler':'bowler'}[p['role']] for p in roster['squads'] if p.get('role')}
 for c in sim['cards'].values():
     if c['season']==2026 and norm(c['full']) in roles:c['role']=roles[norm(c['full'])]
-by_year={}
-for key,r in source['seasons'].items():by_year.setdefault(key.split(':')[1],[]).append(r)
-common=reference(list(source['seasons'].values()))
-# A 90 has the same meaning in every year: no annual re-scaling.
-baselines={year:common for year in by_year}
+# Aliases of the same Cricsheet identity must not have different specialist roles.
+canonical={}
+for c in sim['cards'].values():
+    identity=(c['id'],c['season'])
+    official=roles.get(norm(c['full'])) if c['season']==2026 else None
+    if identity not in canonical or official:canonical[identity]=official or c['role']
+for c in sim['cards'].values():c['role']=canonical[(c['id'],c['season'])]
+rating_evidence=load_evidence()
+assert rating_evidence['archiveSha256']==source['archiveSha256'],'Rebuild tools/build_rating_evidence.py for this archive'
 seasons={};players={}
 for key,c in sim['cards'].items():
     pid=c.get('id') if c.get('id') in source['careers'] else source['aliases'].get(c['name'])
     year=str(c['season']);r=source['seasons'].get(f'{pid}:{year}',empty())
-    result=auction_ability(source['seasons'],pid,int(year),common,c['role'])
+    result=rate_player(rating_evidence,pid,int(year),c['role'])
     c.update(result,ratingSeason=c['season'],ratingModel=MODEL_VERSION)
     if pid:seasons[f'{pid}:{year}']={**r,**result,'ratingSeason':c['season']}
 # Include archive participants who do not yet have a card in the original database.
 for key,r in source['seasons'].items():
     if key not in seasons:
         role='all-rounder' if r['balls']>=60 and r['bowl_balls']>=60 else 'bowler' if r['bowl_balls']>r['balls']*2 else 'batter'
-        seasons[key]={**r,**auction_ability(source['seasons'],key.split(':')[0],int(key.split(':')[1]),common,role),'ratingSeason':int(key.split(':')[1])}
+        seasons[key]={**r,**rate_player(rating_evidence,key.split(':')[0],int(key.split(':')[1]),role),'ratingSeason':int(key.split(':')[1])}
 names={pid:name for name,pid in source['aliases'].items()}
 metadata={c['id']:c for c in sorted(sim['cards'].values(),key=lambda c:c['season'])}
 for key,r in seasons.items():
     pid,year=key.split(':')
     if pid not in players or int(year)>players[pid]['lastSeason']:players[pid]={**r,'id':pid,'lastSeason':int(year),'name':names.get(pid,pid),'team':metadata.get(pid,{}).get('team','')}
 method=RATING_METHOD
-Path('tools/data/cricsheet-ratings.json').write_text(json.dumps(dict(matches=source['matches'],players=players,seasons=seasons,aliases=source['aliases'],baselines=baselines,commonBenchmark=common,modelVersion=MODEL_VERSION,method=method),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+Path('tools/data/cricsheet-ratings.json').write_text(json.dumps(dict(matches=source['matches'],players=players,seasons=seasons,aliases=source['aliases'],modelVersion=MODEL_VERSION,method=method),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 Path('sim/data.json').write_text(json.dumps(sim,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 print('Re-rated',len(sim['cards']),'cards;',len(seasons),'season records; no career/season mixing')

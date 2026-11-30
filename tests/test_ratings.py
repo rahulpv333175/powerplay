@@ -1,102 +1,114 @@
-import sys,unittest,json
+import copy,json,math,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from rating_model import rate,reference,auction_ability,ability_season,MODEL_VERSION
+from rating_model import load_evidence,rate_player,grade,MODEL_VERSION
+from build_rating_evidence import contributions,history,evaluate
+
 class Ratings(unittest.TestCase):
- baseline=dict(average=30,strikeRate=140,runs=400,economy=8,bowlingStrikeRate=22,wickets=16)
- def record(self,**values):return dict(dict(runs=0,balls=0,outs=0,bowl_balls=0,conceded=0,wkts=0),**values)
- def test_stronger_complete_batting_record(self):
-  better=self.record(runs=600,balls=400,outs=12);worse=self.record(runs=400,balls=300,outs=10)
-  self.assertGreaterEqual(rate(better,self.baseline,'batter')['bat'],rate(worse,self.baseline,'batter')['bat'])
- def test_more_wickets_better_economy_and_strike_rate(self):
-  better=self.record(bowl_balls=300,conceded=300,wkts=25);worse=self.record(bowl_balls=300,conceded=400,wkts=15)
-  self.assertGreater(rate(better,self.baseline,'bowler')['bowl'],rate(worse,self.baseline,'bowler')['bowl'])
- def test_tiny_samples_cannot_be_elite(self):
-  r=rate(self.record(runs=18,balls=3,outs=0,bowl_balls=6,conceded=0,wkts=3),self.baseline,'all-rounder')
-  self.assertLess(r['overall'],65);self.assertTrue(r['ratingProvisional'])
- def test_no_appearances_do_not_inherit_career_rating(self):
-  self.assertIsNone(rate(self.record(),self.baseline,'batter')['overall'])
- def test_specialist_overall_uses_its_discipline(self):
-  r=rate(self.record(runs=24,balls=12,outs=0,bowl_balls=300,conceded=500,wkts=2),self.baseline,'bowler')
-  self.assertEqual(r['overall'],r['bowl'])
- def test_real_2026_rankings_and_dominance(self):
-  data=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf-8').split('export const SEASON_2026 = ',1)[1].rstrip(';\n'))
+ @classmethod
+ def setUpClass(cls):
+  cls.e=load_evidence()
+  cls.sim=json.loads(Path('sim/data.json').read_text(encoding='utf8'))
+  cls.modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
+ def delivery(self,runs=0,**kw):
+  return dict(batter='a',non_striker='b',bowler='c',runs=dict(batter=runs,total=runs),**kw)
+ def test_more_runs_same_context_improves_batting_and_hurts_bowling(self):
+  ex=dict(batRuns=1.4,batOut=.04,conceded=1.6,wicket=.04)
+  low=contributions(self.delivery(1),ex,8);high=contributions(self.delivery(4),ex,8)
+  self.assertEqual(high['batSum']-low['batSum'],3)
+  self.assertEqual(low['bowlSum']-high['bowlSum'],3)
+ def test_wicket_value_is_in_runs_and_runouts_not_bowler_wickets(self):
+  ex=dict(batRuns=1.4,batOut=.04,conceded=1.6,wicket=.04)
+  dot=contributions(self.delivery(),ex,8)
+  caught=contributions(self.delivery(wickets=[dict(player_out='a',kind='caught')]),ex,8)
+  runout=contributions(self.delivery(wickets=[dict(player_out='a',kind='run out')]),ex,8)
+  self.assertAlmostEqual(dot['batSum']-caught['batSum'],8)
+  self.assertAlmostEqual(caught['bowlSum']-dot['bowlSum'],8)
+  self.assertEqual(runout['bowlSum'],dot['bowlSum'])
+ def test_wides_noballs_and_byes(self):
+  ex=dict(batRuns=1.4,batOut=.04,conceded=1.6,wicket=.04)
+  wide=self.delivery(extras=dict(wides=2));wide['runs']['total']=2
+  self.assertEqual(contributions(wide,ex,8)['batN'],0)
+  self.assertEqual(contributions(wide,ex,8)['bowlN'],1)
+  bye=self.delivery(extras=dict(byes=4));bye['runs']['total']=4
+  self.assertEqual(contributions(bye,ex,8)['bowlSum'],contributions(self.delivery(),ex,8)['bowlSum'])
+  nb=self.delivery(4,extras=dict(noballs=1));nb['runs']['total']=5
+  self.assertEqual(contributions(nb,ex,8)['batN'],1)
+  self.assertEqual(contributions(nb,ex,8)['bowlN'],1)
+ def test_dismissal_on_wide_is_not_lost(self):
+  ex=dict(batRuns=1.4,batOut=.04,conceded=1.6,wicket=.04)
+  wide=self.delivery(extras=dict(wides=1),wickets=[dict(player_out='a',kind='run out')]);wide['runs']['total']=1
+  result=contributions(wide,ex,8)
+  self.assertEqual(result['batN'],0);self.assertEqual(result['batSum'],-8)
+ def test_exposure_counts_reconcile_with_independent_score_totals(self):
   source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
-  evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf8'))
-  named={c['full']:{**c,**rate(source['seasons'].get(f"{c['id']}:2026",self.record()),evidence['commonBenchmark'],c['role'])} for c in json.loads(Path('sim/data.json').read_text(encoding='utf8'))['cards'].values() if c['season']==2026}
-  self.assertGreater(named['Virat Kohli']['bat'],named['Ramandeep Singh']['bat'])
-  self.assertGreaterEqual(named['Shubman Gill']['bat'],named['Sai Sudharsan']['bat'])
-  cards=[c for c in named.values() if c['role']=='batter' and c['balls']>=300 and c['outs']]
-  for a in cards:
-   for b in cards:
-    if a['runs']>=b['runs'] and a['runs']/a['outs']>=b['runs']/b['outs'] and a['runs']/a['balls']>=b['runs']/b['balls']:
-     self.assertGreaterEqual(a['bat'],b['bat'],(a['full'],b['full']))
- def test_all_auction_abilities_and_preserved_stats(self):
-  modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
+  for key,record in source['seasons'].items():
+   r=self.e['records'].get(key,{})
+   self.assertEqual(r.get('batN',0),record['balls'],key)
+   self.assertGreaterEqual(r.get('bowlN',0),record['bowl_balls'],key)
+ def test_every_card_matches_model_and_season_evidence(self):
+  for cards in [self.sim['cards'],self.modern['cards']]:
+   for c in cards.values():
+    expected=rate_player(self.e,c['id'],c['season'],c['role'])
+    for k,v in expected.items():self.assertEqual(c[k],v,(c['full'],c['season'],k))
+ def test_all_years_and_cross_mode_identity(self):
+  self.assertEqual(sorted({c['season'] for c in self.sim['cards'].values()}),list(range(2008,2027)))
+  index={(c['id'],c['season']):c for c in self.sim['cards'].values()}
+  for c in self.modern['cards'].values():
+   b=index.get((c['id'],c['season']))
+   if b:
+    for k in ['role','bat','bowl','overall','ratingModel']:self.assertEqual(c[k],b[k],(c['full'],k))
+ def test_pool_retention_squads_same_rating(self):
+  for squad in [self.modern['pool'],*self.modern['finalSquads'].values(),*[f[k] for f in self.modern['franchises'].values() for k in ['startingSquad','eligibleRoster']]]:
+   for p in squad:
+    for k in ['bat','bowl','overall']:self.assertEqual(p[k],self.modern['cards'][p['key']][k])
+ def synthetic(self):
+  e=copy.deepcopy(self.e);e['records']={}
+  return e
+ def test_no_evidence_is_not_invented(self):
+  self.assertIsNone(rate_player(self.synthetic(),'missing',2026,'batter')['overall'])
+ def test_future_player_evidence_cannot_change_past_grade(self):
+  e=self.synthetic();e['records']['p:2010']=dict(batN=200,batSum=40,bowlN=100,bowlSum=10)
+  before=rate_player(e,'p',2010,'all-rounder')
+  e['records']['p:2011']=dict(batN=10000,batSum=100000,bowlN=10000,bowlSum=100000)
+  self.assertEqual(before,rate_player(e,'p',2010,'all-rounder'))
+ def test_no_names_roles_or_future_dates_in_strength_calculation(self):
+  e=self.synthetic();record=dict(batN=200,batSum=40,bowlN=100,bowlSum=10)
+  e['records']={'p:2010':record,'q:2026':record}
+  a=rate_player(e,'p',2010,'all-rounder');b=rate_player(e,'q',2026,'all-rounder')
+  for field in ['bat','bowl','overall','ratingImpact','ratingConfidence']:self.assertEqual(a[field],b[field])
+ def test_sample_shrinkage_and_confidence(self):
+  e=self.synthetic();e['records']={'p:2026':dict(batN=1,batSum=6,bowlN=1,bowlSum=6),'q:2026':dict(batN=300,batSum=1800,bowlN=300,bowlSum=1800)}
+  p=rate_player(e,'p',2026,'batter');q=rate_player(e,'q',2026,'batter')
+  self.assertLess(p['bat'],q['bat']);self.assertTrue(p['ratingProvisional'])
+  self.assertLess(p['ratingConfidence']['bat'],q['ratingConfidence']['bat'])
+ def test_specialist_and_allrounder_overall(self):
+  pid=next(iter(self.e['records'])).split(':')[0]
+  for year in range(2008,2027):
+   for role,field in [('batter','bat'),('bowler','bowl')]:
+    c=rate_player(self.e,pid,year,role);self.assertEqual(c['overall'],c[field])
+   c=rate_player(self.e,pid,year,'all-rounder');self.assertEqual(c['overall'],max((c[f] for f in ['bat','bowl'] if c[f] is not None),default=None))
+ def test_mapping_order_ties_and_bounds(self):
+  for d in ['bat','bowl']:
+   ref=self.e['model'][d]['reference'];values=[grade(v,ref) for v in ref]
+   self.assertEqual(values,sorted(values));self.assertTrue(all(35<=v<=99 for v in values))
+ def test_all_performances_included_not_cherry_picked(self):
+  records={'p:2026':dict(batN=100,batSum=10),'p:2025':dict(batN=100,batSum=-10)}
+  mean,n=history(records,'p',2026,'bat',1,100)
+  self.assertEqual(mean,0);self.assertEqual(n,200)
+ def test_untouched_test_period_and_prediction_baselines(self):
+  report=json.loads(Path('tools/data/rating-validation.json').read_text(encoding='utf8'))
+  self.assertEqual(report['testYears'],[2023,2026])
+  for d in ['bat','bowl']:
+   v=report['validation'][d];params=self.e['model'][d]
+   fresh=evaluate(self.e['records'],d,params['decay'],params['prior'],range(2023,2027))
+   self.assertEqual(fresh,v['test']);self.assertGreater(fresh['playerSeasons'],250)
+   self.assertLess(fresh['mse'],fresh['leagueMeanMse']);self.assertLess(fresh['mse'],fresh['lastSeasonRawMse'])
+ def test_same_source_hash_model_and_intervals(self):
   source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
-  baseline=reference(list(source['seasons'].values()))
-  for c in modern['cards'].values():
-   expected=auction_ability(source['seasons'],c['id'],2026,baseline,c['role'])
-   for field in ['bat','bowl','overall']:self.assertEqual(c[field],expected[field],(c['full'],field))
-  bumrah=next(c for c in modern['cards'].values() if c['full']=='Jasprit Bumrah')
-  self.assertGreaterEqual(bumrah['overall'],90)
-  for squad in [modern['pool'],*modern['finalSquads'].values(),*[f[k] for f in modern['franchises'].values() for k in ['startingSquad','eligibleRoster']]]:
-   for p in squad:self.assertEqual(p['overall'],modern['cards'][p['key']]['overall'])
- def test_ability_rewards_economy_without_extra_wickets(self):
-  low=self.record(bowl_balls=300,conceded=300,wkts=5)
-  high=self.record(bowl_balls=300,conceded=450,wkts=5)
-  self.assertGreater(ability_season(low,self.baseline)['bowl'],ability_season(high,self.baseline)['bowl'])
- def test_ability_samples_and_future_evidence(self):
-  cameo=self.record(bowl_balls=6,conceded=0,wkts=3,runs=30,balls=6)
-  self.assertLess(auction_ability({'p:2026':cameo},'p',2026,self.baseline,'bowler')['overall'],65)
-  self.assertIsNone(auction_ability({'p:2027':cameo},'p',2026,self.baseline,'bowler')['overall'])
- def test_ability_dominance_for_entire_archive(self):
-  records=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))['seasons']
-  bowling=[(r,ability_season(r,self.baseline)['bowl']) for r in records.values() if r['bowl_balls']>=180]
-  for a,ar in bowling:
-   for b,br in bowling:
-    if a['bowl_balls']==b['bowl_balls'] and a['conceded']<=b['conceded'] and a['wkts']>=b['wkts']:self.assertGreaterEqual(ar,br)
- def test_every_base_card_matches_its_season_model(self):
-  data=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
-  evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8'))
-  records=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf-8'))
-  for c in data['cards'].values():
-   record=records['seasons'].get(f"{c['id']}:{c['season']}",self.record())
-   expected=auction_ability(records['seasons'],c['id'],c['season'],evidence['commonBenchmark'],c['role'])
-   for field in ['bat','bowl','overall']:self.assertEqual(c[field],expected[field],(c['full'],c['season'],field))
- def test_identical_modern_and_historical_cards(self):
-  sim=json.loads(Path('sim/data.json').read_text(encoding='utf8'))
-  modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
-  indexed={(c['id'],c['season']):c for c in sim['cards'].values()}
-  for c in modern['cards'].values():
-   base=indexed.get((c['id'],c['season']))
-   if base:
-    for field in ['role','bat','bowl','overall','ratingModel']:self.assertEqual(c[field],base[field],(c['full'],field))
- def test_identical_histories_identical_ratings(self):
-  record=self.record(runs=500,balls=320,outs=12,bowl_balls=240,conceded=290,wkts=17)
-  a=auction_ability({'p:2010':record,'p:2009':record},'p',2010,self.baseline,'all-rounder')
-  b=auction_ability({'q:2026':record,'q:2025':record},'q',2026,self.baseline,'all-rounder')
-  for field in ['bat','bowl','overall']:self.assertEqual(a[field],b[field])
- def test_one_benchmark_for_every_year(self):
-  e=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8'))
-  self.assertEqual(e['modelVersion'],MODEL_VERSION)
-  for value in e['baselines'].values():self.assertEqual(value,e['commonBenchmark'])
- def test_gill_cross_year_comparison(self):
-  data=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
-  gills={c['season']:c for c in data['cards'].values() if c['full']=='Shubman Gill'}
-  self.assertEqual(gills[2025]['runs'],650);self.assertEqual(gills[2026]['runs'],732)
-  source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
-  benchmark=reference(list(source['seasons'].values()))
-  scores={year:ability_season(source['seasons'][f"{c['id']}:{year}"],benchmark)['bat'] for year,c in gills.items()}
-  self.assertGreaterEqual(scores[2026],scores[2025])
-  for year,c in gills.items():self.assertEqual(c['bat'],auction_ability(source['seasons'],c['id'],year,benchmark,c['role'])['bat'])
- def test_full_sample_dominance_across_all_seasons(self):
-  data=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
-  source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
-  baseline=reference(list(source['seasons'].values()))
-  cards=[{**c,**ability_season(source['seasons'][f"{c['id']}:{c['season']}"],baseline)} for c in data['cards'].values() if c['balls']>=300 and c['outs'] and c['bat'] is not None]
-  for a in cards:
-   for b in cards:
-    if a['runs']>=b['runs'] and a['runs']/a['outs']>=b['runs']/b['outs'] and a['runs']/a['balls']>=b['runs']/b['balls']:
-     self.assertGreaterEqual(a['bat'],b['bat'],(a['season'],a['full'],b['season'],b['full']))
+  self.assertEqual(source['archiveSha256'],self.e['archiveSha256']);self.assertEqual(self.e['version'],MODEL_VERSION)
+  for c in self.sim['cards'].values():
+   for d in ['bat','bowl']:
+    if c[d] is not None:self.assertLessEqual(c['ratingInterval'][d][0],c[d]);self.assertGreaterEqual(c['ratingInterval'][d][1],c[d])
+
 if __name__=='__main__':unittest.main()

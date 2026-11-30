@@ -1,0 +1,236 @@
+{
+  "model": "context-runs-v1",
+  "archiveSha256": "46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495",
+  "matches": 1243,
+  "wicketRunValues": [
+    9.128499054428618,
+    6.896044605762233,
+    2.492951941680758
+  ],
+  "trainYears": [
+    2011,
+    2020
+  ],
+  "developmentYears": [
+    2021,
+    2022
+  ],
+  "testYears": [
+    2023,
+    2026
+  ],
+  "validation": {
+    "bat": {
+      "selected": {
+        "decay": 0.9,
+        "prior": 480,
+        "training": {
+          "mse": 0.0709704608706542,
+          "leagueMeanMse": 0.07284799786294772,
+          "lastSeasonRawMse": 0.3059305714201648,
+          "playerSeasons": 733
+        },
+        "development": {
+          "mse": 0.09322925985216883,
+          "leagueMeanMse": 0.09755031221570344,
+          "lastSeasonRawMse": 1.0213182990793113,
+          "playerSeasons": 158
+        }
+      },
+      "finalists": [
+        {
+          "decay": 0.65,
+          "prior": 480,
+          "training": {
+            "mse": 0.07053993729669236,
+            "leagueMeanMse": 0.07284799786294772,
+            "lastSeasonRawMse": 0.3059305714201648,
+            "playerSeasons": 733
+          },
+          "development": {
+            "mse": 0.09402802331802144,
+            "leagueMeanMse": 0.09755031221570344,
+            "lastSeasonRawMse": 1.0213182990793113,
+            "playerSeasons": 158
+          }
+        },
+        {
+          "decay": 0.5,
+          "prior": 480,
+          "training": {
+            "mse": 0.07055355856059616,
+            "leagueMeanMse": 0.07284799786294772,
+            "lastSeasonRawMse": 0.3059305714201648,
+            "playerSeasons": 733
+          },
+          "development": {
+            "mse": 0.09479871406968769,
+            "leagueMeanMse": 0.09755031221570344,
+            "lastSeasonRawMse": 1.0213182990793113,
+            "playerSeasons": 158
+          }
+        },
+        {
+          "decay": 0.8,
+          "prior": 480,
+          "training": {
+            "mse": 0.07072265297049456,
+            "leagueMeanMse": 0.07284799786294772,
+            "lastSeasonRawMse": 0.3059305714201648,
+            "playerSeasons": 733
+          },
+          "development": {
+            "mse": 0.09343711790029188,
+            "leagueMeanMse": 0.09755031221570344,
+            "lastSeasonRawMse": 1.0213182990793113,
+            "playerSeasons": 158
+          }
+        },
+        {
+          "decay": 0.9,
+          "prior": 480,
+          "training": {
+            "mse": 0.0709704608706542,
+            "leagueMeanMse": 0.07284799786294772,
+            "lastSeasonRawMse": 0.3059305714201648,
+            "playerSeasons": 733
+          },
+          "development": {
+            "mse": 0.09322925985216883,
+            "leagueMeanMse": 0.09755031221570344,
+            "lastSeasonRawMse": 1.0213182990793113,
+            "playerSeasons": 158
+          }
+        },
+        {
+          "decay": 0.5,
+          "prior": 240,
+          "training": {
+            "mse": 0.07116812235677462,
+            "leagueMeanMse": 0.07284799786294772,
+            "lastSeasonRawMse": 0.3059305714201648,
+            "playerSeasons": 733
+          },
+          "development": {
+            "mse": 0.09478239807513382,
+            "leagueMeanMse": 0.09755031221570344,
+            "lastSeasonRawMse": 1.0213182990793113,
+            "playerSeasons": 158
+          }
+        }
+      ],
+      "test": {
+        "mse": 0.10124013435778292,
+        "leagueMeanMse": 0.10173679339188116,
+        "lastSeasonRawMse": 0.6425103200095535,
+        "playerSeasons": 348
+      }
+    },
+    "bowl": {
+      "selected": {
+        "decay": 0.5,
+        "prior": 480,
+        "training": {
+          "mse": 0.07182929727660296,
+          "leagueMeanMse": 0.07380602456492295,
+          "lastSeasonRawMse": 0.14444049739388015,
+          "playerSeasons": 704
+        },
+        "development": {
+          "mse": 0.06943807830423113,
+          "leagueMeanMse": 0.0689902855587091,
+          "lastSeasonRawMse": 0.11794338288274028,
+          "playerSeasons": 148
+        }
+      },
+      "finalists": [
+        {
+          "decay": 0.65,
+          "prior": 480,
+          "training": {
+            "mse": 0.0718157910745651,
+            "leagueMeanMse": 0.07380602456492295,
+            "lastSeasonRawMse": 0.14444049739388015,
+            "playerSeasons": 704
+          },
+          "development": {
+            "mse": 0.07003527973882318,
+            "leagueMeanMse": 0.0689902855587091,
+            "lastSeasonRawMse": 0.11794338288274028,
+            "playerSeasons": 148
+          }
+        },
+        {
+          "decay": 0.5,
+          "prior": 480,
+          "training": {
+            "mse": 0.07182929727660296,
+            "leagueMeanMse": 0.07380602456492295,
+            "lastSeasonRawMse": 0.14444049739388015,
+            "playerSeasons": 704
+          },
+          "development": {
+            "mse": 0.06943807830423113,
+            "leagueMeanMse": 0.0689902855587091,
+            "lastSeasonRawMse": 0.11794338288274028,
+            "playerSeasons": 148
+          }
+        },
+        {
+          "decay": 0.8,
+          "prior": 480,
+          "training": {
+            "mse": 0.07191913885104802,
+            "leagueMeanMse": 0.07380602456492295,
+            "lastSeasonRawMse": 0.14444049739388015,
+            "playerSeasons": 704
+          },
+          "development": {
+            "mse": 0.07066767471082017,
+            "leagueMeanMse": 0.0689902855587091,
+            "lastSeasonRawMse": 0.11794338288274028,
+            "playerSeasons": 148
+          }
+        },
+        {
+          "decay": 0.9,
+          "prior": 480,
+          "training": {
+            "mse": 0.07208280552410885,
+            "leagueMeanMse": 0.07380602456492295,
+            "lastSeasonRawMse": 0.14444049739388015,
+            "playerSeasons": 704
+          },
+          "development": {
+            "mse": 0.07115114772424454,
+            "leagueMeanMse": 0.0689902855587091,
+            "lastSeasonRawMse": 0.11794338288274028,
+            "playerSeasons": 148
+          }
+        },
+        {
+          "decay": 1.0,
+          "prior": 480,
+          "training": {
+            "mse": 0.07233838024339169,
+            "leagueMeanMse": 0.07380602456492295,
+            "lastSeasonRawMse": 0.14444049739388015,
+            "playerSeasons": 704
+          },
+          "development": {
+            "mse": 0.07175436597650674,
+            "leagueMeanMse": 0.0689902855587091,
+            "lastSeasonRawMse": 0.11794338288274028,
+            "playerSeasons": 148
+          }
+        }
+      ],
+      "test": {
+        "mse": 0.08060254153605992,
+        "leagueMeanMse": 0.08300001414524895,
+        "lastSeasonRawMse": 0.16423528074966204,
+        "playerSeasons": 334
+      }
+    }
+  }
+}

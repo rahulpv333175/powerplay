@@ -1,68 +1,46 @@
-"""Transparent season-performance ratings, using only supplied Cricsheet totals."""
+"""Context-adjusted IPL run contribution, with validated shrinkage and recency."""
+import bisect
+import json
 import math
+from functools import lru_cache
+from pathlib import Path
+from build_rating_evidence import history
 
-def reference(records):
-    batting=[r for r in records if r['balls']>=120]
-    bowling=[r for r in records if r['bowl_balls']>=60]
-    def total(group,key):return sum(r[key] for r in group)
-    def percentile(group,key):
-        values=sorted(r[key] for r in group)
-        return max(1,values[int((len(values)-1)*.75)]) if values else 1
-    return dict(average=total(batting,'runs')/max(1,total(batting,'outs')),strikeRate=100*total(batting,'runs')/max(1,total(batting,'balls')),runs=percentile(batting,'runs'),economy=6*total(bowling,'conceded')/max(1,total(bowling,'bowl_balls')),bowlingStrikeRate=total(bowling,'bowl_balls')/max(1,total(bowling,'wkts')),wickets=percentile(bowling,'wkts'))
+MODEL_VERSION='context-runs-v1'
+RATING_METHOD='Context-adjusted runs above league expectation per delivery. Conditions: season, innings, phase, wickets lost and venue. Wicket run values learned from first-innings runs remaining. All performances in the preceding six seasons are included with validated recency weights; no best-season selection or player-specific overrides. Sample shrinkage is chosen on earlier seasons and evaluated on 2023–2026. One fixed specialist-reference percentile scale across 2008–2026. Season statistics stay separate. OVR is the named specialist discipline, or the stronger discipline for an all-rounder. No evidence means unrated.'
 
-MODEL_VERSION='ipl-ability-v3'
-RATING_METHOD='IPL ability at the end of the card season, using only that year and the previous two years. One shared benchmark and scale for 2008–2026. Batting: average 45%, strike rate 40%, volume 15%. Bowling: economy 55%, wicket strike rate 35%, volume 10%. Ability blends 90% best two supported seasons and 10% recent form. Statistics remain season-specific. Missing evidence is unrated.'
+@lru_cache(maxsize=1)
+def load_evidence():
+    return json.loads((Path(__file__).parent/'data/rating-evidence.json').read_text(encoding='utf8'))
 
 
-def rate(record,baseline,role):
-    result=ability_season(record,baseline)
+def grade(value, reference):
+    """Fixed display scale; percentiles compare contribution, not raw seasonal totals."""
+    if value is None:return None
+    percentile=(bisect.bisect_left(reference,value)+bisect.bisect_right(reference,value))/(2*len(reference))
+    anchors=[(0,35),(.01,45),(.1,60),(.25,70),(.5,78),(.75,85),(.9,90),(.95,94),(.99,97),(1,99)]
+    for (lo,a),(hi,b) in zip(anchors,anchors[1:]):
+        if percentile<=hi:return round(a+(b-a)*(percentile-lo)/(hi-lo))
+    return 99
+
+
+def rate_player(evidence,pid,year,role):
+    records=evidence['records'];result={};impacts={};intervals={};confidence={};samples={}
+    for discipline,field in [('bat','bat'),('bowl','bowl')]:
+        model=evidence['model'][discipline]
+        mean,n=history(records,pid,year,discipline,model['decay'],model['prior'])
+        samples[field]=n;result[field]=grade(mean,model['reference'])
+        confidence[field]=round(n/(n+model['prior']),4) if n else 0
+        impacts[field]=round(100*mean,4) if mean is not None else None
+        if mean is not None:
+            # Approximate normal posterior interval; a precision indicator, not a guarantee.
+            sd=math.sqrt(model['deliveryVariance']/(n+model['prior']))
+            intervals[field]=[grade(mean-1.645*sd,model['reference']),grade(mean+1.645*sd,model['reference'])]
+        else:intervals[field]=None
     result['overall']=result['bat'] if role=='batter' else result['bowl'] if role=='bowler' else max((v for v in result.values() if v is not None),default=None)
-    result.update(ratingSource='Cricsheet archive',ratingScope='season',ratingBalls=record['balls'],ratingBowlBalls=record['bowl_balls'],ratingProvisional=(record['balls']<300 if role=='batter' else record['bowl_balls']<180 if role=='bowler' else record['balls']<300 and record['bowl_balls']<180))
-    return result
-
-
-def ability_season(record, baseline):
-    """Game ability scale: regular IPL standard is 80; elite is 90–99."""
-    r=record
-    def grade(score, balls, full):
-        raw=80+85*math.log(max(.1,score))
-        # Preserve separation among elite performances instead of clipping them all to 99.
-        if raw>90:raw=90+9*(1-math.exp(-(raw-90)/12))
-        return round(max(35,min(99,60+39*min(1,balls/full),raw)))
-    bat=bowl=None
-    if r['balls']:
-        average=(r['runs']+3*baseline['average'])/(r['outs']+3)
-        strike=100*(r['runs']+.6*baseline['strikeRate'])/(r['balls']+60)
-        score=.45*average/baseline['average']+.4*strike/baseline['strikeRate']+.15*min(2,r['runs']/baseline['runs'])
-        bat=grade(score,r['balls'],300)
-    if r['bowl_balls']:
-        economy=6*(r['conceded']+10*baseline['economy'])/(r['bowl_balls']+60)
-        strike=(r['bowl_balls']+60)/(r['wkts']+60/baseline['bowlingStrikeRate'])
-        score=.55*baseline['economy']/max(.1,economy)+.35*baseline['bowlingStrikeRate']/strike+.1*min(2,r['wkts']/baseline['wickets'])
-        bowl=grade(score,r['bowl_balls'],180)
-    return dict(bat=bat,bowl=bowl)
-
-
-def auction_ability(seasons, pid, year, baseline, role):
-    """Supported track record dominates form; no future evidence or name overrides."""
-    samples=[]
-    for age in range(3):
-        record=seasons.get(f'{pid}:{year-age}')
-        if record:samples.append((age,ability_season(record,baseline),record))
-    result={}
-    for field,balls,minimum in [('bat','balls',120),('bowl','bowl_balls',60)]:
-        supported=[(age,r[field]) for age,r,record in samples if record[balls]>=minimum and r[field] is not None]
-        available=supported or [(age,r[field]) for age,r,record in samples if r[field] is not None]
-        if available:
-            # Use the available supported seasons; individual season grades retain sample ceilings.
-            best=sorted((value for age,value in available),reverse=True)[:2]
-            track=sum(best)/len(best)
-            weights=[3-age for age,value in available]
-            form=sum(value*w for (age,value),w in zip(available,weights))/sum(weights)
-            result[field]=round(.9*track+.1*form)
-        else:result[field]=None
-    result['overall']=result['bat'] if role=='batter' else result['bowl'] if role=='bowler' else max((v for v in result.values() if v is not None),default=None)
-    batballs=sum(record['balls'] for age,r,record in samples)
-    bowlballs=sum(record['bowl_balls'] for age,r,record in samples)
-    result.update(ratingBalls=batballs,ratingBowlBalls=bowlballs,ratingProvisional=(batballs<300 if role=='batter' else bowlballs<180 if role=='bowler' else batballs<300 and bowlballs<180),ratingScope='recent IPL ability',ratingSeason=year,ratingModel=MODEL_VERSION,ratingSource='Cricsheet archive',ratingYears=[year-age for age,r,record in samples])
+    reliability=confidence['bat'] if role=='batter' else confidence['bowl'] if role=='bowler' else max(confidence.values())
+    years=[y for y in range(year-5,year+1) if f'{pid}:{y}' in records]
+    result.update(ratingBalls=round(samples['bat']),ratingBowlBalls=round(samples['bowl']),ratingProvisional=reliability<.5,
+                  ratingScope='context adjusted IPL ability',ratingSeason=year,ratingModel=MODEL_VERSION,ratingSource='Cricsheet archive',
+                  ratingYears=years,ratingImpact=impacts,ratingInterval=intervals,ratingConfidence=confidence)
     return result

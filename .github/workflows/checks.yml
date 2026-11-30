@@ -14,6 +14,7 @@ jobs:
       - run: python -B -X utf8 tests/auction_2026_server.py
       - run: python -B -X utf8 tests/test_auction_http.py
       - run: python -B -X utf8 tests/test_ratings.py
+      - run: python -B -X utf8 tools/audit_ratings.py
       - run: python -B -X utf8 tests/test_card_stats.py
       - run: node tests/auction-2026.mjs
       - run: node tests/card-stats.mjs
