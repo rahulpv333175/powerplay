@@ -50,6 +50,10 @@ Browser automation setup follows the [official Playwright Python library documen
 
 ### Auction ability ratings
 
-Modern auction OVR uses the last three IPL seasons: 90% mean of the best two supported seasons and 10% recent form weighted 3:2:1. Supported seasons require 120 batting balls or 60 bowling balls; cameos are used only when no supported season exists. Missing evidence stays unrated. Season statistics and historical season performance ratings remain separate. This is a game ability estimate, not an official rating.
+Every historical and modern card uses the three-year IPL window ending in its season: 90% mean of the best two supported seasons and 10% recent form weighted 3:2:1. Supported seasons require 120 batting balls or 60 bowling balls; cameos are used only when no supported season exists. Missing evidence stays unrated. Displayed season statistics remain separate from ability OVR. This is a game ability estimate, not an official rating.
 
 Bowling ability weights economy 55%, wicket strike rate 35% and wicket volume 10%. Batting weights average 45%, strike rate 40% and volume 15%. Rates shrink toward the shared archive benchmark. Full confidence requires 300 batting balls or 180 bowling balls; elite scores use a smooth ceiling to retain ordering. These weights are game design choices, not objective player rankings.
+
+### Consistent 2008–2026 ability
+
+Every historical and modern card now uses `ipl-ability-v3`: the same batting, bowling and OVR calculation with a three-year window ending in its displayed season. No player-specific boosts or later player performances enter a historical card. The benchmark is fixed across the supplied archive, so this is a retrospective comparison scale, not a historical forecasting backtest. Runs, wickets and rate statistics still describe only the displayed season. A stronger single-season score does not guarantee higher ability when the preceding histories differ. Wicketkeeping and fielding skill are not inferred from batting or bowling totals. Supplied 2026 roster roles are shared across modes; unknown roles retain existing metadata.
