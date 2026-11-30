@@ -50,4 +50,6 @@ Browser automation setup follows the [official Playwright Python library documen
 
 ### Auction ability ratings
 
-Modern auction OVR uses the last three IPL seasons: 60% best supported season and 40% recent form weighted 3:2:1. Supported seasons require 120 batting balls or 60 bowling balls; cameos are used only when no supported season exists. Missing evidence stays unrated. Season statistics and historical season performance ratings remain separate. This is a game ability estimate, not an official rating.
+Modern auction OVR uses the last three IPL seasons: 90% mean of the best two supported seasons and 10% recent form weighted 3:2:1. Supported seasons require 120 batting balls or 60 bowling balls; cameos are used only when no supported season exists. Missing evidence stays unrated. Season statistics and historical season performance ratings remain separate. This is a game ability estimate, not an official rating.
+
+Bowling ability weights economy 55%, wicket strike rate 35% and wicket volume 10%. Batting weights average 45%, strike rate 40% and volume 15%. Rates shrink toward the shared archive benchmark. Full confidence requires 300 batting balls or 180 bowling balls; elite scores use a smooth ceiling to retain ordering. These weights are game design choices, not objective player rankings.

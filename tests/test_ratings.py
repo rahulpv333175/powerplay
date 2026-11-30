@@ -1,7 +1,7 @@
 import sys,unittest,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from rating_model import rate,reference,auction_ability
+from rating_model import rate,reference,auction_ability,ability_season
 class Ratings(unittest.TestCase):
  baseline=dict(average=30,strikeRate=140,runs=400,economy=8,bowlingStrikeRate=22,wickets=16)
  def record(self,**values):return dict(dict(runs=0,balls=0,outs=0,bowl_balls=0,conceded=0,wkts=0),**values)
@@ -37,9 +37,23 @@ class Ratings(unittest.TestCase):
    expected=auction_ability(source['seasons'],c['id'],2026,baseline,c['role'])
    for field in ['bat','bowl','overall']:self.assertEqual(c[field],expected[field],(c['full'],field))
   bumrah=next(c for c in modern['cards'].values() if c['full']=='Jasprit Bumrah')
-  self.assertGreaterEqual(bumrah['overall'],80)
+  self.assertGreaterEqual(bumrah['overall'],90)
   for squad in [modern['pool'],*modern['finalSquads'].values(),*[f[k] for f in modern['franchises'].values() for k in ['startingSquad','eligibleRoster']]]:
    for p in squad:self.assertEqual(p['overall'],modern['cards'][p['key']]['overall'])
+ def test_ability_rewards_economy_without_extra_wickets(self):
+  low=self.record(bowl_balls=300,conceded=300,wkts=5)
+  high=self.record(bowl_balls=300,conceded=450,wkts=5)
+  self.assertGreater(ability_season(low,self.baseline)['bowl'],ability_season(high,self.baseline)['bowl'])
+ def test_ability_samples_and_future_evidence(self):
+  cameo=self.record(bowl_balls=6,conceded=0,wkts=3,runs=30,balls=6)
+  self.assertLess(auction_ability({'p:2026':cameo},'p',2026,self.baseline,'bowler')['overall'],65)
+  self.assertIsNone(auction_ability({'p:2027':cameo},'p',2026,self.baseline,'bowler')['overall'])
+ def test_ability_dominance_for_entire_archive(self):
+  records=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))['seasons']
+  bowling=[(r,ability_season(r,self.baseline)['bowl']) for r in records.values() if r['bowl_balls']>=180]
+  for a,ar in bowling:
+   for b,br in bowling:
+    if a['bowl_balls']==b['bowl_balls'] and a['conceded']<=b['conceded'] and a['wkts']>=b['wkts']:self.assertGreaterEqual(ar,br)
  def test_every_base_card_matches_its_season_model(self):
   data=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
   evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8'))

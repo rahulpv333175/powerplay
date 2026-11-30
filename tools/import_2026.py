@@ -76,6 +76,6 @@ for p in pool + [p for squad in final.values() for p in squad] + [p for f in fra
  c=cards[p['key']]
  p.update(bat=c['bat'],bowl=c['bowl'],overall=c['overall'],overseas=c['overseas'])
 unique=lambda ps:list({p['key']:p for p in reversed(ps)}.values())
-result=dict(cap=125,franchises=franchises,finalSquads=final,pool=unique(pool),cards=cards,unratedPlayers=sorted({c['full'] for c in cards.values() if c['overall'] is None}),ratingMethod='Auction ability: last three IPL seasons, 60% best supported season plus 40% recent form weighted 3:2:1. Season statistics remain separate. No evidence means unrated.',ratingModel='auction-ability-v1')
+result=dict(cap=125,franchises=franchises,finalSquads=final,pool=unique(pool),cards=cards,unratedPlayers=sorted({c['full'] for c in cards.values() if c['overall'] is None}),ratingMethod='Auction ability: last three IPL seasons, 90% mean of best two supported seasons plus 10% recent form weighted 3:2:1. Season statistics remain separate. No evidence means unrated.',ratingModel='auction-ability-v2')
 Path('app/auction-2026.mjs').write_text('// Generated from supplied squads and Cricsheet deliveries. No evidence means unrated.\nexport const SEASON_2026 = '+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 print('Generated',len(cards),'cards; unrated',len(result['unratedPlayers']));print('MI starting purse',franchises['MI']['startingPurse'])

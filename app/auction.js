@@ -1,7 +1,7 @@
 import { bestLineup, lineupIssues, completeSquads } from './franchise-tools.mjs';
 import { createAuctionFeatures } from './auction-features.mjs';
 import { applyFranchiseTheme } from "./franchise-theme.mjs?v=stats-1";
-import { SEASON_2026 } from "./auction-2026.mjs?v=ability-1";
+import { SEASON_2026 } from "./auction-2026.mjs?v=ability-2";
 // Powerplay · IPL Auction System V5
 // 1. Interactive 2026 Retention Chooser: customize your franchise retentions with real-time BCCI deduction slabs
 // 2. Real-Time Multiplayer Auction Room: join via code or direct shareable link, in-room chat, instant franchise switching, retention selection, synchronized live bidding, and host controls
