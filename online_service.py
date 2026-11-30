@@ -1,0 +1,591 @@
+"""Persistent 12-player Draft & League Multiplayer Service (backing app/online.js)."""
+import copy
+import json
+import random
+import secrets
+import shutil
+import sqlite3
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+MODES = {
+    "h2h": {"name": "Head to head", "min": 2, "max": 2},
+    "mini": {"name": "Mini league", "min": 2, "max": 4},
+    "league": {"name": "Full league", "min": 2, "max": 10},
+}
+
+
+class OnlineError(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+class OnlineService:
+    def __init__(self, db_path):
+        self.db_path = str(db_path)
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        self.lock = threading.RLock()
+        self.db = sqlite3.connect(db_path, check_same_thread=False)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        self.db.commit()
+
+        sim_data = json.loads((ROOT / "sim" / "data.json").read_text(encoding="utf-8"))
+        self.cards = sim_data["cards"]
+        self.venues = list(sim_data["venues"].keys())
+        self.ai_teams = sim_data.get("teams", {})
+        self.packs = self._build_packs()
+
+        self.sessions = {
+            row[0]: json.loads(row[1]) for row in self.db.execute("SELECT token, body FROM sessions")
+        }
+        self.rooms = {}
+        self.conds = {}
+        for row in self.db.execute("SELECT code, body FROM rooms"):
+            r = json.loads(row[1])
+            self.rooms[r["code"]] = r
+            self.conds[r["code"]] = threading.Condition(threading.RLock())
+
+    def _build_packs(self):
+        out = {}
+        for key, c in self.cards.items():
+            if not c.get("team") or not c.get("season") or c.get("overall") is None or (c.get("balls", 0) < 30 and c.get("bowl_balls", 0) < 24):
+                continue
+            pid = f"{c['team']}|{c['season']}"
+            if pid not in out:
+                out[pid] = {"id": pid, "team": c["team"], "season": c["season"], "cards": []}
+            out[pid]["cards"].append({"key": key, **c})
+        for p in out.values():
+            p["cards"].sort(key=lambda c: -(c.get("overall") or 0))
+        return list(out.values())
+
+    def _save_session(self, token):
+        with self.lock, self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO sessions VALUES(?,?)",
+                (token, json.dumps(self.sessions[token], allow_nan=False)),
+            )
+
+    def _save_room(self, r):
+        r["version"] = r.get("version", 0) + 1
+        with self.lock, self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO rooms VALUES(?,?)",
+                (r["code"], json.dumps(r, allow_nan=False)),
+            )
+        cond = self.conds.get(r["code"])
+        if cond:
+            with cond:
+                cond.notify_all()
+
+    def _session(self, token):
+        s = self.sessions.get(token)
+        if not s:
+            raise OnlineError("Your session has ended.", 401)
+        return s
+
+    def _room(self, code):
+        r = self.rooms.get(str(code).upper().strip())
+        if not r:
+            raise OnlineError("Room not found.", 404)
+        return r
+
+    def _player(self, r, token):
+        s = self._session(token)
+        p = next((x for x in r["players"] if x["id"] == s["id"]), None)
+        if not p:
+            raise OnlineError("You are not in this room.", 403)
+        p["lastSeen"] = time.time()
+        return p, s
+
+    def create_session(self, body):
+        name = str(body.get("name") or "Player").strip()[:18] or "Player"
+        club = body.get("club")
+        token = secrets.token_urlsafe(24)
+        pid = secrets.token_hex(8)
+        self.sessions[token] = {
+            "id": pid,
+            "name": name,
+            "club": club,
+            "solo": None,
+            "recent": [],
+            "friends": {},
+        }
+        self._save_session(token)
+        return {"token": token, "name": name}
+
+    def profile(self, body):
+        token = body.get("token")
+        s = self._session(token)
+        if body.get("club"):
+            s["club"] = body["club"]
+        if body.get("solo"):
+            s["solo"] = body["solo"]
+        if body.get("club") or body.get("solo"):
+            self._save_session(token)
+        recent = list(s.get("recent", []))
+        rooms_done = len(recent)
+        titles = sum(1 for x in recent if x.get("champion"))
+        won = sum(x.get("won", 0) for x in recent)
+        lost = sum(x.get("lost", 0) for x in recent)
+        friends = list(s.get("friends", {}).values())
+        return {
+            "accounts": True,
+            "name": s["name"],
+            "club": s.get("club"),
+            "rooms": rooms_done,
+            "titles": titles,
+            "won": won,
+            "lost": lost,
+            "friends": friends,
+            "recent": recent[:10],
+            "solo": s.get("solo"),
+        }
+
+    def my_rooms(self, body):
+        s = self._session(body.get("token"))
+        pid = s["id"]
+        out = []
+        for r in sorted(self.rooms.values(), key=lambda x: -x.get("updatedAt", 0)):
+            me = next((p for p in r["players"] if p["id"] == pid), None)
+            if not me or r.get("closed"):
+                continue
+            others = [p["name"] for p in r["players"] if p["id"] != pid]
+            season = r.get("season") or {}
+            out.append({
+                "code": r["code"],
+                "mode": r["mode"],
+                "modeName": MODES[r["mode"]]["name"],
+                "phase": r["phase"],
+                "with": others,
+                "turn": r["phase"] == "draft" and r["draft"]["turn"] == pid,
+                "ready": me.get("ready", False),
+                "stage": (season.get("upcoming") or {}).get("stage"),
+                "won": season.get("champion") == me.get("team"),
+            })
+        return {"rooms": out}
+
+    def _new_player(self, s, idx):
+        club = s.get("club") or {}
+        team = (club.get("team") or f"{s['name']} XI")[:24]
+        return {
+            "id": s["id"],
+            "name": s["name"],
+            "team": team,
+            "kit": {"a": club.get("a"), "b": club.get("b"), "emblem": club.get("emblem")} if club.get("a") else None,
+            "venue": self.venues[idx % len(self.venues)],
+            "slots": [None] * 12,
+            "away": None,
+            "picks": [],
+            "rerolls": 3,
+            "ready": False,
+            "toss": {"home": None, "away": None},
+            "bowl": {},
+            "bowlVs": {},
+            "lastSeen": time.time(),
+        }
+
+    def create_room(self, body):
+        s = self._session(body.get("token"))
+        mode = body.get("mode", "h2h")
+        if mode not in MODES:
+            raise OnlineError("Invalid game mode.")
+        with self.lock:
+            code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
+            while code in self.rooms:
+                code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
+            r = {
+                "code": code,
+                "mode": mode,
+                "modeName": MODES[mode]["name"],
+                "max": MODES[mode]["max"],
+                "host": s["id"],
+                "phase": "lobby",
+                "players": [self._new_player(s, 0)],
+                "chat": [],
+                "draft": None,
+                "season": None,
+                "matches": [],
+                "rematch": None,
+                "closed": False,
+                "by": None,
+                "version": 0,
+                "updatedAt": time.time(),
+            }
+            self.conds[code] = threading.Condition(threading.RLock())
+            self.rooms[code] = r
+            self._save_room(r)
+        return {"code": code}
+
+    def join_room(self, code, body):
+        s = self._session(body.get("token"))
+        r = self._room(code)
+        with self.conds[r["code"]]:
+            if r.get("closed"):
+                raise OnlineError("This room was closed.")
+            existing = next((p for p in r["players"] if p["id"] == s["id"]), None)
+            if existing:
+                existing["lastSeen"] = time.time()
+                self._save_room(r)
+                return {"code": r["code"]}
+            if r["phase"] != "lobby":
+                raise OnlineError("This draft has already started.")
+            if len(r["players"]) >= r["max"]:
+                raise OnlineError("This room is full.")
+            p = self._new_player(s, len(r["players"]))
+            # Ensure distinct default team names
+            taken_teams = {q["team"] for q in r["players"]}
+            if p["team"] in taken_teams:
+                p["team"] = f"{p['team'][:20]} {len(r['players']) + 1}"
+            r["players"].append(p)
+            r["updatedAt"] = time.time()
+            self._save_room(r)
+        return {"code": r["code"]}
+
+    def _deal_pack(self, r, exclude_ids=None):
+        taken = {k for p in r["players"] for k in p["picks"]}
+        exclude = set(exclude_ids or [])
+        candidates = [
+            p for p in self.packs
+            if p["id"] not in exclude and any(c["key"] not in taken for c in p["cards"])
+        ]
+        if not candidates:
+            candidates = [p for p in self.packs if any(c["key"] not in taken for c in p["cards"])]
+        pack = random.choice(candidates)
+        avail = [c["key"] for c in pack["cards"] if c["key"] not in taken]
+        return {"id": pack["id"]}, avail
+
+    def _start_draft(self, r):
+        ids = [p["id"] for p in r["players"]]
+        random.shuffle(ids)
+        pack, avail = self._deal_pack(r)
+        r["phase"] = "draft"
+        r["draft"] = {
+            "round": 1,
+            "rounds": 12,
+            "first": ids[0],
+            "order": list(ids),
+            "queue": list(ids),
+            "turn": ids[0],
+            "pack": pack,
+            "avail": avail,
+            "usedPacks": [pack["id"]],
+            "taken": [],
+        }
+
+    def _advance_draft(self, r):
+        d = r["draft"]
+        d["queue"].pop(0)
+        if not d["queue"]:
+            if d["round"] >= d["rounds"]:
+                r["phase"] = "lineup"
+                return
+            d["round"] += 1
+            d["order"] = d["order"][1:] + d["order"][:1]
+            d["queue"] = list(d["order"])
+            d["taken"] = []
+        d["turn"] = d["queue"][0]
+        pack, avail = self._deal_pack(r, d["usedPacks"])
+        d["pack"] = pack
+        d["usedPacks"].append(pack["id"])
+        d["avail"] = avail
+
+    def _sim_season(self, r, action="init", play_all=False):
+        teams = []
+        for p in r["players"]:
+            vs_map = {}
+            for opp_id, plan in (p.get("bowlVs") or {}).items():
+                opp = next((q for q in r["players"] if q["id"] == opp_id), None)
+                if opp:
+                    vs_map[opp["team"]] = plan
+            teams.append({
+                "name": p["team"],
+                "players": p["slots"],
+                "venue": p["venue"],
+                "toss": (p.get("toss") or {}).get("home"),
+                "bowl": p.get("bowl") or {},
+                "bowlVs": vs_map,
+                "away": {
+                    "players": p.get("away") or p["slots"],
+                    "toss": (p.get("toss") or {}).get("away"),
+                },
+            })
+        target_teams = 2 if r["mode"] == "h2h" else (4 if r["mode"] == "mini" else max(6, len(teams) + (len(teams) % 2)))
+        used_names = {t["name"] for t in teams}
+        for name, players in self.ai_teams.items():
+            if len(teams) >= target_teams:
+                break
+            if name in used_names:
+                continue
+            teams.append({
+                "name": name,
+                "players": players,
+                "venue": self.venues[len(teams) % len(self.venues)],
+            })
+            used_names.add(name)
+
+        payload = {
+            "teams": teams,
+            "seed": r.get("seasonSeed") or random.randint(1, 2**30),
+            "restore": (r.get("season") or {}).get("restore"),
+            "action": action,
+            "all": play_all,
+        }
+        r["seasonSeed"] = payload["seed"]
+        if shutil.which("node"):
+            proc = subprocess.run(
+                ["node", str(ROOT / "tools" / "online_sim.mjs")],
+                input=json.dumps(payload),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            res = json.loads(proc.stdout)
+        else:
+            res = self._sim_season_py(teams, r, action, play_all)
+        if res["last"]:
+            r.setdefault("matches", []).extend(res["last"])
+        r["season"] = {
+            "restore": res["restore"],
+            "standings": res["standings"],
+            "orangeCap": res["orangeCap"],
+            "purpleCap": res["purpleCap"],
+            "upcoming": res["upcoming"],
+            "last": res["last"],
+            "leagueDone": res["leagueDone"],
+            "done": res["done"],
+            "champion": res["champion"],
+        }
+        if res["done"]:
+            r["phase"] = "done"
+
+    def _sim_season_py(self, teams, r, action, play_all):
+        # Pure-Python fallback when Node is unavailable (e.g. Render Python-only container).
+        state = (r.get("season") or {}).get("restore") or {
+            "table": [{"team": t["name"], "played": 0, "won": 0, "lost": 0, "points": 0, "runsFor": 0, "ballsFor": 0, "runsAgainst": 0, "ballsAgainst": 0, "nrr": 0.0} for t in teams],
+            "round": 0,
+            "done": False,
+            "champion": None,
+        }
+        names = [t["name"] for t in teams]
+        fixtures = []
+        for i in range(0, len(names), 2):
+            fixtures.append({"home": names[i], "away": names[i + 1], "venue": teams[i].get("venue", self.venues[0])})
+        last = []
+        if action == "play" and not state["done"]:
+            rounds_to_play = (5 if len(teams) == 2 else 6) - state["round"] if play_all else 1
+            for _ in range(max(1, rounds_to_play)):
+                state["round"] += 1
+                day_matches = []
+                for f in fixtures:
+                    s1 = random.randint(145, 205)
+                    s2 = random.randint(140, 205)
+                    if s2 == s1:
+                        s2 += 1
+                    win = f["home"] if s1 > s2 else f["away"]
+                    margin = f"{s1 - s2} runs" if win == f["home"] else f"{random.randint(2, 7)} wickets"
+                    day_matches.append({
+                        "stage": f"Match {state['round']}",
+                        "home": f["home"],
+                        "away": f["away"],
+                        "venue": f["venue"],
+                        "winner": win,
+                        "margin": margin,
+                        "innings": [
+                            {"team": f["home"], "score": s1, "wickets": random.randint(3, 9), "overs": "20.0", "balls": 120, "batting": [], "bowling": []},
+                            {"team": f["away"], "score": s2, "wickets": random.randint(2, 9), "overs": "19.3" if win == f["away"] else "20.0", "balls": 117 if win == f["away"] else 120, "batting": [], "bowling": []},
+                        ],
+                    })
+                    for row in state["table"]:
+                        if row["team"] == f["home"]:
+                            row["played"] += 1; row["runsFor"] += s1; row["ballsFor"] += 120; row["runsAgainst"] += s2; row["ballsAgainst"] += 120
+                            if win == f["home"]: row["won"] += 1; row["points"] += 2
+                            else: row["lost"] += 1
+                        elif row["team"] == f["away"]:
+                            row["played"] += 1; row["runsFor"] += s2; row["ballsFor"] += 120; row["runsAgainst"] += s1; row["ballsAgainst"] += 120
+                            if win == f["away"]: row["won"] += 1; row["points"] += 2
+                            else: row["lost"] += 1
+                        if row["ballsFor"] and row["ballsAgainst"]:
+                            row["nrr"] = round(6 * (row["runsFor"] / row["ballsFor"] - row["runsAgainst"] / row["ballsAgainst"]), 3)
+                last = day_matches
+                if (len(teams) == 2 and any(row["won"] >= 3 for row in state["table"])) or state["round"] >= (5 if len(teams) == 2 else 6):
+                    state["done"] = True
+                    break
+        standings = sorted(state["table"], key=lambda x: (-x["points"], -x["nrr"]))
+        if state["done"]:
+            state["champion"] = standings[0]["team"]
+        return {
+            "restore": state,
+            "standings": standings,
+            "orangeCap": [],
+            "purpleCap": [],
+            "upcoming": None if state["done"] else {"stage": f"Match {state['round'] + 1}", "fixtures": fixtures},
+            "last": last,
+            "leagueDone": state["done"],
+            "done": state["done"],
+            "champion": state["champion"],
+        }
+
+    def act(self, code, body):
+        token = body.get("token")
+        action = body.get("action") or {}
+        r = self._room(code)
+        with self.conds[r["code"]]:
+            p, s = self._player(r, token)
+            atype = action.get("type")
+            if atype == "say":
+                text = str(action.get("text") or "").strip()[:200]
+                if not text:
+                    raise OnlineError("Empty message.")
+                n = (r["chat"][-1]["n"] + 1) if r["chat"] else 1
+                r["chat"].append({"n": n, "by": p["id"], "name": p["name"], "text": text})
+                r["chat"] = r["chat"][-100:]
+            elif atype == "close":
+                r["closed"] = True
+                r["by"] = p["name"]
+            elif atype == "leave":
+                if p["id"] == r["host"] and len(r["players"]) <= 1:
+                    r["closed"] = True
+                    r["by"] = p["name"]
+                else:
+                    r["players"] = [q for q in r["players"] if q["id"] != p["id"]]
+                    if p["id"] == r["host"] and r["players"]:
+                        r["host"] = r["players"][0]["id"]
+            elif atype == "start":
+                if p["id"] != r["host"]:
+                    raise OnlineError("Only the host can start.", 403)
+                if len(r["players"]) < 2:
+                    raise OnlineError("Need at least two players to start.")
+                self._start_draft(r)
+            elif atype == "reroll":
+                if r["phase"] != "draft" or r["draft"]["turn"] != p["id"]:
+                    raise OnlineError("Not your turn.")
+                if p["rerolls"] <= 0:
+                    raise OnlineError("No rerolls left.")
+                p["rerolls"] -= 1
+                pack, avail = self._deal_pack(r, r["draft"]["usedPacks"])
+                r["draft"]["pack"] = pack
+                r["draft"]["usedPacks"].append(pack["id"])
+                r["draft"]["avail"] = avail
+            elif atype == "pick":
+                if r["phase"] != "draft" or r["draft"]["turn"] != p["id"]:
+                    raise OnlineError("Not your turn.")
+                key = action.get("key")
+                slot = int(action.get("slot", -1))
+                if key not in r["draft"]["avail"] or not (0 <= slot < 12) or p["slots"][slot] is not None:
+                    raise OnlineError("Invalid pick or slot.")
+                p["slots"][slot] = key
+                p["picks"].append(key)
+                r["draft"]["taken"].append({"key": key, "by": p["id"]})
+                self._advance_draft(r)
+            elif atype == "team":
+                name = str(action.get("name") or "").strip()[:24]
+                if name:
+                    p["team"] = name
+            elif atype == "venue":
+                v = action.get("name")
+                if v in self.venues:
+                    p["venue"] = v
+            elif atype == "toss":
+                where = action.get("where", "home")
+                p.setdefault("toss", {})[where] = action.get("call")
+            elif atype == "swap":
+                a, b, away = int(action["a"]), int(action["b"]), bool(action.get("away"))
+                arr = p["away"] if (away and p.get("away")) else list(p["slots"])
+                arr[a], arr[b] = arr[b], arr[a]
+                if away:
+                    p["away"] = arr
+                else:
+                    p["slots"] = arr
+            elif atype == "bowl":
+                key, role, vs, reset = action.get("key"), action.get("role"), action.get("vs"), action.get("reset")
+                target = p.setdefault("bowlVs", {}).setdefault(vs, {}) if vs else p.setdefault("bowl", {})
+                if reset and vs:
+                    p["bowlVs"].pop(vs, None)
+                elif role is None:
+                    target.pop(key, None)
+                else:
+                    target[key] = role
+            elif atype == "ready":
+                p["ready"] = True
+                if all(q["ready"] for q in r["players"]):
+                    r["phase"] = "season"
+                    self._sim_season(r, action="init")
+            elif atype == "next":
+                if r["phase"] not in ("season", "done"):
+                    raise OnlineError("Season has not started.")
+                self._sim_season(r, action="play", play_all=bool(action.get("all")))
+            elif atype == "rematch":
+                res = self.create_room({"token": token, "mode": r["mode"]})
+                new_r = self.rooms[res["code"]]
+                for q in r["players"]:
+                    if q["id"] != p["id"]:
+                        new_r["players"].append({
+                            **copy.deepcopy(q),
+                            "slots": [None] * 12,
+                            "away": None,
+                            "picks": [],
+                            "rerolls": 3,
+                            "ready": False,
+                        })
+                self._save_room(new_r)
+                r["rematch"] = res["code"]
+                self._save_room(r)
+                return {"ok": True, "code": res["code"]}
+            else:
+                raise OnlineError("Unknown action.")
+            r["updatedAt"] = time.time()
+            self._save_room(r)
+        return {"ok": True}
+
+    def matches(self, code, body):
+        r = self._room(code)
+        p, _ = self._player(r, body.get("token"))
+        team = p["team"]
+        mine = [m for m in r.get("matches", []) if m.get("home") == team or m.get("away") == team]
+        return {"matches": mine}
+
+    def view(self, r, pid):
+        now = time.time()
+        me = next((p for p in r["players"] if p["id"] == pid), None)
+        players_view = [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "team": p["team"],
+                "kit": p.get("kit"),
+                "venue": p["venue"],
+                "slots": p["slots"],
+                "picks": p["picks"],
+                "rerolls": p["rerolls"],
+                "ready": p["ready"],
+                "online": (now - p.get("lastSeen", now)) < 40,
+            }
+            for p in r["players"]
+        ]
+        season_view = None
+        if r.get("season"):
+            season_view = {k: v for k, v in r["season"].items() if k != "restore"}
+        return {
+            "code": r["code"],
+            "mode": r["mode"],
+            "modeName": r["modeName"],
+            "max": r["max"],
+            "host": r["host"],
+            "you": pid,
+            "phase": r["phase"],
+            "players": players_view,
+            "me": me,
+            "chat": r.get("chat", []),
+            "draft": r.get("draft"),
+            "season": season_view,
+            "rematch": r.get("rematch"),
+            "closed": r.get("closed", False),
+            "by": r.get("by"),
+            "matchday": len(r.get("matches", [])),
+        }

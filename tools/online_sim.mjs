@@ -1,0 +1,40 @@
+import fs from "node:fs";
+import { createSim } from "../sim/engine.mjs";
+import { createSeason } from "../sim/league.mjs";
+
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const data = JSON.parse(fs.readFileSync(new URL("../sim/data.json", import.meta.url), "utf8"));
+const sim = createSim(data);
+
+const s = createSeason(sim, input.teams, {
+  seed: input.seed || 1,
+  restore: input.restore || null,
+});
+
+const playedMatches = [];
+if (input.action === "play") {
+  if (input.all) {
+    const startLeagueDone = s.leagueDone;
+    while (!s.done && (startLeagueDone || !s.leagueDone || input.teams.length === 2)) {
+      playedMatches.push(...s.playNext());
+      if (!startLeagueDone && s.leagueDone && input.teams.length > 2) break;
+    }
+  } else if (!s.done) {
+    playedMatches.push(...s.playNext());
+  }
+}
+
+const up = s.upcoming();
+process.stdout.write(
+  JSON.stringify({
+    restore: s.state(),
+    standings: s.standings(),
+    orangeCap: s.orangeCap(),
+    purpleCap: s.purpleCap(),
+    upcoming: up ? { stage: up.stage, fixtures: up.fixtures } : null,
+    last: playedMatches,
+    leagueDone: s.leagueDone,
+    done: s.done,
+    champion: s.champion,
+  })
+);

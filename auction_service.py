@@ -62,8 +62,8 @@ class AuctionService:
   if not pid:raise AuctionError('Rejoin this room with your private room session.',401)
   p=next(p for p in r['players'] if p['id']==pid);p['lastSeen']=self.clock();return p
  def view(self,r):
-  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed']
-  result={k:copy.deepcopy(r[k]) for k in keys};result['players']=[{k:v for k,v in p.items() if k!='lastSeen'}|{'online':self.clock()-p['lastSeen']<35} for p in r['players']]
+  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','rtmPending','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed']
+  result={k:copy.deepcopy(r.get(k)) for k in keys};result['players']=[{k:v for k,v in p.items() if k!='lastSeen'}|{'online':self.clock()-p['lastSeen']<35} for p in r['players']]
   return result|dict(serverDriven=True,serverNow=self.clock(),persistence='sqlite',paused=r.get('paused',False),pausedRemaining=r.get('_remaining',r['bidTimer']))
  def _identity(self,r,name,team,host=False):
   if not isinstance(name,str) or len(name.strip())>40:raise AuctionError('Use a display name up to 40 characters.')

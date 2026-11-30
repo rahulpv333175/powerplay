@@ -1162,6 +1162,19 @@ export function createAuction(ctx) {
     } else if (room.gavelCount > 0 && room.gavelCount !== oldGavel) {
       playSound("gavel");
     }
+    if (room.gavelCount === 2 && room.rtmPending?.team === session.userTeam && oldGavel !== 2) {
+      const pend = room.rtmPending;
+      const lot = room.pool?.[room.lotIndex];
+      const uf = room.franchises[pend.team];
+      if (lot && uf) {
+        openSheet(`<div class="row between"><div><span class="eyebrow">Right to Match (RTM)</span><h2>Match bid for ${esc(lot.name)}?</h2></div></div>
+          <p><b>${esc(room.franchises[pend.originalTeam]?.name || pend.originalTeam)}</b> won the bidding at <b>${formatPurse(pend.amount)}</b>. Use an RTM card to sign ${esc(lot.name)} at ${formatPurse(pend.amount)}.</p>
+          <div class="kpis"><div class="kpi"><b>${formatPurse(pend.amount)}</b><span>Match price</span></div><div class="kpi"><b>${uf.rtm}</b><span>RTM cards left</span></div><div class="kpi"><b>${formatPurse(uf.purse)}</b><span>Your purse</span></div></div>
+          <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(pend.amount)})</button></div>`, "Right to Match");
+      }
+    } else if (oldGavel === 2 && room.gavelCount !== 2) {
+      closeSheet();
+    }
 
     // Auto-advance UI phase based on multiplayer room phase
     let phaseChanged = oldPaused !== room.paused || oldHost !== room.hostId;
@@ -1309,6 +1322,7 @@ export function createAuction(ctx) {
     },
 
     "auc-rtm-use"() {
+      if (session.multiplayer?.active) { closeSheet(); mpAct("rtm", { use: true }); return false; }
       const pending = window._pendingRtm;
       if (!pending) return false;
       window._pendingRtm = null;
@@ -1324,6 +1338,7 @@ export function createAuction(ctx) {
       return false;
     },
     "auc-rtm-pass"() {
+      if (session.multiplayer?.active) { closeSheet(); mpAct("rtm", { use: false }); return false; }
       const pending = window._pendingRtm;
       if (!pending) return false;
       window._pendingRtm = null;

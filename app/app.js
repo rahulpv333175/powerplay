@@ -970,7 +970,7 @@ document.addEventListener("change", e => { if (e.target.id === "team-name") stat
 try {
   // the launch animation gets its full run even when the data arrives at once
   let config;
-  [data, config] = await Promise.all([fetch("../sim/data.json?v=context-runs-1", { cache: "no-store" }).then(r => r.json()), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({})), new Promise(r => setTimeout(r, reduced ? 0 : 2100))]);
+  [data, config] = await Promise.all([fetch("../sim/data.json?v=ovr-v3", { cache: "no-store" }).then(r => r.json()), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({})), new Promise(r => setTimeout(r, reduced ? 0 : 2100))]);
   setNeutral(config.settings?.neutral);
   applySettings(config.settings ?? {}, { data, TUNE, configure });   // whatever the admin has changed: rules, engine, ratings
   sim = createSim(data);

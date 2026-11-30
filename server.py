@@ -111,10 +111,13 @@ def calculate_ai_valuation(f, lot):
 
 
 from pathlib import Path
+import re
 from auction_service import AuctionService, AuctionError
+from online_service import OnlineService, OnlineError
 ROOT = Path(__file__).resolve().parent
 AUCTION_SERVICE = AuctionService(os.environ.get("POWERPLAY_DB_PATH", str(ROOT / ".data" / "auctions.sqlite3")), calculate_ai_valuation)
 AUCTION_ROOMS = AUCTION_SERVICE.rooms
+ONLINE_SERVICE = OnlineService(os.environ.get("POWERPLAY_ONLINE_DB_PATH", str(ROOT / ".data" / "online.sqlite3")))
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
     def end_headers(self):
@@ -126,21 +129,47 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         body=json.dumps(value,allow_nan=False).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def token(self):
         value=self.headers.get('Authorization','');return value[7:] if value.startswith('Bearer ') else ''
+    def _sse_room(self,code,token):
+        try:
+            r=ONLINE_SERVICE._room(code);p,s=ONLINE_SERVICE._player(r,token)
+        except OnlineError as e:
+            self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
+            self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
+        self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.send_header('Connection','keep-alive');self.end_headers()
+        cond=ONLINE_SERVICE.conds[r['code']];last_ver=-1
+        try:
+            while True:
+                with cond:
+                    if r.get('version',0)==last_ver:cond.wait(timeout=15)
+                    ver=r.get('version',0)
+                    if ver!=last_ver:
+                        last_ver=ver;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
+                        self.wfile.write(f"data: {payload}\n\n".encode());self.wfile.flush()
+                    else:
+                        self.wfile.write(b": ping\n\n");self.wfile.flush()
+                    if r.get('closed'):break
+        except (BrokenPipeError,ConnectionResetError,OSError):pass
     def do_GET(self):
         parsed=urlparse(self.path);path=parsed.path;query=parse_qs(parsed.query)
         try:
-            if path in ('/health','/api/health'):return self.reply(dict(ok=True,status='healthy',app='Powerplay',version='2026.2',timestamp=int(time.time()),rooms=len(AUCTION_ROOMS),storage='sqlite'))
+            if path in ('/health','/api/health'):return self.reply(dict(ok=True,status='healthy',app='Powerplay',version='2026.2',timestamp=int(time.time()),rooms=len(AUCTION_ROOMS),onlineRooms=len(ONLINE_SERVICE.rooms),storage='sqlite'))
             if path=='/api/config':return self.reply(CONFIG_DATA)
             if path in ('/api/auction/room','/api/auction/poll','/api/auction/history'):
                 version=int(query.get('version',['0'])[0]) if path.endswith('/poll') else None
                 return self.reply(AUCTION_SERVICE.get(query.get('code',[''])[0],self.token(),version,history=path.endswith('/history')))
+            m_ev=re.fullmatch(r'/api/rooms/([A-Za-z0-9]+)/events',path)
+            if m_ev:return self._sse_room(m_ev.group(1),query.get('token',[''])[0])
             if path.startswith('/api/'):return self.reply(dict(error='Endpoint not found.'),404)
+            m_join=re.fullmatch(r'/join/([A-Za-z]{5})',path)
+            if m_join:
+                self.send_response(302);self.send_header('Location',f"/app/#room-{m_join.group(1).upper()}");self.end_headers();return
+            if path=='/app/privacy':self.path='/app/privacy.html';path='/app/privacy.html'
             from urllib.parse import unquote
             clean=unquote(path);target=(ROOT/clean.lstrip('/')).resolve()
             allowed=clean in ('/','/index.html','/favicon.ico') or clean.startswith(('/app/','/sim/'))
             if not allowed or not target.is_relative_to(ROOT) or any(x.startswith('.') for x in target.relative_to(ROOT).parts):return self.send_error(404)
             return super().do_GET()
-        except AuctionError as e:return self.reply(dict(error=str(e)),e.status)
+        except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
         except (sqlite3.Error,OSError):return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
     def do_HEAD(self):
@@ -160,8 +189,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path=='/api/auction/create':return self.reply(AUCTION_SERVICE.create(body))
             if path=='/api/auction/join':return self.reply(AUCTION_SERVICE.join(body))
             if path=='/api/auction/act':return self.reply(AUCTION_SERVICE.act(body,self.token()))
+            if path=='/api/session':return self.reply(ONLINE_SERVICE.create_session(body))
+            if path=='/api/profile':return self.reply(ONLINE_SERVICE.profile(body))
+            if path=='/api/rooms':return self.reply(ONLINE_SERVICE.create_room(body))
+            if path=='/api/rooms/mine':return self.reply(ONLINE_SERVICE.my_rooms(body))
+            if path=='/api/merge':return self.reply(dict(games=0))
+            m_room=re.fullmatch(r'/api/rooms/([A-Za-z0-9]+)/(join|act|matches)',path)
+            if m_room:
+                code,sub=m_room.group(1),m_room.group(2)
+                if sub=='join':return self.reply(ONLINE_SERVICE.join_room(code,body))
+                if sub=='act':return self.reply(ONLINE_SERVICE.act(code,body))
+                if sub=='matches':return self.reply(ONLINE_SERVICE.matches(code,body))
             return self.reply(dict(error='Endpoint not found.'),404)
-        except AuctionError as e:return self.reply(dict(error=str(e)),e.status)
+        except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
         except (sqlite3.Error,OSError):return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
 class ThreadedTCPServer(socketserver.ThreadingMixIn,socketserver.TCPServer):
