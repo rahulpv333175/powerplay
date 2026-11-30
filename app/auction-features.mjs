@@ -17,7 +17,7 @@ export function createAuctionFeatures(ctx) {
     sheet('Squad planner',`<p>${esc(f.name)} · ${planned.length}/12 selected · Impact Player included</p><p class="muted">Choose your XII from contracted players. Move players up or down to set the batting order; the twelfth player is the Impact Player.</p>
       <div class="row">${button('tools-best','Pick strongest legal XII')}${button('tools-save-lineup','Save XII')}</div>
       <p role="status">${issues.map(esc).join(' ')||'Legal XII: keeper, five bowlers and at most four overseas players.'}</p>
-      <ol class="planner-order">${planned.map((k,i)=>`<li>${esc(data.cards[k]?.name||k)} ${button('tools-up','↑',`data-index="${i}" aria-label="Move player up"`)}${button('tools-down','↓',`data-index="${i}" aria-label="Move player down"`)}</li>`).join('')}</ol>
+      <ol class="planner-order">${planned.map((k,i)=>`<li><span class="planner-name">${esc(data.cards[k]?.name||k)}</span><span class="planner-actions">${button('tools-up','↑',`data-index="${i}" aria-label="Move player up"`)}${button('tools-down','↓',`data-index="${i}" aria-label="Move player down"`)}</span></li>`).join('')}</ol>
       <div class="feature-list">${f.squad.map(p=>`<div class="feature-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · ${p.overall??'Unrated'}</small></span>${button('tools-pick',planned.includes(p.key)?'Remove':'Select',`data-key="${esc(p.key)}" aria-pressed="${planned.includes(p.key)}"`)}</div>`).join('')}</div>`);
   }
   function shortlist(){
@@ -25,7 +25,34 @@ export function createAuctionFeatures(ctx) {
       <label>Player<select id="tools-target">${players().map(p=>option(p)).join('')}</select></label><label>Maximum budget (Cr)<input id="tools-budget" type="number" min="0.05" step="0.05" value="2"></label>${button('tools-add-target','Save target')}
       <div class="feature-list">${targets().map(t=>`<div class="feature-row"><span><b>${esc(data.cards[t.key]?.name||t.key)}</b><small>Budget ${money(t.budget)}</small></span>${button('tools-remove-target','Remove',`data-key="${esc(t.key)}"`)}</div>`).join('')||'<p>Your shortlist is empty.</p>'}</div>`);
   }
-  function comparison(){sheet('Compare players',`<p>Compare the exact card seasons and their common-scale ratings. Missing records stay unrated.</p><div class="feature-grid"><label>First card<select id="tools-compare-a">${Object.entries(data.cards).map(([key,p])=>option({...p,key},session().compareA)).join('')}</select></label><label>Second card<select id="tools-compare-b">${Object.entries(data.cards).map(([key,p])=>option({...p,key},session().compareB)).join('')}</select></label></div>${button('tools-compare-show','Compare selected cards')}<div id="tools-comparison"></div>`);}
+  function comparison(){
+    sheet('Compare players',`<p>Compare the exact card seasons and their common-scale ratings. Missing records stay unrated.</p>
+      <div class="feature-grid">
+        <label>Search player<input id="tools-compare-search" type="search" placeholder="Type player name..." autocomplete="off"></label>
+        <label>Filter role<select id="tools-compare-role"><option value="">All roles</option><option value="batter">Batter</option><option value="bowler">Bowler</option><option value="all-rounder">All-Rounder</option></select></label>
+      </div>
+      <div class="feature-grid"><label>First card<select id="tools-compare-a"></select></label><label>Second card<select id="tools-compare-b"></select></label></div>
+      ${button('tools-compare-show','Compare selected cards')}<div id="tools-comparison"></div>`);
+    const allCards=Object.entries(data.cards).map(([key,p])=>({...p,key})).sort((a,b)=>(b.season-a.season)||a.name.localeCompare(b.name));
+    const fill=()=>{
+      const q=(document.getElementById('tools-compare-search')?.value||'').trim().toLowerCase();
+      const role=document.getElementById('tools-compare-role')?.value||'';
+      const filtered=allCards.filter(p=>(!q||p.name.toLowerCase().includes(q)||(p.full||'').toLowerCase().includes(q))&&(!role||p.role===role)).slice(0,250);
+      const selA=document.getElementById('tools-compare-a'), selB=document.getElementById('tools-compare-b');
+      const withSelected=(list,selectedKey)=>{
+        if(!selectedKey||list.some(p=>p.key===selectedKey)) return list;
+        const picked=allCards.find(p=>p.key===selectedKey);
+        return picked ? [picked, ...list] : list;
+      };
+      if(selA) selA.innerHTML=withSelected(filtered,session().compareA).map(p=>option(p,session().compareA)).join('')||'<option value="">No matching cards</option>';
+      if(selB) selB.innerHTML=withSelected(filtered,session().compareB).map(p=>option(p,session().compareB)).join('')||'<option value="">No matching cards</option>';
+    };
+    fill();
+    document.getElementById('tools-compare-search')?.addEventListener('input',fill);
+    document.getElementById('tools-compare-role')?.addEventListener('change',fill);
+    document.getElementById('tools-compare-a')?.addEventListener('change',e=>{session().compareA=e.target.value;save();});
+    document.getElementById('tools-compare-b')?.addEventListener('change',e=>{session().compareB=e.target.value;save();});
+  }
   function report(){
     const f=userFranchise(), r=squadReport(f,data.cards,room().soldList);
     sheet('Auction report',`<h3>${esc(f.name)}</h3><div class="feature-grid"><p><b>${money(r.spent)}</b><br>Contracted spending</p><p><b>${money(f.purse)}</b><br>Remaining purse</p><p><b>${f.squad.length} / 25</b><br>Contracts · ${r.overseas}/8 overseas</p></div>

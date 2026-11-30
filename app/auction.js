@@ -713,7 +713,7 @@ export function createAuction(ctx) {
     if (bidTeamEl) {
       if (leadingF) {
         bidTeamEl.innerHTML = `
-          <div class="bid-team-crest" style="background:${leadingF.a}">${leadingF.ab}</div>
+          <div class="bid-team-crest" style="background:rgba(255,255,255,0.06);padding:4px"><img src="/app/icons/teams/${esc(leadingF.code || leadingF.ab)}.svg" alt="${esc(leadingF.ab)}" style="width:100%;height:100%;object-fit:contain"></div>
           <div>
             <div class="row" style="gap:6px;align-items:center;">
               <b style="font-size:16px;color:#fff">${esc(leadingF.name)}</b>
@@ -947,7 +947,19 @@ export function createAuction(ctx) {
     save();
   }
 
-  function finalizeSale(lot, winningTeam, price) {
+  function rtmEligibleTeam(lot, winningTeam, price) {
+    if (session.mode !== "mega_2026") return null;
+    const entry = Object.entries(session.franchises).find(([, fr]) => fr.eligibleRoster?.some(p => p.key === lot.key));
+    if (!entry) return null;
+    const [code, fr] = entry;
+    if (code === winningTeam || !(fr.rtm > 0) || fr.squad.length >= 25) return null;
+    if (lot.overseas && fr.squad.filter(p => p.overseas).length >= 8) return null;
+    const reserve = Math.max(0, 18 - fr.squad.length - 1) * 0.3;
+    if (price > fr.purse - reserve + 0.001) return null;
+    return code;
+  }
+
+  function completeSale(lot, winningTeam, price, usedRtm = false) {
     session.gavelCount = 3;
     const f = session.franchises[winningTeam];
     f.purse = +(f.purse - price).toFixed(2);
@@ -967,12 +979,40 @@ export function createAuction(ctx) {
     session.soldList.push(boughtItem);
     session.history.unshift({
       type: "sold",
-      text: `🔨 SOLD! ${lot.name} is acquired by ${f.name} for ${formatPurse(price)}!`
+      text: usedRtm
+        ? `🃏 RTM! ${f.name} exercised Right to Match for ${lot.name} at ${formatPurse(price)}!`
+        : `🔨 SOLD! ${lot.name} is acquired by ${f.name} for ${formatPurse(price)}!`
     });
     playSound("sold");
     launchConfetti();
     save();
     scheduleAutoAdvance();
+  }
+
+  function finalizeSale(lot, winningTeam, price) {
+    const rtmTeam = rtmEligibleTeam(lot, winningTeam, price);
+    if (rtmTeam) {
+      if (rtmTeam === session.userTeam) {
+        session.gavelCount = 2;
+        stopBidTimer();
+        window._pendingRtm = { lot, winningTeam, price, rtmTeam };
+        const uf = session.franchises[rtmTeam];
+        openSheet(`<div class="row between"><div><span class="eyebrow">Right to Match (RTM)</span><h2>Match bid for ${esc(lot.name)}?</h2></div></div>
+          <p><b>${esc(session.franchises[winningTeam].name)}</b> won the bidding at <b>${formatPurse(price)}</b>. Since ${esc(lot.name)} was in your 2026 squad, you can use an RTM card to sign him at ${formatPurse(price)}.</p>
+          <div class="kpis"><div class="kpi"><b>${formatPurse(price)}</b><span>Match price</span></div><div class="kpi"><b>${uf.rtm}</b><span>RTM cards left</span></div><div class="kpi"><b>${formatPurse(uf.purse)}</b><span>Your purse</span></div></div>
+          <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(price)})</button></div>`, "Right to Match");
+        return;
+      } else {
+        const aiFr = session.franchises[rtmTeam];
+        const aiVal = calculateAiValuation(aiFr, lot);
+        if (aiVal >= price || (lot.overall || 0) >= 84) {
+          aiFr.rtm -= 1;
+          completeSale(lot, rtmTeam, price, true);
+          return;
+        }
+      }
+    }
+    completeSale(lot, winningTeam, price, false);
   }
 
   function randomizeNextLot() {
@@ -1268,8 +1308,46 @@ export function createAuction(ctx) {
       applyTeamTheme(code);
     },
 
+    "auc-rtm-use"() {
+      const pending = window._pendingRtm;
+      if (!pending) return false;
+      window._pendingRtm = null;
+      closeSheet();
+      const fr = session.franchises[pending.rtmTeam];
+      if (fr && fr.rtm > 0) {
+        fr.rtm -= 1;
+        completeSale(pending.lot, pending.rtmTeam, pending.price, true);
+      } else {
+        completeSale(pending.lot, pending.winningTeam, pending.price, false);
+      }
+      render();
+      return false;
+    },
+    "auc-rtm-pass"() {
+      const pending = window._pendingRtm;
+      if (!pending) return false;
+      window._pendingRtm = null;
+      closeSheet();
+      completeSale(pending.lot, pending.winningTeam, pending.price, false);
+      render();
+      return false;
+    },
     // INTERACTIVE RETENTION CHOOSER MODAL (BCCI IPL Regulations)
     "auc-release-player"(el) {
+      const f = userFranchise();
+      if (session.mode !== "retentions_2026" || !["hub", "mp-lobby", "mp-hub"].includes(session.phase)) return false;
+      const p = f.squad.find(p => p.key === el.dataset.key);
+      if (!p) return false;
+      const ovr = p.overall ?? data?.cards?.[p.key]?.overall;
+      const nextPurse = +(f.purse + p.price).toFixed(2);
+      openSheet(`<div class="row between"><div><span class="eyebrow">Confirm release</span><h2>Release ${esc(p.name)}?</h2></div><button class="btn ghost" data-action="auc-choose-retentions">Back</button></div>
+        <p>You have selected to release <b>${esc(p.name)}</b> from <b>${esc(f.name)}</b>. Their full contract will be refunded and they will enter the auction pool.</p>
+        <div class="release-list"><div class="release-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas ? "Overseas" : "India"} · ${ovr != null ? `OVR ${ovr}` : "Unrated"}</small></span><strong>${formatPurse(p.price)}</strong></div></div>
+        <div class="kpis"><div class="kpi"><b>+${formatPurse(p.price)}</b><span>Contract refund</span></div><div class="kpi"><b>${formatPurse(nextPurse)}</b><span>New purse</span></div></div>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="auc-choose-retentions">Cancel</button><button class="btn primary" data-action="auc-confirm-release" data-key="${esc(p.key)}">Confirm release</button></div>`, "Confirm release");
+      return false;
+    },
+    "auc-confirm-release"(el) {
       const f = userFranchise();
       if (session.mode !== "retentions_2026" || !["hub", "mp-lobby", "mp-hub"].includes(session.phase)) return false;
       const p = f.squad.find(p => p.key === el.dataset.key);
@@ -1293,7 +1371,7 @@ export function createAuction(ctx) {
         openSheet(`<div class="row between"><div><span class="eyebrow">2026 auction preparation</span><h2>${esc(f.name)}</h2></div><button class="btn ghost" data-action="close-sheet">Close</button></div>
           <p>Keep your contracted squad or release players to refund their full contract price. Released players enter the auction pool.</p>
           <div class="kpis"><div class="kpi"><b>${formatPurse(f.purse)}</b><span>Available purse</span></div><div class="kpi"><b>${f.squad.length}</b><span>Players retained</span></div></div>
-          <p class="muted" style="font-size:12px">Ratings are calculated from your Cricsheet archive. Players with no recorded deliveries are shown as unrated.</p><div class="release-list">${f.squad.map(p => `<div class="release-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas ? "Overseas" : "India"}</small></span><strong>${formatPurse(p.price)}</strong><button class="btn ghost small" data-action="auc-release-player" data-key="${esc(p.key)}">Release</button></div>`).join("") || "<p>No players retained. All released contracts are in your purse.</p>"}</div>`, "Manage retained squad");
+          <p class="muted" style="font-size:12px">Ratings are calculated from your Cricsheet archive. Players with no recorded deliveries are shown as unrated.</p><div class="release-list">${f.squad.map(p => { const ovr = p.overall ?? data?.cards?.[p.key]?.overall; return `<div class="release-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas ? "Overseas" : "India"} · ${ovr != null ? `OVR ${ovr}` : "Unrated"}</small></span><strong>${formatPurse(p.price)}</strong><button class="btn ghost small" data-action="auc-release-player" data-key="${esc(p.key)}">Release</button></div>`; }).join("") || "<p>No players retained. All released contracts are in your purse.</p>"}</div>`, "Manage retained squad");
         return false;
       }
       const roster = f.eligibleRoster || [];
@@ -1734,17 +1812,35 @@ export function createAuction(ctx) {
     },
 
     "auc-mp-start-auction"() {
+      const mp = session.multiplayer;
+      const readyCount = (mp?.room?.players || []).filter(p => p.ready).length;
+      const totalCount = (mp?.room?.players || []).length;
+      openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Start the auction?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
+        <p>All <b>${readyCount}/${totalCount}</b> managers are in the lobby. Starting the auction locks retention changes and begins live bidding on Lot 1.</p>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Not yet</button><button class="btn primary" data-action="auc-mp-start-confirm">Start auction</button></div>`, "Start auction");
+      return false;
+    },
+    "auc-mp-start-confirm"() {
+      closeSheet();
       mpAct("start");
+      return false;
     },
 
     "auc-leave-room"() {
-      if (!confirm("Leave this multiplayer room?")) return;
+      openSheet(`<div class="row between"><div><span class="eyebrow">Multiplayer room</span><h2>Leave this room?</h2></div><button class="btn ghost" data-action="close-sheet">Stay</button></div>
+        <p>You will return to the auction hub. You can rejoin later from Saved Rooms if you keep your local session.</p>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Stay in room</button><button class="btn primary" data-action="auc-leave-room-confirm">Leave room</button></div>`, "Leave room");
+      return false;
+    },
+    "auc-leave-room-confirm"() {
+      closeSheet();
       if (pollAbortController) pollAbortController.abort();
       rememberRoom();
       session.multiplayer = { active: false, code: "", playerId: "", room: null, chatOpen: false };
       session.phase = "hub";
       save();
       parentRender();
+      return false;
     },
 
     // --- LIVE ROOM BIDDING & TIMER CONTROLS ---
@@ -1909,13 +2005,22 @@ export function createAuction(ctx) {
     },
 
     "auc-skip-set"() {
+      const lot = currentLot();
+      const setName = lot?.set || "current set";
+      openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Skip ${esc(setName)}?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
+        <p>All remaining players in <b>${esc(setName)}</b> will be marked unsold and the auction will advance to the next set.</p>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Cancel</button><button class="btn primary" data-action="auc-skip-set-confirm">Skip set</button></div>`, "Skip set");
+      return false;
+    },
+    "auc-skip-set-confirm"() {
+      closeSheet();
       if (session.multiplayer?.active) {
         mpAct("skip-set");
-        return;
+        return false;
       }
 
       const lot = currentLot();
-      if (!lot) return;
+      if (!lot) return false;
       const currentSet = lot.set;
 
       let nextIndex = session.lotIndex + 1;
@@ -1967,9 +2072,13 @@ export function createAuction(ctx) {
     },
 
     "auc-end-auction"() {
-      if (!confirm("End the auction now? Current rosters will be finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.")) {
-        return;
-      }
+      openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>End the auction now?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
+        <p>Current rosters will be finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.</p>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Continue auction</button><button class="btn primary" data-action="auc-end-auction-confirm">End auction</button></div>`, "End auction");
+      return false;
+    },
+    "auc-end-auction-confirm"() {
+      closeSheet();
       stopTimer();
 
       if (session.multiplayer?.active) {
@@ -2787,7 +2896,7 @@ export function createAuction(ctx) {
                 </div>
                 <div class="current-bid-team">
                   ${leadingF ? `
-                    <div class="bid-team-crest" style="background:${leadingF.a}">${leadingF.ab}</div>
+                    <div class="bid-team-crest" style="background:rgba(255,255,255,0.06);padding:4px"><img src="/app/icons/teams/${esc(leadingF.code || leadingF.ab)}.svg" alt="${esc(leadingF.ab)}" style="width:100%;height:100%;object-fit:contain"></div>
                     <div>
                       <div class="row" style="gap:6px;align-items:center;">
                         <b style="font-size:16px;color:#fff">${esc(leadingF.name)}</b>

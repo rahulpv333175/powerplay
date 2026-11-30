@@ -437,7 +437,7 @@ function post(m) {
 // a side's crest: its emblem on its colours (your own side wears the house colours; other drafted sides get a colour from their name)
 function badge(t, big = false) {
   const officialCode = TEAMS[t]?.[0];
-  if (officialCode && ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG"].includes(officialCode)) return `<span class="crest ${big ? "big" : ""}"><img class="team-logo" src="icons/teams/${officialCode}.svg" alt="${esc(t)} logo"></span>`;
+  if (officialCode && ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG","DCH","PWI","RPS","GL","KTK"].includes(officialCode)) return `<span class="crest ${big ? "big" : ""}"><img class="team-logo" src="icons/teams/${officialCode}.svg" alt="${esc(t)} logo"></span>`;
   const mine = t === state.name, theirs = mine ? null : online?.kitOf(t);   // another player's club, in a room
   let k = mine ? kit(t) : theirs?.a ? theirs : side(t);
   if (!TEAMS[t] && !mine && !theirs?.a) { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 360; k = { a: `hsl(${h} 62% 46%)`, b: `hsl(${h} 70% 16%)` }; }

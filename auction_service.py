@@ -118,17 +118,29 @@ class AuctionService:
   if not self.can_buy(f,lot,amount):raise AuctionError('This bid exceeds the purse reserve, squad or overseas limit.')
   r.update(currentBid=amount,leadingTeam=team,leadingPlayer=name,timerStart=self.clock(),_aiAt=self.clock()+1.5)
   self._event(r,'bid',f'{name} ({team}) bids ₹{amount:.2f} Cr.',team=team,amount=amount,key=lot['key'])
+ def _complete_sale(self,r,lot,team,amount,used_rtm=False):
+  f=r['franchises'][team]
+  if not self.can_buy(f,lot,amount):raise AuctionError('The leading franchise is no longer eligible for this player.')
+  bought=dict(lot,price=amount,team=f['code'],retention=False);f['purse']=round(f['purse']-amount,2);f['squad'].append(bought);r['soldList'].append(bought);r['gavelCount']=3;r.pop('rtmPending',None)
+  msg=f"RTM! {f['code']} matched ₹{amount:.2f} Cr for {lot['name']}." if used_rtm else f"{lot['name']} sold to {f['code']} for ₹{amount:.2f} Cr."
+  self._event(r,'sold',msg,team=f['code'],amount=amount,key=lot['key'])
+  r['_advanceAt']=self.clock()+2.5
  def _finish(self,r):
   lot=self.lot(r)
   if not lot:return
   if r['leadingTeam']:
-   f=r['franchises'][r['leadingTeam']];amount=r['currentBid']
-   if not self.can_buy(f,lot,amount):raise AuctionError('The leading franchise is no longer eligible for this player.')
-   bought=dict(lot,price=amount,team=f['code'],retention=False);f['purse']=round(f['purse']-amount,2);f['squad'].append(bought);r['soldList'].append(bought);r['gavelCount']=3
-   self._event(r,'sold',f"{lot['name']} sold to {f['code']} for ₹{amount:.2f} Cr.",team=f['code'],amount=amount,key=lot['key'])
+   amount=r['currentBid'];rtm_team=None
+   if r['mode']=='mega_2026':
+    rtm_team=next((code for code,fr in r['franchises'].items() if code!=r['leadingTeam'] and fr.get('rtm',0)>0 and any(p['key']==lot['key'] for p in fr.get('eligibleRoster',[])) and self.can_buy(fr,lot,amount)),None)
+   if rtm_team:
+    humans={p['team'] for p in r['players']}
+    if rtm_team in humans:
+     r['rtmPending']=dict(team=rtm_team,amount=amount,originalTeam=r['leadingTeam'],lotKey=lot['key']);r['gavelCount']=2;r['_advanceAt']=self.clock()+12;return
+    if self.valuation(r['franchises'][rtm_team],lot)>=amount:
+     r['franchises'][rtm_team]['rtm']-=1;self._complete_sale(r,lot,rtm_team,amount,True);return
+   self._complete_sale(r,lot,r['leadingTeam'],amount,False)
   else:
-   r['unsoldList'].append(lot);r['gavelCount']=-1;self._event(r,'unsold',f"{lot['name']} is unsold.",key=lot['key'])
-  r['_advanceAt']=self.clock()+2.5
+   r['unsoldList'].append(lot);r['gavelCount']=-1;self._event(r,'unsold',f"{lot['name']} is unsold.",key=lot['key']);r['_advanceAt']=self.clock()+2.5
  def _next(self,r):
   r['lotIndex']+=1
   if not self.lot(r):r['phase']='summary';self._chat(r,'Auction complete.');return
@@ -149,7 +161,10 @@ class AuctionService:
     if active:
      host['isHost']=False;active['isHost']=True;r['hostId']=active['id'];self._chat(r,f"{active['name']} is now host.");changed=True
    if r['phase']=='room' and not r.get('paused') and self.lot(r):
-    if r['gavelCount'] in (3,-1):
+    if r['gavelCount']==2 and r.get('rtmPending'):
+     if now>=r.get('_advanceAt',now):
+      pend=r['rtmPending'];self._complete_sale(r,self.lot(r),pend['originalTeam'],pend['amount'],False);changed=True
+    elif r['gavelCount'] in (3,-1):
      if now>=r.get('_advanceAt',now):self._next(r);changed=True
     elif now>=r['timerStart']+r['bidTimer']:self._finish(r);changed=True
     elif now>=r.get('_aiAt',now+1):changed=self._ai(r) or changed
@@ -203,6 +218,12 @@ class AuctionService:
     try:amount=float(body.get('amount'))
     except (TypeError,ValueError):raise AuctionError('Enter a valid bid.')
     self._bid(r,p['team'],amount,p['name'])
+   elif action=='rtm':
+    pend=r.get('rtmPending')
+    if r['phase']!='room' or r['gavelCount']!=2 or not pend or pend['team']!=p['team']:raise AuctionError('No RTM decision pending for your franchise.')
+    use=bool(body.get('use')) and f.get('rtm',0)>0 and self.can_buy(f,self.lot(r),pend['amount'])
+    if use:f['rtm']-=1
+    self._complete_sale(r,self.lot(r),p['team'] if use else pend['originalTeam'],pend['amount'],use)
    elif action=='set-bid-timer':
     value=body.get('timer')
     if value not in (5,10):raise AuctionError('Choose 5 or 10 seconds.')

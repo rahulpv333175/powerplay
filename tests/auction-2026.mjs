@@ -17,9 +17,10 @@ auction.actions['auc-select-mode']({dataset:{mode:'retentions_2026'}});
 auction.actions['auc-select-team']({dataset:{code:'MI'}});
 let s=saved();assert.equal(s.franchises.MI.purse,2.75);assert.equal(s.franchises.MI.squad.length,20);
 const p=s.franchises.MI.squad[0];auction.actions['auc-choose-retentions']();assert(sheet.includes(p.name));
-auction.actions['auc-release-player']({dataset:{key:p.key}});
+auction.actions['auc-release-player']({dataset:{key:p.key}});assert(sheet.includes('Confirm release'));
+auction.actions['auc-confirm-release']({dataset:{key:p.key}});
 s=saved();assert.equal(s.franchises.MI.purse,+(2.75+p.price).toFixed(2));assert(!s.franchises.MI.squad.some(x=>x.key===p.key));assert.equal(s.pool.filter(x=>x.key===p.key).length,1);
-auction.actions['auc-release-player']({dataset:{key:p.key}});assert.equal(saved().franchises.MI.purse,s.franchises.MI.purse);
+auction.actions['auc-confirm-release']({dataset:{key:p.key}});assert.equal(saved().franchises.MI.purse,s.franchises.MI.purse);
 auction.actions['auc-select-mode']({dataset:{mode:'mega_2026'}});s=saved();assert(s.franchises.CSK.eligibleRoster.some(p=>p.name==='Sanju Samson'));assert(s.franchises.RR.eligibleRoster.some(p=>p.name==='Ravindra Jadeja'));assert(s.franchises.CSK.retentions.length<=6);
 for(const mode of ['full_2026','legacy']){auction.actions['auc-select-mode']({dataset:{mode}});s=saved();assert(Object.values(s.franchises).every(f=>f.squad.length===0&&f.purse===120));}
 for(const pool of [season.pool,...Object.values(season.finalSquads)])for(const p of pool)assert(data.cards[p.key],p.name);
@@ -36,7 +37,7 @@ const evidence=JSON.parse(fs.readFileSync('tools/data/cricsheet-ratings.json','u
 for(const c of Object.values(season.cards)) {
   assert(c.country);
   if(c.overall==null){assert.equal(c.bat,null);assert.equal(c.bowl,null);continue;}
-  assert.equal(c.ratingScope,'context adjusted IPL ability');
+  assert.equal(c.ratingScope,'multi-season IPL performance');
   assert(c.ratingYears.length>0 && c.ratingYears.every(y=>y<=2026&&y>=2021),c.full);
   assert(c.overall>=35&&c.overall<=99,c.full);
 }
@@ -47,6 +48,7 @@ auction.actions['auc-select-mode']({dataset:{mode:'retentions_2026'}});
 auction.actions['auc-select-team']({dataset:{code:'SRH'}});
 globalThis.confirm=()=>true;globalThis.alert=message=>{throw Error(message)};
 auction.actions['auc-end-auction']();
+auction.actions['auc-end-auction-confirm']();
 auction.actions['auc-play-tournament']();
 assert.equal(state.franchise,'SRH');assert.equal(state.name,'Sunrisers Hyderabad');
 console.log('PASS: auction franchise identity carries into the season state');
@@ -67,7 +69,7 @@ const f=s.franchises.SRH,other=Object.values(s.franchises).find(t=>t.code!=='SRH
 for(const a of f.squad)for(const b of other.squad)if(!tradeIssue(f,other,a.key,b.key,0))pair={a,b};
 assert(pair,'A valid trade should be possible');fields['tools-trade-out']={value:pair.a.key};fields['tools-trade-in']={value:pair.b.key};fields['tools-trade-cash']={value:'0'};
 auction.actions['tools-trade']();s=saved();assert(s.franchises.SRH.squad.some(p=>p.key===pair.b.key));assert(!s.franchises.SRH.squad.some(p=>p.key===pair.a.key));
-auction.actions['auc-end-auction']();auction.actions['auc-play-tournament']();assert.equal(live.done,false);while(!live.done)live.playNext();assert.equal(live.played.flat().length+live.playoffs.length,74);
+auction.actions['auc-end-auction']();auction.actions['auc-end-auction-confirm']();auction.actions['auc-play-tournament']();assert.equal(live.done,false);while(!live.done)live.playNext();assert.equal(live.played.flat().length+live.playoffs.length,74);
 auction.actions['tools-next-season']();assert.equal(saved().career.year,2028);assert.equal(saved().career.history.length,2);
 auction.actions['auc-select-mode']({dataset:{mode:'full_2026'}});auction.actions['auc-squad-view']();assert(auction.screen().includes('Open squad planner'));
 console.log('PASS: legal owned teams, saved planner, shortlist budgets, report, two full 74-match seasons, carried contracts, releases, trades and career progression');
