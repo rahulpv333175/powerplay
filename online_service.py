@@ -223,6 +223,20 @@ class OnlineService:
             self._save_room(r)
         return {"code": r["code"]}
 
+    def create_room_from_auction(self, body):
+        s = self._session(body.get("token"))
+        franchises = body.get("franchises")
+        if not isinstance(franchises, dict) or not franchises:
+            raise OnlineError("Auction squads are required to launch a league.")
+        with self.lock:
+            r = self._new_room(s, "league")
+            r["auctionCode"] = body.get("auctionCode")
+            r["auctionFranchises"] = franchises
+            self.conds[r["code"]] = threading.Condition(threading.RLock())
+            self.rooms[r["code"]] = r
+            self._save_room(r)
+        return {"code": r["code"]}
+
     def _new_room(self, s, mode):
         code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
         while code in self.rooms:

@@ -885,7 +885,7 @@ export function createAuction(ctx) {
       return `<section class="auction-pool-set ${set.current?'is-ongoing':''}">
         <h3><span>${esc(set.name)}</span> ${stateBadge} <small>${resolved}/${set.total} resolved (${pct}%) · ${set.sold} sold · ${set.unsold} unsold · ${set.remaining} remaining</small></h3>
         ${set.current?`<div class="auction-set-bar"><div class="auction-set-bar-fill" style="width:${pct}%"></div></div>`:''}
-        ${rows.map(({player:p,status,sale})=>`<div class="auction-pool-player ${status==='active'?'is-current':''}" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result"><span class="pool-status ${status}">${statusLabel(status,sale)}</span></div></div>`).join('')}
+        ${rows.map(({player:p,status,sale})=>{const watched=(session.watchlist||[]).includes(p.key);return `<div class="auction-pool-player ${status==='active'?'is-current':''}" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result" style="display:flex;align-items:center;gap:6px;"><button class="chip" style="padding:2px 7px;font-size:12px;" data-action="auc-toggle-watch" data-key="${esc(p.key)}" title="Toggle Watchlist">${watched?'★':'☆'}</button><span class="pool-status ${status}">${statusLabel(status,sale)}</span></div></div>`;}).join('')}
       </section>`;
     }).join('') || '<p class="auction-pool-empty">No remaining players match this search and set. Clear the filters to see the remaining pool.</p>';
     const countEl=document.getElementById('auc-pool-count');if(countEl)countEl.textContent=count;
@@ -945,10 +945,17 @@ export function createAuction(ctx) {
     if (teamCode === "MI" && (lot.category === "FA" || lot.styles?.includes("Hard Hitter"))) needMul *= 1.2;
     if (teamCode === "SRH" && (lot.styles?.includes("Aggressive") || lot.bat >= 85)) needMul *= 1.2;
     if (teamCode === "RCB" && lot.overall >= 85) needMul *= 1.2;
+    if (teamCode === "KKR" && (lot.category === "AL" || lot.category === "SP")) needMul *= 1.18;
+    if (teamCode === "RR" && (lot.uncapped || lot.category === "BA")) needMul *= 1.15;
+    if (teamCode === "DC" && (lot.category === "WK" || lot.category === "FA")) needMul *= 1.15;
+    if (teamCode === "GT" && (lot.category === "FA" || lot.category === "AL")) needMul *= 1.18;
+    if (teamCode === "LSG" && (lot.category === "AL" || lot.overall >= 82)) needMul *= 1.15;
 
     const purseScale = Math.min(1.35, Math.max(0.65, f.purse / 50.0));
+    const avgPerSlot = slotsNeeded > 0 ? f.purse / (slotsNeeded + 1) : f.purse;
+    const budgetCap = slotsNeeded >= 4 && avgPerSlot < 1.8 ? avgPerSlot * 2.2 : maxAvailable;
     let finalVal = baseVal * needMul * purseScale;
-    finalVal = Math.min(finalVal, maxAvailable);
+    finalVal = Math.min(finalVal, maxAvailable, budgetCap);
     return Math.max(lot.basePrice || 2.0, +finalVal.toFixed(2));
   }
 
@@ -2222,6 +2229,72 @@ export function createAuction(ctx) {
       parentRender();
     },
 
+    "auc-quick-react"(el) {
+      const text = el.dataset.react;
+      if (!text || !session.multiplayer?.active) return;
+      mpAct("chat", { text }).catch(() => {});
+    },
+
+    async "auc-launch-mp-league"() {
+      const token = localStorage.getItem("powerplay_token") || "";
+      try {
+        const res = await fetch("/api/rooms/from-auction", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token,
+            auctionCode: session.multiplayer?.code || "",
+            franchises: session.franchises
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not create league room.");
+        window.location.hash = `#/online/${data.code}`;
+      } catch (err) {
+        alert(err.message || "Failed to launch multiplayer league.");
+      }
+    },
+
+    "auc-trade-window"() {
+      const user = userFranchise();
+      if (!user || !user.squad.length) return alert("Your squad has no players to trade.");
+      const others = Object.entries(session.franchises).filter(([c, f]) => c !== session.userTeam && f.squad.length);
+      openSheet(`
+        <div class="row between"><div><h2>Pre-Tournament Trade Window</h2><p class="muted">Swap a player from ${esc(user.name)} (${formatPurse(user.purse)} purse) with another franchise.</p></div><button class="btn icon ghost" data-action="close-sheet">${icon("x")}</button></div>
+        <div class="stack" style="gap:12px;margin-top:14px;">
+          <label>Your Player Out<select id="trade-out" style="width:100%;padding:8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
+            ${user.squad.map(p => `<option value="${esc(p.key)}">${esc(p.name)} (${formatPurse(p.price)} · ${p.overall || "-"} OVR)</option>`).join("")}
+          </select></label>
+          <label>Target Player In<select id="trade-in" style="width:100%;padding:8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
+            ${others.flatMap(([c, f]) => f.squad.map(p => `<option value="${esc(c)}::${esc(p.key)}">[${c}] ${esc(p.name)} (${formatPurse(p.price)} · ${p.overall || "-"} OVR)</option>`)).join("")}
+          </select></label>
+          <button class="btn primary" data-action="auc-execute-trade">Confirm Player Swap</button>
+        </div>
+      `);
+    },
+
+    "auc-execute-trade"() {
+      const outKey = document.getElementById("trade-out")?.value;
+      const inVal = document.getElementById("trade-in")?.value || "";
+      const [targetCode, inKey] = inVal.split("::");
+      const user = userFranchise();
+      const target = session.franchises[targetCode];
+      if (!user || !target || !outKey || !inKey) return;
+      const pOut = user.squad.find(p => p.key === outKey);
+      const pIn = target.squad.find(p => p.key === inKey);
+      if (!pOut || !pIn) return;
+      const diff = (pIn.price || 0) - (pOut.price || 0);
+      if (user.purse < diff) return alert(`Insufficient purse for this trade (need ${formatPurse(diff)} more).`);
+      if (target.purse < -diff) return alert(`${target.name} has insufficient purse for this trade.`);
+      user.squad = user.squad.filter(p => p.key !== outKey).concat({ ...pIn, team: session.userTeam });
+      target.squad = target.squad.filter(p => p.key !== inKey).concat({ ...pOut, team: targetCode });
+      user.purse = +(user.purse - diff).toFixed(2);
+      target.purse = +(target.purse + diff).toFixed(2);
+      save();
+      closeSheet();
+      parentRender();
+    },
+
     "auc-view-pool"() {
       poolQuery='';poolSet='ALL';
       const room=auctionState(),sets=setProgress(room,auctionSetCards);
@@ -2238,6 +2311,17 @@ export function createAuction(ctx) {
       return false;
     },
     "auc-pool-set"(el) {poolSet=el.dataset.set;updatePoolDOM();return false;},
+    "auc-toggle-watch"(el) {
+      const k = el.dataset.key;
+      if (!k) return false;
+      session.watchlist = session.watchlist || [];
+      const idx = session.watchlist.indexOf(k);
+      if (idx >= 0) session.watchlist.splice(idx, 1);
+      else session.watchlist.push(k);
+      save();
+      updatePoolDOM();
+      return false;
+    },
     "auc-clear-pool"() {poolSet='ALL';poolQuery='';const input=document.getElementById('auc-pool-search');if(input)input.value='';updatePoolDOM();return false;},
 
     "auc-view-franchises"() {
@@ -3119,7 +3203,10 @@ export function createAuction(ctx) {
                     </div>
                   `).join("")}
                 </div>
-                <div class="row" style="gap:6px;margin-top:8px;">
+                <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap;">
+                  ${["🔥 Steal!", "💸 Overpaid!", "⚡ All-In", "👏"].map(r => `<button class="chip" style="font-size:11px;padding:3px 7px;" data-action="auc-quick-react" data-react="${esc(r)}">${r}</button>`).join("")}
+                </div>
+                <div class="row" style="gap:6px;margin-top:6px;">
                   <input type="text" id="mp-chat-input" placeholder="Chat..."
                     style="flex:1;padding:6px 8px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:6px;font-size:12px;"
                     onkeydown="if(event.key==='Enter') document.querySelector('[data-action=auc-send-chat]').click();" />
@@ -3256,6 +3343,8 @@ export function createAuction(ctx) {
             <p>All sets and lots have concluded. All 10 franchises have finalized their rosters for the upcoming IPL tournament season.</p>
             <div class="row" style="gap:12px;flex-wrap:wrap;">
               <button class="btn primary big" data-action="auc-squad-view">${icon("users-three")} Manage Squad & Play Season</button>
+              <button class="btn ghost" data-action="auc-trade-window">🔄 Trade Window</button>
+              ${isMp ? `<button class="btn ghost" data-action="auc-launch-mp-league">${icon("trophy")} Launch Multiplayer League</button>` : ""}
               ${hasUnsold && isHost ? `<button class="btn ghost" data-action="auc-accelerated-round">⚡ Accelerated Round (${session.unsoldList.length} Unsold)</button>` : ""}
               <button class="btn ghost" data-action="auc-hub">${icon("house")} Auction Hub</button>
             </div>
@@ -3263,8 +3352,16 @@ export function createAuction(ctx) {
           ${topBuys.length ? `
             <div class="kpis">
               <div class="kpi"><b>${esc(topBuys[0].name)}</b><span>Most Expensive (${formatPurse(topBuys[0].price)})</span></div>
-              ${bestValue ? `<div class="kpi"><b>${esc(bestValue.name)}</b><span>Best Value (${bestValue.overall} OVR @ ${formatPurse(bestValue.price)})</span></div>` : ""}
-              ${topSquad ? `<div class="kpi"><b>${esc(topSquad.name)}</b><span>Top Squad (${topSquad.avg} Avg OVR)</span></div>` : ""}
+              ${bestValue ? `<div class="kpi"><b>${esc(bestValue.name)}</b><span>Biggest Steal (${bestValue.overall} OVR @ ${formatPurse(bestValue.price)})</span></div>` : ""}
+              ${topSquad ? `<div class="kpi"><b>${esc(topSquad.name)}</b><span>Best Balanced Squad (${topSquad.avg} Avg OVR)</span></div>` : ""}
+              ${(() => {
+                const eff = Object.values(session.franchises).map(f => {
+                  const spent = Math.max(1, 120 - (f.purse || 0));
+                  const avg = f.squad.length ? f.squad.reduce((s, p) => s + (p.overall || 70), 0) / f.squad.length : 0;
+                  return { name: f.name, score: +(avg / spent * 100).toFixed(1) };
+                }).sort((a, b) => b.score - a.score)[0];
+                return eff ? `<div class="kpi"><b>${esc(eff.name)}</b><span>Purse Efficiency (${eff.score} pts/Cr)</span></div>` : "";
+              })()}
             </div>
           ` : ""}
 

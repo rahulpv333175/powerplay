@@ -201,6 +201,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path=='/api/session':return self.reply(ONLINE_SERVICE.create_session(body))
             if path=='/api/profile':return self.reply(ONLINE_SERVICE.profile(body))
             if path=='/api/rooms':return self.reply(ONLINE_SERVICE.create_room(body))
+            if path=='/api/rooms/from-auction':return self.reply(ONLINE_SERVICE.create_room_from_auction(body))
             if path=='/api/rooms/mine':return self.reply(ONLINE_SERVICE.my_rooms(body))
             if path=='/api/merge':return self.reply(dict(games=0))
             m_room=re.fullmatch(r'/api/rooms/([A-Za-z0-9]+)/(join|act|matches)',path)
