@@ -30,14 +30,14 @@ auction.actions['auc-select-mode']({dataset:{mode:'retentions_2026'}}); console.
 auction.actions['auc-select-mode']({dataset:{mode:'mega_2026'}});console.log('Mega pool:',saved().pool.length);assert(saved().pool.length>272);
 auction.actions['auc-select-team']({dataset:{code:'CSK'}});auction.actions['auc-choose-retentions']();assert(sheet.includes('ret-candidate-card'));assert(sheet.includes('Sanju Samson'));
 auction.actions['auc-save-retentions']();assert(saved().pool.length>272);
-for(const c of Object.values(season.cards))if(c.overall!=null){assert.equal(c.ratingSource,'Cricsheet archive');assert(c.ratingBalls>0||c.ratingBowlBalls>0);}
+for(const c of Object.values(season.cards))if(c.overall!=null){assert.equal(c.ratingSource,'Cricsheet IPL ball-by-ball archive');assert(c.ratingYears.length>0);}
 console.log('PASS: expanded pools survive retention saves; roster HTML and rating provenance');
 
 const evidence=JSON.parse(fs.readFileSync('tools/data/cricsheet-ratings.json','utf8'));
 for(const c of Object.values(season.cards)) {
   assert(c.country);
   if(c.overall==null){assert.equal(c.bat,null);assert.equal(c.bowl,null);continue;}
-  assert.equal(c.ratingScope,'multi-season IPL performance');
+  assert.equal(c.ratingScope,'season-first IPL performance');
   assert(c.ratingYears.length>0 && c.ratingYears.every(y=>y<=2026&&y>=2021),c.full);
   assert(c.overall>=35&&c.overall<=99,c.full);
 }
@@ -73,3 +73,121 @@ auction.actions['auc-end-auction']();auction.actions['auc-end-auction-confirm'](
 auction.actions['tools-next-season']();assert.equal(saved().career.year,2028);assert.equal(saved().career.history.length,2);
 auction.actions['auc-select-mode']({dataset:{mode:'full_2026'}});auction.actions['auc-squad-view']();assert(auction.screen().includes('Open squad planner'));
 console.log('PASS: legal owned teams, saved planner, shortlist budgets, report, two full 74-match seasons, carried contracts, releases, trades and career progression');
+
+// An invite must remain usable after playing in a different room on this browser.
+const realSetTimeout=globalThis.setTimeout,realSetInterval=globalThis.setInterval;
+const pending=[];
+globalThis.setTimeout=(callback,delay)=>{pending.push({callback,delay});return pending.length;};
+globalThis.setInterval=()=>0;
+storage.set('powerplay_auction_v9',JSON.stringify({...saved(),phase:'mp-lobby',multiplayer:{active:true,code:'OLD123',playerId:'host',sessionToken:'test-token',room:null}}));
+window.location.hash='#auction-room=NEW456';sheet='';
+const inviteAuction=createAuction({data,card:k=>({key:k,...data.cards[k]}),icon:()=>'',esc:String,place:String,side:()=>({}),nameParts:n=>['',n],openSheet:html=>{sheet=html},closeSheet(){},render(){},state:()=>state});
+for(const task of pending.filter(t=>t.delay===200))task.callback();
+assert(sheet.includes('NEW456'),'A new room invite is silently ignored when a previous room is saved');
+console.log('PASS: a different room invite opens even with an existing multiplayer save');
+
+window.location.hash='';
+const fixture=saved();
+const roomFixture={...fixture,code:'OLD123',phase:'room',version:1,hostId:'host',players:[{id:'host',name:'Host',team:'CSK',isHost:true},{id:'guest',name:'Guest',team:'MI',isHost:false}],chat:[],lotIndex:0,currentBid:1,leadingTeam:'CSK',leadingPlayer:'Host',gavelCount:3,serverDriven:true,serverNow:Date.now()/1000,timerEndsAt:Date.now()/1000+12,clockDuration:12};
+const multiplayerClient=(room,playerId='guest',extra={})=>{
+  storage.set('powerplay_auction_v9',JSON.stringify({...fixture,...extra,sound:false,phase:'room',userTeam:playerId==='host'?'CSK':'MI',multiplayer:{active:true,code:room.code,playerId,sessionToken:'test-token',room}}));
+  return createAuction({data,card:k=>({key:k,...data.cards[k]}),playerCard:()=>'',icon:()=>'',esc:String,place:String,side:()=>({}),nameParts:n=>['',n],openSheet:html=>{sheet=html},closeSheet(){},render(){},state:()=>state});
+};
+assert(!multiplayerClient(roomFixture).screen().includes('data-action="auc-next-lot"'),'Guests see an unusable host-only Next Player button');
+assert(multiplayerClient(roomFixture,'host').screen().includes('data-action="auc-next-lot"'));
+
+const realFetch=globalThis.fetch;
+let fetchedRoom;
+globalThis.fetch=async url=>url.includes('/poll?')?new Promise(()=>{}):{ok:true,json:async()=>({room:fetchedRoom})};
+const controls={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]};
+const stage={querySelector:s=>s==='.bidding-controls'?controls:null};
+const guestClient=multiplayerClient(roomFixture);fetchedRoom={...roomFixture,version:2};
+document.querySelector=s=>s==='.auction-stage'?stage:null;
+await guestClient.actions['auc-resume-room']();
+assert(!controls.innerHTML.includes('data-action="auc-next-lot"'),'Live sale updates expose the host-only button to guests');
+document.querySelector=()=>null;
+console.log('PASS: guest sale screens and live updates hide host-only next-player controls');
+
+// Verify no RTM actions remain, and ratings are hidden in the auction pool and spotlight card
+assert(!guestClient.actions['auc-rtm-use'],'RTM actions must be removed');
+const roomHtml=guestClient.screen();
+assert(!roomHtml.includes('RTM Eligible'),'RTM Eligible badge must be removed from room screen');
+assert(!roomHtml.includes('Rating:'),'Room spotlight card must not leak rating');
+console.log('PASS: RTM removed and auction room hides ratings');
+
+const pausedRoom={...roomFixture,gavelCount:0,paused:true};
+const pausedClient=multiplayerClient(pausedRoom);
+const pausedScreen=pausedClient.screen();
+assert(pausedScreen.includes('Auction paused'));
+assert(!pausedScreen.includes('Bidding is active'));
+let pausedBids=0;
+globalThis.fetch=async()=>{pausedBids++;return new Promise(()=>{});};
+fields['auc-autobid-input']={value:'5'};
+pausedClient.actions['auc-set-autobid-btn']();
+pausedClient.actions['auc-preset-autobid']({dataset:{val:'10'}});
+assert.equal(pausedBids,0,'Setting an auto-bid ceiling while paused must not send a bid');
+delete fields['auc-autobid-input'];
+console.log('PASS: paused auction is labeled clearly and auto-bid waits for resume');
+
+const delayedBidClient=multiplayerClient({...roomFixture,gavelCount:0},'guest',{autoBidMax:10,userPassed:false});
+let delayedBids=0;
+globalThis.fetch=async url=>{
+  if(url==='/api/auction/act')delayedBids++;
+  return url.includes('/poll?')?new Promise(()=>{}):{ok:true,json:async()=>({room:fetchedRoom})};
+};
+pending.length=0;fetchedRoom={...roomFixture,gavelCount:0,version:2};
+await delayedBidClient.actions['auc-resume-room']();
+const scheduledBid=pending.find(t=>t.delay===350);assert(scheduledBid);
+fetchedRoom={...fetchedRoom,paused:true,version:3};
+await delayedBidClient.actions['auc-resume-room']();scheduledBid.callback();
+assert.equal(delayedBids,0,'A bid queued before the pause must not fire after the pause');
+console.log('PASS: queued auto-bids recheck the paused state before sending');
+
+const switchingClient=multiplayerClient(roomFixture);
+let releaseOldResponse;
+const nextRoom={...roomFixture,code:'NEW456',version:2};
+storage.set('powerplay-private-rooms-v1',JSON.stringify({NEW456:{code:'NEW456',playerId:'guest',sessionToken:'new-test-token',team:'MI'}}));
+globalThis.fetch=async url=>{
+  if(url.includes('/poll?'))return new Promise(()=>{});
+  if(url.includes('OLD123'))return new Promise(resolve=>{releaseOldResponse=()=>resolve({ok:true,json:async()=>({room:{...roomFixture,version:99}})});});
+  return {ok:true,json:async()=>({room:nextRoom})};
+};
+const oldRequest=switchingClient.actions['auc-resume-room']();
+switchingClient.actions['auc-load-room']({dataset:{code:'NEW456'}});
+releaseOldResponse();await oldRequest;
+assert.equal(saved().multiplayer.room.code,'NEW456','A delayed response from the previous room overwrites the selected room');
+console.log('PASS: delayed responses cannot overwrite a newly selected room');
+
+// Verify auc-save-retentions preserves Set 1 (M1) at start of pool
+auction.actions['auc-select-mode']({dataset:{mode:'mega_2026'}});
+auction.actions['auc-select-team']({dataset:{code:'CSK'}});
+auction.actions['auc-choose-retentions']();
+auction.actions['auc-save-retentions']();
+assert.equal(saved().pool[0].set,'M1','Pool must start with Set 1 (M1) after saving retentions');
+
+// Verify auc-view-pool hides ratings, excludes completed sets from remaining pool, and highlights current player
+const poolResults={innerHTML:''};
+const poolCount={textContent:''};
+const poolCurrent={innerHTML:''};
+const origById=document.getElementById;
+document.getElementById=id=>id==='auc-pool-results'?poolResults:id==='auc-pool-count'?poolCount:id==='auc-pool-current'?poolCurrent:origById(id);
+const p0=saved().pool[0],pLastM1=saved().pool.findIndex(p=>p.set!=='M1');
+storage.set('powerplay_auction_v9',JSON.stringify({...saved(),phase:'room',lotIndex:pLastM1,soldList:[p0],unsoldList:saved().pool.slice(1,pLastM1)}));
+const poolClient=createAuction({data,card:k=>data.cards[k],playerCard:c=>`<div>${c.name}</div>`,icon:()=>'',esc:x=>String(x??''),appState:()=>({screen:'auction'}),render:()=>{},openSheet:html=>{sheet=html;},closeSheet:()=>{},applyFranchiseTheme:()=>{},showToast:()=>{}});
+poolClient.actions['auc-view-pool']();
+assert(!poolResults.innerHTML.includes('OVR'),'Auction player pool must not expose OVR ratings');
+assert(!poolResults.innerHTML.includes('data-action="inspect"'),'Auction player pool must not expose inspect rating cards');
+assert(!poolResults.innerHTML.includes('Marquee Set 1'),'Completed sets must not appear under remaining player pool');
+assert(poolResults.innerHTML.includes('Currently in Auction'),'Ongoing player must be highlighted as Currently in Auction');
+document.getElementById=origById;
+console.log('PASS: pool starts at Set 1, hides ratings, excludes completed sets, and highlights current player');
+// Verify auc-mp-start-auction opens 'Start Auction Anyway?' when unready managers exist
+const unreadyLobby={...roomFixture,phase:'lobby',lobbyDeadline:Date.now()/1000+250,players:[{id:'host',name:'Host',team:'CSK',isHost:true,ready:true},{id:'guest',name:'Amit',team:'MI',isHost:false,ready:false}]};
+const lobbyClient=multiplayerClient(unreadyLobby,'host');
+sheet='';
+lobbyClient.actions['auc-mp-start-auction']();
+assert(sheet.includes('Start Auction Anyway?'),'Force-start confirmation dialog must appear when managers are not ready');
+assert(sheet.includes('Amit')&&sheet.includes('Mumbai Indians'),'Dialog must list unready manager name and franchise');
+assert(sheet.includes('Continue Waiting'),'Dialog must include Continue Waiting button');
+console.log('PASS: host force-start dialog lists unready managers and offers Continue Waiting / Start Auction Anyway');
+globalThis.fetch=realFetch;globalThis.setTimeout=realSetTimeout;globalThis.setInterval=realSetInterval;

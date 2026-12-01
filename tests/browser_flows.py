@@ -50,35 +50,18 @@ def solo(page):
  page.set_viewport_size({'width':390,'height':844})
  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'),'Mobile page overflows horizontally'
  page.set_viewport_size({'width':1280,'height':900})
-def pool_and_rtm(browser):
+def pool_and_sets(browser):
  context=browser.new_context(viewport={'width':1280,'height':900});page=context.new_page();errors=[]
  page.on('pageerror',lambda error:(print('BROWSER ERROR:',error.stack,flush=True),errors.append(error.stack)))
  page.on('dialog',lambda dialog:dialog.accept())
  auction(page);click(page,'auc-mode-screen');page.locator('button[data-action="auc-select-mode"][data-mode="mega_2026"]').click()
- click(page,'auc-view-pool');expect(page.locator('#auc-pool-count')).to_have_text('360');expect(page.locator('.auction-pool-player')).to_have_count(360)
+ click(page,'auc-view-pool');expect(page.locator('#auc-pool-count')).to_have_text('357');expect(page.locator('.auction-pool-player')).to_have_count(357)
  page.locator('#auc-pool-search').fill('not-a-real-player');expect(page.locator('.auction-pool-empty')).to_be_visible();expect(page.locator('#auc-pool-count')).to_have_text('0')
- click(page,'auc-clear-pool');expect(page.locator('.auction-pool-player')).to_have_count(360)
+ click(page,'auc-clear-pool');expect(page.locator('.auction-pool-player')).to_have_count(357)
  page.locator('[data-action="auc-pool-set"][data-set="SP1"]').click();expect(page.locator('.auction-pool-set h3')).to_contain_text('Spinners')
- click(page,'auc-clear-pool');page.locator('#auc-pool-search').fill('Rashid');expect(page.locator('.auction-pool-player')).to_have_count(1)
+ click(page,'auc-clear-pool');page.locator('#auc-pool-search').fill('Harshal Patel');expect(page.locator('.auction-pool-player')).to_have_count(1)
  page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
  page.screenshot(path=None);page.set_viewport_size({'width':1280,'height':900});click(page,'close-sheet')
- # Seed only this disposable browser with a real Mega contract's RTM situation.
- fixture=page.evaluate("""() => {
-   const s=JSON.parse(localStorage.getItem('powerplay_auction_v9'));
-   const eligible=new Set(s.franchises.MI.eligibleRoster.map(p=>p.key));
-   const player=s.pool.find(p=>eligible.has(p.key));
-   const next=s.pool.find(p=>p.key!==player.key && p.set!==player.set);
-   Object.assign(s,{userTeam:'MI',phase:'room',pool:[player,next],lotIndex:0,currentBid:player.basePrice,leadingTeam:'CSK',gavelCount:0,history:[{type:'bid',key:player.key,text:'CSK bidding for '+player.name}],soldList:[],unsoldList:[],events:[],sound:false});
-   localStorage.setItem('powerplay_auction_v9',JSON.stringify(s));return {name:player.name,key:player.key,price:player.basePrice};
- }""")
- page.goto(BASE+'/app/');expect(page.get_by_role('button',name='IPL Auction',exact=True)).to_be_visible();page.clock.install();page.get_by_role('button',name='IPL Auction',exact=True).click()
- expect(page.locator('#auc-set-progress')).to_contain_text('Set ')
- page.clock.fast_forward(11000);expect(page.get_by_role('dialog',name='Right to Match')).to_be_visible()
- # Reload during the decision, preserving the original deadline and manager's options.
- page.reload();page.clock.run_for(2500);page.get_by_role('button',name='IPL Auction',exact=True).click();expect(page.get_by_role('dialog',name='Right to Match')).to_be_visible()
- click(page,'auc-rtm-use');expect(page.locator('#auc-feed-list')).to_contain_text(fixture['name']);expect(page.locator('#auc-feed-list')).to_contain_text('Sold to MI')
- page.clock.fast_forward(3000);expect(page.locator('#auc-feed-list')).to_contain_text(fixture['name']);expect(page.locator('.auctioneer-status')).to_contain_text('Lot #2')
- click(page,'auc-view-pool');sale=page.locator('.auction-pool-player').filter(has_text=fixture['name']);expect(sale).to_contain_text('Sold to MI');page.clock.run_for(400);page.screenshot(path=None);click(page,'close-sheet')
  assert not errors,errors
  context.close()
 
@@ -111,14 +94,14 @@ def draft_multiplayer_and_reference_pages(browser):
 def multiplayer(browser):
  host_context=browser.new_context();guest_context=browser.new_context();host=host_context.new_page();guest=guest_context.new_page()
  host.on('dialog',lambda dialog:dialog.accept())
- auction(host);click(host,'auc-multiplayer-hub');click(host,'auc-create-room')
+ auction(host);click(host,'auc-multiplayer-hub');host.locator('#mp-host-name').fill('Host');click(host,'auc-create-room')
  expect(host.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  code=re.search(r'Room ([A-Z0-9]{6})',host.locator('body').inner_text()).group(1)
  guest.goto(BASE+'/app/#auction-room='+code)
  guest.locator('#mp-join-name').fill('Guest')
  guest.locator('[data-action="auc-join-pick-team"][data-code="MI"]').click()
  click(guest,'auc-join-submit');expect(guest.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
- click(guest,'auc-mp-toggle-ready');click(host,'auc-mp-start-auction');click(host,'auc-mp-start-confirm')
+ click(guest,'auc-mp-toggle-ready');expect(host.get_by_text('2 Ready')).to_be_visible();click(host,'auc-mp-start-auction')
  expect(host.locator('.auction-stage')).to_be_visible();expect(guest.locator('.auction-stage')).to_be_visible()
  expect(guest.locator('[data-action="auc-skip-player"]')).to_have_count(0)
  click(host,'auc-skip-player')
@@ -164,7 +147,7 @@ with tempfile.TemporaryDirectory() as folder:
      print('Checking solo auction and career',flush=True);solo(page);assert not errors,errors
     context.close()
     if not selected or '--pool' in selected:
-     print('Checking player pool and RTM refresh',flush=True);pool_and_rtm(browser)
+     print('Checking player pool and sets',flush=True);pool_and_sets(browser)
     if not selected or '--multiplayer' in selected:
      print('Checking multiplayer auction',flush=True);multiplayer(browser)
     if not selected or '--online' in selected:

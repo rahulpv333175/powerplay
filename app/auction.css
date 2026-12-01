@@ -407,12 +407,6 @@
   width: fit-content;
 }
 
-.spotlight-prev-team.rtm-alert {
-  background: rgba(209, 18, 31, 0.15);
-  border: 1px solid rgba(209, 18, 31, 0.3);
-  color: var(--hot2);
-}
-
 .spotlight-stats-row {
   display: flex;
   gap: 16px;
@@ -609,34 +603,6 @@
 .franchise-leaderboard-table tr.active-user {
   background: rgba(255, 215, 106, 0.08);
   font-weight: 700;
-}
-
-/* RTM Modal Prompt */
-.rtm-modal-box {
-  background: var(--deep);
-  border: 2px solid var(--hot);
-  border-radius: 20px;
-  padding: 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 16px 48px rgba(209, 18, 31, 0.4);
-}
-
-.rtm-modal-box h2 {
-  font-family: var(--display);
-  font-size: 32px;
-  color: var(--hot2);
-  margin: 0;
-  text-transform: uppercase;
-}
-
-.rtm-details {
-  background: var(--panel);
-  border-radius: 12px;
-  padding: 14px;
-  font-size: 15px;
 }
 
 /* Host Controls (Skip Set, End Auction) */

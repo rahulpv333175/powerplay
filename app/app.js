@@ -185,13 +185,13 @@ function homeSpot(c) {
   const n = SLOTS.findIndex((_, k) => k < 11 && slotCost(c, k) === 0);
   return n <= 1 ? "Opener" : SLOTS[n];
 }
-function playerCard(c, { i = 0, why = null, action = null } = {}) {
+function playerCard(c, { i = 0, why = null, action = null, hideRating = false } = {}) {
   const [first, last] = nameParts(full(c)), t = side(c.team, c.season), tag = action ? "button" : "div", keeper = c.wk && c.role !== "bowler", st = stats(c);
   const pos = keeper ? `Keeper · ${homeSpot(c)}` : c.role === "all-rounder" ? `All-round · ${homeSpot(c)}` : homeSpot(c);
   const emblem = keeper ? "stumps" : c.role === "bowler" ? "ball" : c.role === "all-rounder" ? "both" : "bat";
   const cap = c.cap?.includes("orange") ? "Orange Cap" : c.cap?.includes("purple") ? "Purple Cap" : c.styles?.[0] ?? "";
-  return `<${tag} class="fc ${tier(c.overall)} ${why ? "blocked" : ""}" style="--a:${t.a};--b:${t.b};--c:${t.c};--i:${i}" ${action ? `data-action="${action}" data-key="${c.key}" aria-label="${esc(full(c))}, ${t.ab} ${c.season}, rated ${c.overall}${why ? ". " + why : ""}"` : ""}>
-    <div class="fc-top"><div><span class="fc-ovr">${c.overall ?? "–"}</span><span class="fc-pos">${pos}</span><span class="fc-nat">${NAT[c.country] ?? esc(c.country.slice(0, 3))}${c.overseas ? " · overseas" : ""}</span></div><div class="fc-club">${t.ab}<small>${c.season}</small></div></div>
+  return `<${tag} class="fc ${hideRating ? "" : tier(c.overall)} ${why ? "blocked" : ""}" style="--a:${t.a};--b:${t.b};--c:${t.c};--i:${i}" ${action ? `data-action="${action}" data-key="${c.key}" aria-label="${esc(full(c))}, ${t.ab} ${c.season}${hideRating ? "" : `, rated ${c.overall}`}${why ? ". " + why : ""}"` : ""}>
+    <div class="fc-top"><div><span class="fc-ovr">${hideRating ? "?" : (c.overall ?? "–")}</span><span class="fc-pos">${pos}</span><span class="fc-nat">${NAT[c.country] ?? esc(c.country.slice(0, 3))}${c.overseas ? " · overseas" : ""}</span></div><div class="fc-club">${t.ab}<small>${c.season}</small></div></div>
     <span class="fc-emblem" aria-hidden="true">${EMBLEMS[emblem]}</span>
     ${c.styles?.length ? `<span class="fc-styles">${c.styles.slice(0, 4).map(st => `<i class="ph-fill ph-${STYLES[st].icon}" title="${st}" role="img" aria-label="${st}"></i>`).join("")}</span>` : ""}
     <div class="fc-name"><small>${esc(first)}</small>${esc(last)}</div>${cap ? `<span class="fc-cap">${esc(cap)}</span>` : ""}
@@ -206,7 +206,7 @@ const teamTile = t => { const cs = data.teams[t].map(card), v = Object.values(da
 const topCards = n => Object.keys(data.cards).map(card).filter(c => c.overall != null).sort((a, b) => b.overall - a.overall || b.runs + 20 * b.wkts - a.runs - 20 * a.wkts).slice(0, n);
 function playerGrid() {
   const q = (state.pq ?? "").trim().toLowerCase(), f = FILTERS[state.pf ?? "all"][1];
-  const found = Object.keys(data.cards).map(card).filter(c => c.overall != null && f(c) && (!state.pstyle || c.styles.includes(state.pstyle)) && (!q || full(c).toLowerCase().includes(q) || c.name.toLowerCase().includes(q)))
+  const found = Object.keys(data.cards).map(card).filter(c => c.overall != null && f(c) && (!state.pstyle || c.styles.includes(state.pstyle)) && (!q || full(c).toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.aliases || []).some(a => a.toLowerCase().includes(q))))
     .sort((a, b) => b.overall - a.overall || b.season - a.season).slice(0, 40);
   return found.map((c, i) => playerCard(c, { i, action: "peek" })).join("") || '<p class="muted">Nobody by that name. Check the spelling, or try a surname.</p>';
 }
@@ -938,7 +938,7 @@ function render() {
   if (state.screen === "match") playback();
   // the save keeps no scorecards: the season is rebuilt from its seed
   try {
-    if (["draft", "squad", "season"].includes(state.screen)) localStorage.setItem(SAVE, JSON.stringify({ ...state, last: null, watch: null, o: undefined }));
+    if (["draft", "squad", "season", "match"].includes(state.screen)) localStorage.setItem(SAVE, JSON.stringify({ ...state, last: null, watch: null, o: undefined }));
     if (state.o) localStorage.setItem(KEEP + "-online", JSON.stringify(state.o));   // name, session and room, so a refresh rejoins
   } catch {}
 }

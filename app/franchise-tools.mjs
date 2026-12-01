@@ -14,20 +14,22 @@ export function lineupIssues(keys, squad, cards) {
 }
 
 // Dynamic programming finds the strongest legal XII rather than greedily filling roles.
-export function bestLineup(squad, cards) {
-  let states = new Map([['0,0,0,0', {score:0, keys:[]}]]);
+export function bestLineup(squad, cards, completion=null) {
+  let states = new Map([[completion?'0,0,0,0,0,0':'0,0,0,0', {score:0, keys:[], cost:0}]]);
   for (const p of new Map(squad.map(p => [p.key,p])).values()) {
     const c={...p,...cards[p.key],overseas:p.overseas??cards[p.key]?.overseas}, next=new Map(states);
     for (const [state, value] of states) {
-      const [n,o,b,w]=state.split(',').map(Number), no=o+!!c.overseas;
+      const [n,o,b,w,added=0,addedOverseas=0]=state.split(',').map(Number), no=o+!!c.overseas;
       if(n>=12 || no>4) continue;
-      const key=[n+1,no,Math.min(5,b+isBowler(c)),Number(w||keeper(c))].join(',');
-      const candidate={score:value.score+(c.overall??0),keys:[...value.keys,p.key]};
+      const incoming=!!completion&&!completion.owned.has(p.key),cost=value.cost+(incoming?(p.basePrice??.3):0);
+      if(completion&&(added+incoming>completion.maxIncoming||addedOverseas+(incoming&&!!c.overseas)>completion.maxIncomingOverseas||cost>completion.budget+.001))continue;
+      const key=[n+1,no,Math.min(5,b+isBowler(c)),Number(w||keeper(c)),...(completion?[added+incoming,addedOverseas+(incoming&&!!c.overseas)]:[])].join(',');
+      const candidate={score:value.score+(c.overall??0),keys:[...value.keys,p.key],cost};
       if(!next.has(key) || next.get(key).score<candidate.score) next.set(key,candidate);
     }
     states=next;
   }
-  const options=[...states].filter(([k])=>/^12,[0-4],5,1$/.test(k)).map(([,v])=>v).sort((a,b)=>b.score-a.score);
+  const options=[...states].filter(([k])=>/^12,[0-4],5,1(?:,|$)/.test(k)).map(([,v])=>v).sort((a,b)=>b.score-a.score);
   return (options[0]?.keys||[]).sort((a,b)=>(cards[b]?.bat??0)-(cards[a]?.bat??0));
 }
 
@@ -63,7 +65,7 @@ export function nextCareerSeason(franchises, pool, cap) {
   for(const f of Object.values(teams)) {
     f.purse=+(cap-f.squad.reduce((s,p)=>s+(p.price||0),0)).toFixed(2);
     if(f.purse<0)throw new Error(`${f.code} has contracts above the salary cap.`);
-    f.retentions=structuredClone(f.squad);f.rtm=0;
+    f.retentions=structuredClone(f.squad);
   }
   const owned=new Set(Object.values(teams).flatMap(f=>f.squad.map(p=>p.key)));
   return {franchises:teams,pool:[...new Map(pool.filter(p=>!owned.has(p.key)).map(p=>[p.key,p])).values()].map(p=>({...p,price:undefined,retention:false}))};
@@ -76,7 +78,7 @@ export function completeSquads(franchises, available, cards) {
     const candidates=[...f.squad,...available.filter(p=>!owned.has(p.key)&&p.basePrice<=f.purse)];
     const scoring={};
     for(const p of candidates)scoring[p.key]={...cards[p.key],overall:owned.has(p.key)?100000:-(p.basePrice||.3)*100};
-    const chosen=bestLineup(candidates,scoring),needed=chosen.filter(k=>!owned.has(k)).map(k=>candidates.find(p=>p.key===k));
+    const chosen=bestLineup(candidates,scoring,{owned,maxIncoming:25-f.squad.length,maxIncomingOverseas:8-f.squad.filter(p=>p.overseas).length,budget:f.purse}),needed=chosen.filter(k=>!owned.has(k)).map(k=>candidates.find(p=>p.key===k));
     if(!chosen.length||f.squad.length+needed.length>25||[...f.squad,...needed].filter(p=>p.overseas).length>8||needed.reduce((s,p)=>s+p.basePrice,0)>f.purse+.001)continue;
     for(const p of needed){const bought={...p,price:p.basePrice,team:f.code,retention:false};f.squad.push(bought);f.purse=+(f.purse-p.basePrice).toFixed(2);owned.add(p.key);purchases.push(bought);}
   }

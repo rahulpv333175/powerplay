@@ -197,7 +197,6 @@ export function createAuction(ctx) {
         f.retentions = structuredClone(f.startingSquad);
         f.squad = f.retentions.map(p => ({ ...p, retention: true }));
         f.purse = f.startingPurse;
-        f.rtm = 0;
       }
       const retained = new Set(Object.values(franchises).flatMap(f => f.squad.map(p => p.key)));
       return { franchises, pool: structuredClone(SEASON_2026.pool.filter(p => !retained.has(p.key))) };
@@ -216,7 +215,6 @@ export function createAuction(ctx) {
         f.retentions = [];
         f.squad = [];
         f.purse = FULL_PURSE;
-        f.rtm = 0;
       }
       return {
         franchises,
@@ -230,7 +228,6 @@ export function createAuction(ctx) {
         f.retentions = [];
         f.squad = [];
         f.purse = FULL_PURSE;
-        f.rtm = 0;
       }
       return {
         franchises,
@@ -262,7 +259,6 @@ export function createAuction(ctx) {
 
         f.retentions = finalRets;
         f.purse = +(FULL_PURSE - spent).toFixed(2);
-        f.rtm = Math.max(0, 6 - finalRets.length);
         f.squad = finalRets.map(r => ({
           key: r.key,
           name: r.name,
@@ -328,7 +324,7 @@ export function createAuction(ctx) {
     return {
       mode,
       dataVersion: 2026113002,
-      phase: targetMode ? "hub" : (saved?.phase || "hub"), // "hub" | "room" | "rtm" | "squad" | "summary" | "mode" | "mp-lobby" | "mp-hub"
+      phase: targetMode ? "hub" : (saved?.phase || "hub"), // "hub" | "room" | "squad" | "summary" | "mode" | "mp-lobby" | "mp-hub"
       userTeam: saved?.userTeam || "CSK",
       franchises: setup.franchises,
       pool: setup.pool,
@@ -361,7 +357,7 @@ export function createAuction(ctx) {
     const players=[...(target.pool || []),...(target.soldList || []),...(target.unsoldList || []),...franchises.flatMap(f=>[...(f.squad || []),...(f.retentions || []),...(f.eligibleRoster || []),...(f.startingSquad || [])])];
     for(const p of players) {
       const c=data?.cards?.[p.key];
-      if(c) Object.assign(p,{bat:c.bat,bowl:c.bowl,overall:c.overall});
+      if(c) Object.assign(p,{name:c.full||p.name,aliases:c.aliases||p.aliases,bat:c.bat,bowl:c.bowl,overall:c.overall});
     }
   }
   const auctionSetCards = setCards(data.cards,ALL_PLAYERS_2026);
@@ -394,6 +390,9 @@ export function createAuction(ctx) {
     };
   } catch {}
 
+  const NAME_KEY = 'powerplay_display_name_v1';
+  function savedDisplayName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } }
+  function saveDisplayName(name) { try { localStorage.setItem(NAME_KEY, name); } catch {} }
   function roomSessions() {
     try { return JSON.parse(localStorage.getItem('powerplay-private-rooms-v1')) || {}; } catch { return {}; }
   }
@@ -492,7 +491,6 @@ export function createAuction(ctx) {
   }
 
   function resetBidTimer() {
-    if(!session.multiplayer?.active && session.rtmPending){startRtmCountdown();return;}
     lastTickSecond = -1;
     if (bidCountdownInterval) {
       clearInterval(bidCountdownInterval);
@@ -657,7 +655,7 @@ export function createAuction(ctx) {
         type: "unsold", key:lot.key,
         text: `❌ Mallika: ${lot.name} is UNSOLD at base price ${formatPurse(lot.basePrice || 2.0)}.`
       });
-      session.unsoldList.push(lot);
+      if (!session.unsoldList.some(p => p.key === lot.key)) session.unsoldList.push(lot);
       playSound("gavel");
       save();
       updateAuctionRoomDOM();
@@ -748,7 +746,7 @@ export function createAuction(ctx) {
     if (callTicker) {
       callTicker.innerHTML = `
         <span>
-          ${session.rtmPending || mpRoom?.rtmPending ? `<b>RTM decision pending · original bid ${formatPurse(curBid)}</b>` : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
+          ${mpRoom?.paused ? '<b>Auction paused · waiting for the host to resume.</b>' : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
             isUnsold ? `❌ <b style="color:var(--warn)">UNSOLD at ${formatPurse(lot.basePrice || 2.0)}</b>` :
             gavelCount === 2 ? `⚠️ Going twice at ${formatPurse(curBid)}...` :
             gavelCount === 1 ? `⏳ Going once at ${formatPurse(curBid)}...` :
@@ -764,7 +762,7 @@ export function createAuction(ctx) {
       if (isSold || isUnsold) {
         controlsBox.innerHTML = `
           <div class="row" style="justify-content:center;gap:12px;align-items:center;">
-            <button class="paddle-btn-primary" data-action="auc-next-lot">${icon("skip-forward")} Next Player</button>
+            ${!isMp || mpRoom?.players?.find(p=>p.id===session.multiplayer.playerId)?.isHost ? `<button class="paddle-btn-primary" data-action="auc-next-lot">${icon("skip-forward")} Next Player</button>` : ''}
             <button class="btn ghost" data-action="auc-squad-view">${icon("users-three")} View Squad</button>
             <span class="muted" style="font-size:12px;">⏱️ Auto-advancing to next player in 2s...</span>
           </div>
@@ -847,8 +845,10 @@ export function createAuction(ctx) {
   function renderSetProgress() {
     const room=auctionState(),sets=setProgress(room,auctionSetCards),active=sets.find(s=>s.current);
     if(!active)return '<span>All sets complete</span>';
-    const ordinal=sets.filter(s=>s.total).findIndex(s=>s.id===active.id)+1;
-    return `<b>Set ${ordinal}/${sets.filter(s=>s.total).length} · ${esc(active.name)}</b><span>${active.total} players · ${active.sold} sold · ${active.unsold} unsold · ${active.remaining} remaining</span>${(room.rtmPending && (room.rtmPending.team===userFranchise().code || room.rtmPending.rtmTeam===userFranchise().code))?'<button class="btn ghost" data-action="auc-open-rtm">Reopen RTM decision</button>':''}`;
+    const nonEmpty=sets.filter(s=>s.total);
+    const ordinal=nonEmpty.findIndex(s=>s.id===active.id)+1;
+    const resolved=active.sold+active.unsold;
+    return `<b>Set ${ordinal}/${nonEmpty.length} · ${esc(active.name)}</b><span>${resolved}/${active.total} resolved · ${active.sold} sold · ${active.unsold} unsold · ${active.remaining} remaining</span>`;
   }
   function renderAuctionFeed() {
     const room=auctionState(),lot=room.pool?.[room.lotIndex];
@@ -862,20 +862,38 @@ export function createAuction(ctx) {
     const root=document.getElementById('auc-pool-results');
     if(!root)return;
     const room=auctionState(),sets=setProgress(room,auctionSetCards),query=poolQuery.trim().toLowerCase();
-    const selected=sets.filter(s=>poolSet==='ALL'||s.id===poolSet);
+    const nonEmptySets=sets.filter(s=>s.total>0);
+    const activeSet=nonEmptySets.find(s=>s.current);
+    const activeIdx=activeSet?nonEmptySets.findIndex(s=>s.id===activeSet.id):-1;
+    const remainingSets=nonEmptySets.filter((s,idx)=>s.current || (s.remaining>0 && (activeIdx===-1 || idx>activeIdx)));
+    const selected=poolSet==='ALL'?remainingSets:nonEmptySets.filter(s=>s.id===poolSet);
     let count=0;
+    const statusLabel=(status,sale)=>{
+      if(sale)return `Sold · ${esc(sale.team)} (${formatPurse(sale.price)})`;
+      if(status==='active')return 'Currently in Auction';
+      if(status==='unsold')return 'Unsold';
+      if(status==='not-offered')return 'Not Offered';
+      return 'Upcoming';
+    };
     root.innerHTML=selected.map(set=>{
-      const rows=set.players.filter(({player:p})=>!query||[p.name,p.role,set.name,p.set,auctionSetCards[p.key]?.full].join(' ').toLowerCase().includes(query));
+      const rows=set.players.filter(({player:p})=>!query||[p.name,p.role,set.name,p.set,auctionSetCards[p.key]?.full,auctionSetCards[p.key]?.name,...(p.aliases||[]),...(auctionSetCards[p.key]?.aliases||[])].join(' ').toLowerCase().includes(query));
       count+=rows.length;
       if(!rows.length)return '';
-      return `<section class="auction-pool-set"><h3>${esc(set.name)} <small>${set.total} total · ${set.sold} sold · ${set.unsold} unsold · ${set.remaining} remaining</small></h3>${rows.map(({player:p,status,sale})=>`<div class="auction-pool-player" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result"><span class="pool-status ${status}">${sale?`Sold to ${esc(sale.team)} · ${formatPurse(sale.price)}`:status==='active'?'On the podium':status==='not-offered'?'Not offered':status==='unsold'?'Unsold':'Upcoming'}</span>${renderRatingBadge(data.cards[p.key]?.overall??p.overall)}<button class="btn ghost" data-action="inspect" data-key="${esc(p.key)}" aria-label="View ${esc(p.name)} card">View card</button></div></div>`).join('')}</section>`;
-    }).join('') || '<p class="auction-pool-empty">No players match this search and set. Clear the filters to see the full pool.</p>';
+      const resolved=set.sold+set.unsold;
+      const pct=set.total?Math.round((resolved/set.total)*100):0;
+      const stateBadge=set.current?'<span class="badge star">Ongoing Set</span>':set.remaining===0?'<span class="badge">Completed Set</span>':'<span class="badge ok">Upcoming Set</span>';
+      return `<section class="auction-pool-set ${set.current?'is-ongoing':''}">
+        <h3><span>${esc(set.name)}</span> ${stateBadge} <small>${resolved}/${set.total} resolved (${pct}%) · ${set.sold} sold · ${set.unsold} unsold · ${set.remaining} remaining</small></h3>
+        ${set.current?`<div class="auction-set-bar"><div class="auction-set-bar-fill" style="width:${pct}%"></div></div>`:''}
+        ${rows.map(({player:p,status,sale})=>`<div class="auction-pool-player ${status==='active'?'is-current':''}" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result"><span class="pool-status ${status}">${statusLabel(status,sale)}</span></div></div>`).join('')}
+      </section>`;
+    }).join('') || '<p class="auction-pool-empty">No remaining players match this search and set. Clear the filters to see the remaining pool.</p>';
     const countEl=document.getElementById('auc-pool-count');if(countEl)countEl.textContent=count;
-    const progress=document.getElementById('auc-pool-current');if(progress)progress.innerHTML=room.phase==='room'?renderSetProgress():`<b>${room.pool.length} players across ${sets.filter(s=>s.total).length} sets</b><span>Players are drawn randomly within each set, in the set order shown below.</span>`;
-    for(const chip of document.querySelectorAll('[data-action="auc-pool-set"]')) {
-      const set=sets.find(s=>s.id===chip.dataset.set);
-      chip.setAttribute('aria-pressed',String(chip.dataset.set===poolSet));
-      chip.textContent=chip.dataset.set==='ALL'?`All sets (${room.pool.length})`:`${set.name} (${set.total})`;
+    const progress=document.getElementById('auc-pool-current');if(progress)progress.innerHTML=room.phase==='room'?renderSetProgress():`<b>${room.pool.length} players across ${nonEmptySets.length} sets</b><span>Sets run sequentially from Set 1 onwards. Players are drawn within each set.</span>`;
+    const filterWrap=document.querySelector('.auction-set-filters');
+    if(filterWrap){
+      const remainingCount=remainingSets.reduce((sum,s)=>sum+s.players.length,0);
+      filterWrap.innerHTML=[{id:'ALL',name:'Remaining sets'},...remainingSets].map(s=>`<button class="chip" data-action="auc-pool-set" data-set="${s.id}" aria-pressed="${s.id===poolSet}">${s.id==='ALL'?`Remaining sets (${remainingCount})`:`${esc(s.name)} (${s.remaining}/${s.total})`}</button>`).join('');
     }
   }
   document.addEventListener('input',e=>{if(e.target.id==='auc-pool-search'){poolQuery=e.target.value;updatePoolDOM();}});
@@ -902,7 +920,7 @@ export function createAuction(ctx) {
     const maxAvailable = f.purse - minReserve;
     if (maxAvailable <= 0.20) return 0;
 
-    const ovr = lot.overall || 75;
+    const ovr = data.cards[lot.key]?.overall ?? lot.overall ?? 75;
     let baseVal = 2.0;
 
     if (ovr >= 92) baseVal = 18.0 + (ovr - 92) * 1.8;
@@ -975,23 +993,11 @@ export function createAuction(ctx) {
     save();
   }
 
-  function rtmEligibleTeam(lot, winningTeam, price) {
-    if (session.mode !== "mega_2026") return null;
-    const entry = Object.entries(session.franchises).find(([, fr]) => fr.eligibleRoster?.some(p => p.key === lot.key));
-    if (!entry) return null;
-    const [code, fr] = entry;
-    if (code === winningTeam || !(fr.rtm > 0) || fr.squad.length >= 25) return null;
-    if (lot.overseas && fr.squad.filter(p => p.overseas).length >= 8) return null;
-    const reserve = Math.max(0, 18 - fr.squad.length - 1) * 0.3;
-    if (price > fr.purse - reserve + 0.001) return null;
-    return code;
-  }
-
-  function completeSale(lot, winningTeam, price, usedRtm = false) {
+  function completeSale(lot, winningTeam, price) {
     if(session.soldList.some(p=>p.key===lot.key))return;
     stopTimer();
-    session.rtmPending=null;
     session.gavelCount = 3;
+    session.leadingTeam = winningTeam;
     const f = session.franchises[winningTeam];
     f.purse = +(f.purse - price).toFixed(2);
     const boughtItem = {
@@ -1002,7 +1008,7 @@ export function createAuction(ctx) {
       role: lot.role,
       category: lot.category,
       overseas: lot.overseas,
-      overall: lot.overall,
+      overall: data.cards[lot.key]?.overall ?? lot.overall,
       team: winningTeam,
       retention: false
     };
@@ -1011,51 +1017,19 @@ export function createAuction(ctx) {
     session.history.unshift({
       type: "sold",
       key: lot.key, team:winningTeam, amount:price,
-      text: usedRtm
-        ? `🃏 RTM! ${f.name} exercised Right to Match for ${lot.name} at ${formatPurse(price)}!`
-        : `🔨 SOLD! ${lot.name} is acquired by ${f.name} for ${formatPurse(price)}!`
+      text: `🔨 SOLD! ${lot.name} is acquired by ${f.name} for ${formatPurse(price)}!`
     });
     playSound("sold");
     launchConfetti();
     save();
+    updatePoolDOM();
     const after=session.afterLotAction;session.afterLotAction=null;
     if(after){afterCurrentLot(after);return;}
     scheduleAutoAdvance();
   }
 
-  let shownMpRtm=null;
-  function openMultiplayerRtm() {
-    const room=session.multiplayer?.room,pend=room?.rtmPending;if(!pend || pend.team!==session.userTeam)return;
-    const lot=room.pool[room.lotIndex];
-    openSheet(`<h2>Match bid for ${esc(lot.name)}?</h2><p>${esc(room.franchises[pend.originalTeam]?.name||pend.originalTeam)} won the bidding at ${formatPurse(pend.amount)}.</p><p>Use an RTM card before the decision clock expires, or keep the original winner.</p><div class="row"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(pend.amount)})</button></div>`,'Right to Match');
-  }
-  function openSoloRtm() {
-    const pending=session.rtmPending;if(!pending)return;
-    const {lot,winningTeam,price,rtmTeam}=pending,uf=session.franchises[rtmTeam];
-    openSheet(`<h2>Match bid for ${esc(lot.name)}?</h2><p>${esc(session.franchises[winningTeam].name)} won the bidding at ${formatPurse(price)}. You have ${uf.rtm} RTM cards and ${formatPurse(uf.purse)} remaining.</p><p>Choose within 12 seconds. Closing this dialog keeps the original winner unless you reopen it and match in time.</p><div class="row"><button class="btn ghost" data-action="auc-rtm-pass">Decline RTM</button><button class="btn primary" data-action="auc-rtm-use">Use RTM (${formatPurse(price)})</button></div>`,'Right to Match');
-  }
-  function resolveSoloRtm(use) {
-    const pending=session.rtmPending;if(!pending||pending.lot.key!==currentLot()?.key)return;
-    const {lot,winningTeam,price,rtmTeam}=pending,fr=session.franchises[rtmTeam];
-    const eligible=fr.rtm>0 && fr.squad.length<25 && (!lot.overseas || fr.squad.filter(p=>p.overseas).length<8) && fr.purse-price>=Math.max(0,18-fr.squad.length-1)*.3-.001;
-    const matched=use && eligible && Date.now()<pending.deadline;
-    if(matched)fr.rtm--;
-    if(document.querySelector('[data-action="auc-rtm-use"]'))closeSheet();
-    completeSale(lot,matched?rtmTeam:winningTeam,price,matched);
-    parentRender();
-  }
-  function startRtmCountdown() {
-    stopTimer();
-    const pending=session.rtmPending;if(!pending)return;
-    const tick=()=>{
-      const remaining=Math.max(0,pending.deadline-Date.now());bidTimeRemaining=Math.ceil(remaining/1000);updateBidTimerDOM(remaining/12000,bidTimeRemaining);
-      if(!remaining)resolveSoloRtm(false);
-    };
-    bidCountdownInterval=setInterval(tick,100);tick();
-  }
   function resumeSoloClock() {
-    if(session.rtmPending){openSoloRtm();startRtmCountdown();}
-    else if([3,-1].includes(session.gavelCount))scheduleAutoAdvance();
+    if([3,-1].includes(session.gavelCount))scheduleAutoAdvance();
     else if(session.gavelCount===2 && session.leadingTeam)finalizeSale(currentLot(),session.leadingTeam,session.currentBid);
     else resetBidTimer();
   }
@@ -1084,11 +1058,10 @@ export function createAuction(ctx) {
     session.soldList.push(...purchases);
     const owned=new Set(session.soldList.map(p=>p.key));session.unsoldList=session.unsoldList.filter(p=>!owned.has(p.key));
     for(const p of purchases)session.history.unshift({type:'sold',key:p.key,text:`Squad completion: ${p.name} to ${p.team} at ${formatPurse(p.price)}`,amount:p.price,team:p.team});
-    session.auctionEnded=true;session.phase='squad';session.playingXI=buildPlayingXI(session.userTeam);save();parentRender();
+    session.auctionEnded=true;session.phase='squad';session.playingXI=buildPlayingXI(session.userTeam);save();parentRender();updatePoolDOM();
   }
   function afterCurrentLot(action) {
     const lot=currentLot();
-    if(session.rtmPending){session.afterLotAction=action;save();openSoloRtm();return;}
     if(lot && session.gavelCount===0 && session.leadingTeam){session.afterLotAction=action;finalizeSale(lot,session.leadingTeam,session.currentBid);return;}
     if(action.type==='skip-player')skipSoloSet(null);
     else if(action.type==='skip')skipSoloSet(action.set);
@@ -1096,36 +1069,16 @@ export function createAuction(ctx) {
   }
 
   function finalizeSale(lot, winningTeam, price) {
-    const rtmTeam = rtmEligibleTeam(lot, winningTeam, price);
-    if (rtmTeam) {
-      if (rtmTeam === session.userTeam) {
-        stopTimer();
-        session.gavelCount=2;
-        session.rtmPending={lot,winningTeam,price,rtmTeam,deadline:Date.now()+12000};
-        save();
-        openSoloRtm();
-        startRtmCountdown();
-        return;
-      } else {
-        const aiFr = session.franchises[rtmTeam];
-        const aiVal = calculateValuation(rtmTeam, lot);
-        if (aiVal >= price || (lot.overall || 0) >= 84) {
-          aiFr.rtm -= 1;
-          completeSale(lot, rtmTeam, price, true);
-          return;
-        }
-      }
-    }
-    completeSale(lot, winningTeam, price, false);
+    completeSale(lot, winningTeam, price);
   }
 
   function randomizeNextLot() {
     if (!session.pool || session.lotIndex >= session.pool.length - 1) return;
     const curLot = session.pool[session.lotIndex];
-    const curSet = curLot?.set || curLot?.category || "";
+    const curSet = setId(curLot, auctionSetCards[curLot.key], session.mode);
     const remainingInSet = [];
     for (let i = session.lotIndex + 1; i < session.pool.length; i++) {
-      const s = session.pool[i].set || session.pool[i].category || "";
+      const s = setId(session.pool[i], auctionSetCards[session.pool[i].key], session.mode);
       if (s === curSet) remainingInSet.push(i);
     }
     const nextIdx = session.lotIndex + 1;
@@ -1137,10 +1090,10 @@ export function createAuction(ctx) {
         session.pool[pick] = tmp;
       }
     } else if (nextIdx < session.pool.length) {
-      const nextSet = session.pool[nextIdx].set || session.pool[nextIdx].category || "";
+      const nextSet = setId(session.pool[nextIdx], auctionSetCards[session.pool[nextIdx].key], session.mode);
       const remainingInNextSet = [];
       for (let i = nextIdx; i < session.pool.length; i++) {
-        const s = session.pool[i].set || session.pool[i].category || "";
+        const s = setId(session.pool[i], auctionSetCards[session.pool[i].key], session.mode);
         if (s === nextSet) remainingInNextSet.push(i);
       }
       if (remainingInNextSet.length > 0) {
@@ -1156,10 +1109,10 @@ export function createAuction(ctx) {
 
   function randomizeFirstLot() {
     if (!session.pool || session.pool.length <= 1) return;
-    const firstSet = session.pool[0].set || session.pool[0].category || "";
+    const firstSet = setId(session.pool[0], auctionSetCards[session.pool[0].key], session.mode);
     const inFirstSet = [];
     for (let i = 0; i < session.pool.length; i++) {
-      const s = session.pool[i].set || session.pool[i].category || "";
+      const s = setId(session.pool[i], auctionSetCards[session.pool[i].key], session.mode);
       if (s === firstSet) inFirstSet.push(i);
     }
     if (inFirstSet.length > 1) {
@@ -1181,6 +1134,7 @@ export function createAuction(ctx) {
       session.phase = "summary";
       save();
       parentRender();
+      updatePoolDOM();
       return;
     }
     const lot = currentLot();
@@ -1190,8 +1144,10 @@ export function createAuction(ctx) {
     session.autoBidMax = null;
     session.userPassed = false;
     session.phase = "room";
+    bidTimeRemaining = session.bidTimer || 10;
     save();
     parentRender();
+    updatePoolDOM();
     resetBidTimer();
     scheduleNextTick();
   }
@@ -1227,8 +1183,8 @@ export function createAuction(ctx) {
   }
 
   function onRoomUpdated(room) {
-    if (!room || !session.multiplayer?.active) return;
-    if (room.version < (session.multiplayer.room?.version || 0)) return;
+    if (!room || !session.multiplayer?.active || room.code!==session.multiplayer.code) return;
+    if (session.multiplayer.room && room.version <= session.multiplayer.room.version) return;
     refreshRatings(room);
     const oldPaused=session.multiplayer.room?.paused,oldHost=session.multiplayer.room?.hostId,oldPhase=session.multiplayer.room?.phase;
     const oldVersion = session.multiplayer.room?.version || 0;
@@ -1266,13 +1222,6 @@ export function createAuction(ctx) {
     } else if (room.gavelCount > 0 && room.gavelCount !== oldGavel) {
       playSound("gavel");
     }
-    if(room.rtmPending?.team===session.userTeam) {
-      const decision=room.rtmPending.lotKey;
-      if(shownMpRtm!==decision){shownMpRtm=decision;openMultiplayerRtm();}
-    } else if(shownMpRtm) {
-      shownMpRtm=null;
-      if(document.querySelector('[data-action="auc-rtm-use"]'))closeSheet();
-    }
 
     // Auto-advance UI phase based on multiplayer room phase
     let phaseChanged = oldPaused !== room.paused || oldHost !== room.hostId;
@@ -1289,7 +1238,7 @@ export function createAuction(ctx) {
     if(room.phase==="lobby" && ["mp-hub","hub"].includes(session.phase)){session.phase="mp-lobby";phaseChanged=true;}
 
     // MULTIPLAYER AUTO-BID EVALUATION
-    if (!room.paused && room.phase === "room" && room.gavelCount < 3 && room.gavelCount !== -1) {
+    if (!room.paused && room.phase === "room" && room.gavelCount === 0) {
       const myTeam = userFranchise().code;
       const nextBid = nextRoomBid(room);
       if (session.autoBidMax != null && session.autoBidMax >= nextBid && room.leadingTeam !== myTeam && !session.userPassed) {
@@ -1297,7 +1246,8 @@ export function createAuction(ctx) {
         if (myF.purse >= nextBid) {
           const targetKey=room.pool[room.lotIndex]?.key;
           setTimeout(() => {
-            if (currentLot()?.key === targetKey && session.multiplayer?.room?.leadingTeam !== myTeam && session.autoBidMax >= nextRoomBid(session.multiplayer.room)) {
+            const current=session.multiplayer?.room;
+            if (session.multiplayer?.active && current?.code===room.code && currentLot()?.key===targetKey && !current.paused && current.phase==='room' && current.gavelCount===0 && !session.userPassed && current.leadingTeam!==myTeam && session.autoBidMax>=nextRoomBid(current)) {
               mpAct("bid", { amount: nextRoomBid(session.multiplayer.room) });
             }
           }, 350);
@@ -1319,6 +1269,7 @@ export function createAuction(ctx) {
       updateAuctionRoomDOM();
     } else if (oldVersion !== room.version || phaseChanged || lotChanged) {
       parentRender();
+      updatePoolDOM();
       if (session.phase === "room") {
         resetBidTimer();
       }
@@ -1353,13 +1304,14 @@ export function createAuction(ctx) {
 
   // Check URL hash for direct invite link (e.g. #auction-room=ABCD)
   function checkUrlInvite() {
-    if(session.multiplayer?.active)return;
     const hash = window.location.hash || "";
     const m = hash.match(/#auction-room=([A-Za-z0-9]{4,6})/i) || hash.match(/#auction=([A-Za-z0-9]{4,6})/i);
     if (m && m[1]) {
       const code = m[1].toUpperCase();
+      if(session.multiplayer?.active && session.multiplayer.code===code)return;
       setTimeout(() => {
-        actions["auc-join-prompt"]({ code });
+        if(roomSessions()[code])actions["auc-load-room"]({dataset:{code}});
+        else actions["auc-join-prompt"]({ code });
       }, 200);
     }
   }
@@ -1421,15 +1373,6 @@ export function createAuction(ctx) {
       applyTeamTheme(code);
     },
 
-    "auc-rtm-use"() {
-      if(session.multiplayer?.active){closeSheet();mpAct('rtm',{use:true});return false;}
-      resolveSoloRtm(true);return false;
-    },
-    "auc-rtm-pass"() {
-      if(session.multiplayer?.active){closeSheet();mpAct('rtm',{use:false});return false;}
-      resolveSoloRtm(false);return false;
-    },
-    "auc-open-rtm"() {session.multiplayer?.active?openMultiplayerRtm():openSoloRtm();return false;},
     // INTERACTIVE RETENTION CHOOSER MODAL (BCCI IPL Regulations)
     "auc-release-player"(el) {
       const f = userFranchise();
@@ -1458,6 +1401,7 @@ export function createAuction(ctx) {
         f.purse = +(f.purse + p.price).toFixed(2);
         session.playingXI=null;
         if (!session.pool.some(x => x.key === p.key)) session.pool.push({ ...p, basePrice: p.basePrice || .3 });
+        normalizePool(session);
         save(); parentRender(); actions["auc-choose-retentions"]();
       }
       return false;
@@ -1546,18 +1490,15 @@ export function createAuction(ctx) {
         });
 
         const remainingPurse = +(120.0 - spent).toFixed(2);
-        const rtm = Math.max(0, 6 - count);
 
         // Update header banner elements
         const countEl = document.getElementById("auc-ret-count-val");
         const spentEl = document.getElementById("auc-ret-spent-val");
         const purseEl = document.getElementById("auc-ret-purse-val");
-        const rtmEl = document.getElementById("auc-ret-rtm-val");
 
         if (countEl) countEl.innerHTML = `${count} / 6 <small style="font-size:11px;color:var(--dim)">(${selectedCapped.length} Capped + ${selectedUncapped.length} Uncapped)</small>`;
         if (spentEl) spentEl.textContent = formatPurse(spent);
         if (purseEl) purseEl.textContent = formatPurse(remainingPurse);
-        if (rtmEl) rtmEl.textContent = rtm;
 
         // Update card classes
         document.querySelectorAll(".ret-candidate-card").forEach(c => {
@@ -1596,10 +1537,6 @@ export function createAuction(ctx) {
           <div class="ret-calc-item">
             <span class="muted">Purse Left</span>
             <b id="auc-ret-purse-val" style="color:var(--win)">${formatPurse(f.purse)}</b>
-          </div>
-          <div class="ret-calc-item">
-            <span class="muted">RTM Cards</span>
-            <b id="auc-ret-rtm-val">${f.rtm}</b>
           </div>
         </div>
 
@@ -1693,11 +1630,9 @@ export function createAuction(ctx) {
       });
 
       const remainingPurse = +(120.0 - spent).toFixed(2);
-      const rtm = Math.max(0, 6 - newRetentions.length);
 
       f.retentions = newRetentions;
       f.purse = remainingPurse;
-      f.rtm = rtm;
       f.squad = newRetentions.map(r => ({ ...r, retention: true }));
 
       // Update pool: all non-retained modern players enter the auction pool
@@ -1706,14 +1641,14 @@ export function createAuction(ctx) {
         session.franchises[code].retentions.forEach(r => allRetainedKeys.add(r.key));
       }
       session.pool = [...new Map([...Object.values(SEASON_2026.finalSquads).flat(), ...SEASON_2026.pool].map(p => [p.key,p])).values()].filter(p => !allRetainedKeys.has(p.key));
+      normalizePool(session);
 
       // Sync to multiplayer server if in multiplayer
       if (session.multiplayer?.active) {
         mpAct("set-retentions", {
           team: f.code,
           retentions: newRetentions,
-          purse: remainingPurse,
-          rtm
+          purse: remainingPurse
         });
       }
 
@@ -1747,8 +1682,15 @@ export function createAuction(ctx) {
       return false;
     },
     "auc-create-room"() {
-      const playerName = document.getElementById("mp-host-name")?.value || "Host";
+      const playerName = (document.getElementById("mp-host-name")?.value || "").trim();
+      if (!playerName || playerName.length > 40) {
+        alert("Please enter your display name (1–40 characters) before creating a room.");
+        document.getElementById("mp-host-name")?.focus();
+        return;
+      }
+      const mode = document.getElementById("mp-host-mode")?.value || session.mode;
       const team = document.getElementById("mp-host-team")?.value || session.userTeam;
+      saveDisplayName(playerName);
 
       fetch("/api/auction/create", {
         method: "POST",
@@ -1756,7 +1698,7 @@ export function createAuction(ctx) {
         body: JSON.stringify({
           playerName,
           team,
-          mode: session.mode,
+          mode,
           franchises: session.franchises,
           pool: session.pool,
           bidTimer: session.bidTimer || 10
@@ -1777,6 +1719,7 @@ export function createAuction(ctx) {
           session.userTeam = team;
           session.franchises = data.room.franchises;
           session.pool = data.room.pool;
+          session.mode = data.room.mode;
           session.phase = "mp-lobby";
           save();
           parentRender();
@@ -1788,6 +1731,7 @@ export function createAuction(ctx) {
 
     "auc-join-prompt"(opts = {}) {
       const code = opts.code || "";
+      const remembered = savedDisplayName();
       openSheet(`
         <div class="row between">
           <h2>Join Multiplayer Auction</h2>
@@ -1795,14 +1739,14 @@ export function createAuction(ctx) {
         </div>
         <div class="stack" style="gap:14px;margin-top:16px;">
           <div class="stack" style="gap:6px;">
-            <label style="font-size:13px;color:var(--dim);">Room Code:</label>
-            <input type="text" id="mp-join-code" value="${esc(code)}" placeholder="e.g. ZSSF" maxlength="6"
-              style="text-transform:uppercase;font-family:var(--display);font-size:24px;font-weight:800;letter-spacing:2px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);color:var(--gold);border-radius:10px;" />
+            <label for="mp-join-name" style="font-size:13px;font-weight:700;color:var(--gold);">Your Display Name (Required):</label>
+            <input type="text" id="mp-join-name" value="${esc(remembered)}" maxlength="40" placeholder="Enter your name (e.g. Rahul)"
+              style="padding:10px 14px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:10px;font-size:15px;" />
           </div>
           <div class="stack" style="gap:6px;">
-            <label style="font-size:13px;color:var(--dim);">Your Name:</label>
-            <input type="text" id="mp-join-name" value="Player" placeholder="Your name"
-              style="padding:10px 14px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:10px;font-size:15px;" />
+            <label for="mp-join-code" style="font-size:13px;color:var(--dim);">Room Code (6 characters):</label>
+            <input type="text" id="mp-join-code" value="${esc(code)}" placeholder="e.g. ZSSF42" maxlength="6"
+              style="text-transform:uppercase;font-family:var(--display);font-size:24px;font-weight:800;letter-spacing:2px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);color:var(--gold);border-radius:10px;" />
           </div>
           <div class="stack" style="gap:6px;">
             <label style="font-size:13px;color:var(--dim);">Choose Preferred Franchise:</label>
@@ -1831,13 +1775,20 @@ export function createAuction(ctx) {
 
     "auc-join-submit"() {
       const code = document.getElementById("mp-join-code")?.value.trim().toUpperCase();
-      const playerName = document.getElementById("mp-join-name")?.value.trim() || "Player";
+      const playerName = (document.getElementById("mp-join-name")?.value || "").trim();
       const team = document.getElementById("mp-join-team")?.value || "MI";
 
-      if (!code) {
-        alert("Please enter a valid room code.");
+      if (!playerName || playerName.length > 40) {
+        alert("Please enter your display name (1–40 characters) before joining.");
+        document.getElementById("mp-join-name")?.focus();
         return;
       }
+      if (!code) {
+        alert("Please enter a valid room code.");
+        document.getElementById("mp-join-code")?.focus();
+        return;
+      }
+      saveDisplayName(playerName);
 
       fetch("/api/auction/join", {
         method: "POST",
@@ -1904,6 +1855,15 @@ export function createAuction(ctx) {
       if (inp) inp.value = "";
     },
 
+    "auc-mp-rename"() {
+      const inp = document.getElementById("mp-lobby-rename-input");
+      const name = (inp?.value || "").trim();
+      if (!name || name.length > 40) { showToast("Enter a display name (1–40 characters)."); return false; }
+      saveDisplayName(name);
+      mpAct("rename", { name });
+      return false;
+    },
+
     "auc-mp-toggle-ready"() {
       const curReady = session.multiplayer.room?.players.find(p => p.id === session.multiplayer.playerId)?.ready;
       mpAct("ready", { ready: !curReady });
@@ -1911,16 +1871,22 @@ export function createAuction(ctx) {
 
     "auc-mp-start-auction"() {
       const mp = session.multiplayer;
-      const readyCount = (mp?.room?.players || []).filter(p => p.ready).length;
-      const totalCount = (mp?.room?.players || []).length;
-      openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Start the auction?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
-        <p>All <b>${readyCount}/${totalCount}</b> managers are in the lobby. Starting the auction locks retention changes and begins live bidding on Lot 1.</p>
-        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Not yet</button><button class="btn primary" data-action="auc-mp-start-confirm">Start auction</button></div>`, "Start auction");
+      const players = mp?.room?.players || [];
+      const notReady = players.filter(p => !p.ready);
+      if (notReady.length === 0) {
+        mpAct("start");
+        return false;
+      }
+      const listHtml = notReady.map(p => `<li><b>${esc(p.name)}</b> · ${esc(mp.room.franchises[p.team]?.name || p.team)}</li>`).join("");
+      openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Start Auction Anyway?</h2></div><button class="btn ghost" data-action="close-sheet">Continue Waiting</button></div>
+        <p>Some managers are not ready yet. Starting the auction now will end the waiting period and lock all team configurations. Managers who have not completed their preparations may be affected.</p>
+        <ul style="margin:10px 0 14px;padding-left:20px;font-size:13px;color:var(--dim);">${listHtml}</ul>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Continue Waiting</button><button class="btn primary" data-action="auc-mp-start-confirm">Start Auction Anyway</button></div>`, "Start Auction Anyway?");
       return false;
     },
     "auc-mp-start-confirm"() {
       closeSheet();
-      mpAct("start");
+      mpAct("start", { force: true });
       return false;
     },
 
@@ -1945,6 +1911,7 @@ export function createAuction(ctx) {
     "auc-start-room"() {
       if(session.multiplayer?.active){actions["auc-resume-room"]();return false;}
       if (session.lotIndex === 0 && session.leadingTeam == null && session.gavelCount===0) {
+        normalizePool(session);
         randomizeFirstLot();
       }
       session.phase = "room";
@@ -1954,6 +1921,7 @@ export function createAuction(ctx) {
         session.currentBid = lot.basePrice || 2.0;
         session.gavelCount = 0;
       }
+      bidTimeRemaining = session.bidTimer || 10;
       save();
       parentRender();
       resumeSoloClock();
@@ -2042,7 +2010,7 @@ export function createAuction(ctx) {
         session.autoBidMax = Math.min(val, user.purse);
         session.userPassed = false;
         const leading = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.leadingTeam : session.leadingTeam;
-        if (leading !== user.code && session.autoBidMax >= nextBid) {
+        if (leading !== user.code && session.autoBidMax >= nextBid && (!session.multiplayer?.active || (!session.multiplayer.room.paused && session.multiplayer.room.gavelCount===0))) {
           if (session.multiplayer?.active) {
             mpAct("bid", { amount: nextBid });
           } else {
@@ -2063,7 +2031,7 @@ export function createAuction(ctx) {
         session.autoBidMax = Math.min(val, user.purse);
         session.userPassed = false;
         const leading = (session.multiplayer?.active && session.multiplayer.room) ? session.multiplayer.room.leadingTeam : session.leadingTeam;
-        if (leading !== user.code && session.autoBidMax >= nextBid) {
+        if (leading !== user.code && session.autoBidMax >= nextBid && (!session.multiplayer?.active || (!session.multiplayer.room.paused && session.multiplayer.room.gavelCount===0))) {
           if (session.multiplayer?.active) {
             mpAct("bid", { amount: nextBid });
           } else {
@@ -2113,7 +2081,7 @@ export function createAuction(ctx) {
       const lot = currentLot();
       const setName = lot?.set || "current set";
       openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>Skip ${esc(setName)}?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
-        <p>The current winning bid and any RTM decision will be honoured. Remaining players in <b>${esc(setName)}</b> will be marked unsold and the auction will advance to the next set.</p>
+        <p>The current winning bid will be honoured. Remaining players in <b>${esc(setName)}</b> will be marked unsold and the auction will advance to the next set.</p>
         <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Cancel</button><button class="btn primary" data-action="auc-skip-set-confirm">Skip set</button></div>`, "Skip set");
       return false;
     },
@@ -2126,7 +2094,7 @@ export function createAuction(ctx) {
 
     "auc-end-auction"() {
       openSheet(`<div class="row between"><div><span class="eyebrow">Host control</span><h2>End the auction now?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
-        <p>Any current winning bid and RTM decision will be resolved before rosters are finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.</p>
+        <p>Any current winning bid will be resolved before rosters are finalized. Incomplete playing squads will buy available players at base price where their purse allows a legal XII.</p>
         <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Continue auction</button><button class="btn primary" data-action="auc-end-auction-confirm">End auction</button></div>`, "End auction");
       return false;
     },
@@ -2150,6 +2118,45 @@ export function createAuction(ctx) {
       session.playingXI = session.playingXI && !lineupIssues(session.playingXI,userFranchise().squad,data.cards).length ? session.playingXI : xi;
       save();
       parentRender();
+    },
+
+    "auc-start-new"() {
+      stopTimer();
+      session = initSession(session.mode);
+      normalizePool(session);
+      session.phase = "hub";
+      save();
+      parentRender();
+    },
+
+    "auc-discard-saved"() {
+      openSheet(`<div class="row between"><div><span class="eyebrow">Confirm discard</span><h2>Discard saved auction?</h2></div><button class="btn ghost" data-action="close-sheet">Cancel</button></div>
+        <p>This permanently deletes your saved solo auction progress (<b>${esc(AUCTION_MODES[session.mode]?.name || session.mode)}</b>, Lot #${session.lotIndex + 1}).</p>
+        <div class="row between" style="margin-top:16px"><button class="btn ghost" data-action="close-sheet">Keep saved auction</button><button class="btn primary" data-action="auc-discard-saved-confirm">Discard Auction</button></div>`, "Discard saved auction");
+      return false;
+    },
+
+    "auc-discard-saved-confirm"() {
+      closeSheet();
+      stopTimer();
+      try { localStorage.removeItem(SAVE_KEY); } catch {}
+      session = initSession(session.mode);
+      normalizePool(session);
+      session.phase = "hub";
+      save();
+      parentRender();
+      return false;
+    },
+
+    "auc-forget-room"(el) {
+      const code = el.dataset.code;
+      try {
+        const rooms = roomSessions();
+        delete rooms[code];
+        localStorage.setItem('powerplay-private-rooms-v1', JSON.stringify(rooms));
+      } catch {}
+      parentRender();
+      return false;
     },
 
     "auc-reset"() {
@@ -2176,10 +2183,14 @@ export function createAuction(ctx) {
     "auc-view-pool"() {
       poolQuery='';poolSet='ALL';
       const room=auctionState(),sets=setProgress(room,auctionSetCards);
-      openSheet(`<div class="row between"><div><h2>Auction Players Pool & Ratings</h2><p>Showing <b id="auc-pool-count">${room.pool.length}</b> of <b>${room.pool.length}</b> players</p></div><button class="btn icon ghost" data-action="close-sheet" aria-label="Close player pool">${icon('x')}</button></div>
+      const nonEmpty=sets.filter(s=>s.total>0);
+      const activeIdx=nonEmpty.findIndex(s=>s.current);
+      const remainingSets=nonEmpty.filter((s,idx)=>s.current||(s.remaining>0&&(activeIdx===-1||idx>activeIdx)));
+      const remainingCount=remainingSets.reduce((sum,s)=>sum+s.players.length,0);
+      openSheet(`<div class="row between"><div><h2>Auction Player Pool</h2><p>Showing <b id="auc-pool-count">${remainingCount}</b> remaining players</p></div><button class="btn icon ghost" data-action="close-sheet" aria-label="Close player pool">${icon('x')}</button></div>
         <div id="auc-pool-current" class="auction-set-progress"></div>
         <label class="auction-pool-search">Search players or roles<input type="search" id="auc-pool-search" placeholder="Search name, role or set" autocomplete="off"></label>
-        <button class="btn ghost" data-action="auc-clear-pool">Clear filters</button><div class="auction-set-filters">${[{id:'ALL',name:'All sets'},...sets.filter(s=>s.total)].map(s=>`<button class="chip" data-action="auc-pool-set" data-set="${s.id}" aria-pressed="${s.id==='ALL'}">${esc(s.name)}</button>`).join('')}</div>
+        <button class="btn ghost" data-action="auc-clear-pool">Clear filters</button><div class="auction-set-filters">${[{id:'ALL',name:'Remaining sets'},...remainingSets].map(s=>`<button class="chip" data-action="auc-pool-set" data-set="${s.id}" aria-pressed="${s.id==='ALL'}">${esc(s.name)}</button>`).join('')}</div>
         <div id="auc-pool-results" aria-live="polite"></div>`, 'Auction pool and sets');
       updatePoolDOM();
       return false;
@@ -2201,7 +2212,6 @@ export function createAuction(ctx) {
                 <th>Purse Left</th>
                 <th>Squad</th>
                 <th>Overseas</th>
-                <th>RTM</th>
               </tr>
             </thead>
             <tbody>
@@ -2216,7 +2226,6 @@ export function createAuction(ctx) {
                   <td><b style="color:var(--gold)">${formatPurse(f.purse)}</b></td>
                   <td>${f.squad.length} / 25</td>
                   <td>${f.squad.filter(p => p.overseas).length} / 8</td>
-                  <td>${f.rtm}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -2340,7 +2349,7 @@ export function createAuction(ctx) {
               <div class="mode-stats-row">
                 <div class="mode-stat-pill"><b>Max 6</b> Retentions</div>
                 <div class="mode-stat-pill"><b>BCCI</b> Slabs</div>
-                <div class="mode-stat-pill"><b>Dynamic</b> RTM</div>
+                <div class="mode-stat-pill"><b>₹120 Cr</b> Purse</div>
               </div>
               <button class="btn ${session.mode === "mega_2026" ? "primary" : "ghost"} full" data-action="auc-select-mode" data-mode="mega_2026">
                 ${session.mode === "mega_2026" ? "Selected (Continue)" : "Select 2026 Mega"}
@@ -2399,9 +2408,48 @@ export function createAuction(ctx) {
     hub() {
       const user = userFranchise();
       const modeInfo = AUCTION_MODES[session.mode] || AUCTION_MODES.retentions_2026;
+      const hasSavedSolo = !session.multiplayer?.active && (session.lotIndex > 0 || (session.soldList?.length || 0) > 0 || (session.unsoldList?.length || 0) > 0);
+      const savedMpRooms = Object.values(roomSessions());
+      const curSet = currentLot() ? (AUCTION_SET_DEFINITIONS.find(s => s.id === setId(currentLot(), auctionSetCards[currentLot().key], session.mode))?.name || currentLot().set) : 'Completed';
 
       return `
         <div class="auction-hub">
+          ${hasSavedSolo ? `
+            <div class="podium-box" style="padding:18px;border:1px solid rgba(255,215,106,0.45);background:rgba(255,215,106,0.06);">
+              <div class="row between" style="flex-wrap:wrap;gap:12px;align-items:center;">
+                <div>
+                  <span class="badge star">Unfinished Solo Auction</span>
+                  <h3 style="margin:6px 0 4px;">${esc(modeInfo.name)} · ${esc(user.name)}</h3>
+                  <p class="muted" style="font-size:12px;margin:0;">
+                    Set: <b>${esc(curSet)}</b> · Progress: <b>Lot #${session.lotIndex + 1} of ${session.pool.length}</b> · Purse: <b style="color:var(--gold)">${formatPurse(user.purse)}</b>
+                  </p>
+                </div>
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <button class="btn primary small" data-action="auc-start-room">${icon("play")} Resume Auction</button>
+                  <button class="btn ghost small" data-action="auc-start-new">Start New Auction</button>
+                  <button class="btn ghost small" data-action="auc-discard-saved" style="color:var(--hot2);">Discard</button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+          ${savedMpRooms.length ? `
+            <div class="podium-box" style="padding:16px;">
+              <div class="row between" style="align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <span class="badge ok">Saved Multiplayer Rooms</span>
+                  <p class="muted" style="font-size:12px;margin:4px 0 0;">Resume an active multiplayer room or remove old sessions.</p>
+                </div>
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  ${savedMpRooms.map(r => `
+                    <span class="row" style="gap:4px;align-items:center;">
+                      <button class="btn primary small" data-action="auc-load-room" data-code="${esc(r.code)}">Resume ${esc(r.code)} (${esc(r.team)})</button>
+                      <button class="btn ghost small" data-action="auc-forget-room" data-code="${esc(r.code)}" title="Forget room">✕</button>
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          ` : ''}
           <div class="auction-hero">
             <div class="row between" style="align-items:flex-start;">
               <span class="auction-badge">${icon("gavel")} IPL Auction · <b style="color:#fff">${modeInfo.name}</b></span>
@@ -2422,7 +2470,7 @@ export function createAuction(ctx) {
               <button class="btn ghost" ${(!AUCTION_MODES[session.mode]?.allowCustomRetentions || session.career?.preseason)?"hidden":""} data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4)">
                 ${icon("sparkle")} ${session.mode === "retentions_2026" ? "Manage retained squad" : "Choose Retentions"} (${user.retentions.length})
               </button>
-              <button class="btn ghost" data-action="auc-view-pool">${icon("magnifying-glass")} Pool & Ratings (${session.pool.length})</button>
+              <button class="btn ghost" data-action="auc-view-pool">${icon("magnifying-glass")} Player Pool (${session.pool.length})</button>
               <button class="btn ghost" data-action="auc-squad-view">${icon("users-three")} View Squad (${user.squad.length})</button>
               <button class="btn ghost" data-action="auc-reset" style="color:var(--hot2)">${icon("arrow-counter-clockwise")} Reset</button>
             </div>
@@ -2437,7 +2485,7 @@ export function createAuction(ctx) {
             <div class="row between">
               <div>
                 <h2>Choose Your Franchise</h2>
-                <p class="muted" style="font-size:13px">Managing: <b style="color:var(--gold)">${esc(user.name)}</b> · Purse: <b>${formatPurse(user.purse)}</b> · RTMs: <b>${user.rtm}</b></p>
+                <p class="muted" style="font-size:13px">Managing: <b style="color:var(--gold)">${esc(user.name)}</b> · Purse: <b>${formatPurse(user.purse)}</b></p>
               </div>
               <button class="btn ghost" data-action="auc-view-franchises">${icon("table")} All 10 Teams</button>
             </div>
@@ -2456,10 +2504,6 @@ export function createAuction(ctx) {
                     <div class="franchise-stat-item">
                       <b>${formatPurse(f.purse)}</b>
                       <span>Purse Left</span>
-                    </div>
-                    <div class="franchise-stat-item">
-                      <b>${f.rtm}</b>
-                      <span>RTM Cards</span>
                     </div>
                     <div class="franchise-stat-item">
                       <b>${f.retentions.length}</b>
@@ -2505,8 +2549,13 @@ export function createAuction(ctx) {
               </div>
               <p class="mode-desc">Create a room, choose format, and share the six-character code or invite link with friends.</p>
               <div class="stack" style="gap:10px;margin-top:6px;">
-                <input type="text" id="mp-host-name" value="Host" placeholder="Your Name"
-                  style="padding:8px 12px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:8px;font-size:14px;" />
+                <label for="mp-host-name" style="font-size:12px;font-weight:700;color:var(--gold);">Your Display Name (Required):</label>
+                <input type="text" id="mp-host-name" value="${esc(savedDisplayName())}" maxlength="40" placeholder="Enter your name (e.g. Rahul)"
+                  style="padding:10px 12px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:8px;font-size:14px;" />
+                <label for="mp-host-mode" style="font-size:12px;color:var(--dim);margin-top:2px;">Auction Format:</label>
+                <select id="mp-host-mode" style="padding:9px 12px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:8px;font-size:13px;">
+                  ${Object.entries(AUCTION_MODES).map(([k, m]) => `<option value="${k}" ${k === session.mode ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
+                </select>
                 <label style="font-size:12px;color:var(--dim);margin-top:2px;">Select Your Franchise:</label>
                 <div class="mp-team-picker-grid">
                   ${Object.values(session.franchises).map(f => {
@@ -2576,17 +2625,35 @@ export function createAuction(ctx) {
           <div class="auction-hero" style="padding:20px 24px;">
             <div class="row between" style="flex-wrap:wrap;gap:12px;align-items:center;">
               <div>
-                <span class="auction-badge">${icon("users-three")} Multiplayer Room · <b style="color:#fff">${room.code}</b></span>
+                <span class="auction-badge">${icon("users-three")} Multiplayer Room · <b style="color:#fff">${room.code}</b> · <span style="color:var(--win)">${esc(session.connectionStatus || 'Connected')}</span></span>
                 <h1 style="font-size:28px;margin:4px 0 0;">Lobby · <em>${AUCTION_MODES[room.mode]?.name || "IPL Auction"}</em></h1>
               </div>
-              <div class="row" style="gap:8px;">
+              <div class="row" style="gap:8px;flex-wrap:wrap;">
                 <button class="btn primary small" data-action="auc-copy-link" style="border-radius:999px;">
                   ${icon("copy")} Copy Invite Link
                 </button>
                 <button class="btn ghost small" data-action="auc-leave-room" style="color:var(--hot2);border-radius:999px;">
-                  Leave
+                  Leave Room
                 </button>
               </div>
+            </div>
+            ${room.lobbyDeadline ? (() => {
+              const s = Math.max(0, Math.ceil((room.lobbyDeadline * 1000 + (session.clockOffset || 0) - Date.now()) / 1000));
+              const urgent = s < 60;
+              return `
+                <div id="mp-lobby-countdown-box" class="stack" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:${urgent ? 'rgba(239,68,68,0.12)' : 'rgba(255,215,106,0.08)'};border:1px solid ${urgent ? 'rgba(239,68,68,0.55)' : 'rgba(255,215,106,0.35)'};gap:4px;">
+                  <div class="row between" style="align-items:center;flex-wrap:wrap;gap:8px;">
+                    <span style="font-size:13px;">⏱️ <b>Lobby Auto-Launch Countdown:</b> <b id="mp-lobby-countdown" style="color:${urgent ? 'var(--hot2)' : 'var(--gold)'};font-size:16px;">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</b></span>
+                    <span class="badge ${urgent ? 'warn' : 'star'}" style="font-size:11px;">${urgent ? 'Launching Soon' : 'Auto-Start Timer'}</span>
+                  </div>
+                  <span class="muted" style="font-size:12px;">The auction will automatically begin when the countdown ends, even if some managers are not ready. Please complete your team setup before the timer expires.</span>
+                </div>
+              `;
+            })() : ''}
+            <div class="row" style="margin-top:12px;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label for="mp-lobby-rename-input" class="muted" style="font-size:12px;">Your Name:</label>
+              <input type="text" id="mp-lobby-rename-input" value="${esc(me.name)}" maxlength="40" style="padding:6px 10px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:8px;font-size:13px;max-width:200px;" />
+              <button type="button" class="btn ghost small" data-action="auc-mp-rename">Update Name</button>
             </div>
           </div>
 
@@ -2604,9 +2671,12 @@ export function createAuction(ctx) {
 
               <!-- Connected Human Players -->
               <div class="podium-box" style="padding:18px;">
-                <div class="row between" style="align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px;">
+                <div class="row between" style="align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:wrap;gap:8px;">
                   <h3>Human Managers (${room.players.length})</h3>
-                  <span class="badge ${me.ready ? "ok" : "star"}">${me.ready ? "✓ Ready" : "Choosing"}</span>
+                  <div class="row" style="gap:6px;align-items:center;">
+                    <span class="badge ok" style="font-size:11px;">${room.players.filter(p => p.ready).length} Ready</span>
+                    <span class="badge ${room.players.some(p => !p.ready) ? 'warn' : ''}" style="font-size:11px;">${room.players.filter(p => !p.ready).length} Not Ready</span>
+                  </div>
                 </div>
 
                 <div class="stack" style="gap:8px;margin-top:12px;">
@@ -2622,7 +2692,7 @@ export function createAuction(ctx) {
                         </span>
                         <span class="row" style="gap:8px;align-items:center;">
                           <span class="muted" style="font-size:12px">${f?.retentions?.length || 0} Retained</span>
-                          <span class="badge ${p.ready ? "ok" : ""}">${p.ready ? "✓ Ready" : "In Lobby"}</span>
+                          <span class="badge ${p.online === false ? "warn" : p.ready ? "ok" : ""}">${p.online === false ? "Disconnected" : p.ready ? "✓ Ready" : "Not Ready"}</span>
                           <span class="muted" style="font-size:12px">${formatPurse(f?.purse || 120)}</span>
                         </span>
                       </div>
@@ -2776,7 +2846,7 @@ export function createAuction(ctx) {
                   <div class="gavel-icon-wrap ${gavelCount > 0 ? "strike" : ""}">${icon("gavel")}</div>
                   <div class="auctioneer-status">
                     <h4>Mallika Sagar · Auctioneer</h4>
-                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(AUCTION_SET_DEFINITIONS.find(s=>s.id===setId(lot,auctionSetCards[lot.key]))?.name||lot.set)}</b></span>
+                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(AUCTION_SET_DEFINITIONS.find(s=>s.id===setId(lot,auctionSetCards[lot.key],isMp?mpRoom.mode:session.mode))?.name||lot.set)}</b></span>
                   </div>
                 </div>
                 <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
@@ -2789,7 +2859,7 @@ export function createAuction(ctx) {
                   ${isHost?`<button class="host-ctrl-btn" data-action="auc-skip-player">Skip Player</button>
                   <button class="host-ctrl-btn" data-action="auc-skip-set" title="Skip remaining players in this set">⏩ Skip Set</button>
                   <button class="host-ctrl-btn danger" data-action="auc-end-auction" title="End auction & proceed to squad">🏁 End Auction</button>`:""}
-                  <button class="btn icon ghost" data-action="auc-view-pool" title="View Full Pool & Ratings">${icon("list")}</button>
+                  <button class="btn icon ghost" data-action="auc-view-pool" title="View Player Pool">${icon("list")}</button>
                   <button class="btn icon ghost" data-action="auc-toggle-sound" title="Toggle Sound">${icon(session.sound ? "speaker-high" : "speaker-slash")}</button>
                   <button class="btn icon ghost" data-action="auc-view-franchises" title="Franchises Status">${icon("chart-bar")}</button>
                   <button class="btn icon ghost" data-action="${isMp ? "auc-leave-room" : "auc-hub"}" title="Exit">${icon("x")}</button>
@@ -2835,7 +2905,7 @@ export function createAuction(ctx) {
               <!-- Gavel Status Bar -->
               <div class="bid-call-ticker">
                 <span>
-                  ${session.rtmPending || mpRoom?.rtmPending ? `<b>RTM decision pending · original bid ${formatPurse(curBid)}</b>` : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
+                  ${mpRoom?.paused ? '<b>Auction paused · waiting for the host to resume.</b>' : isSold ? `🔨 <b style="color:var(--win)">SOLD to ${leadingF?.name || leadingTeam} for ${formatPurse(curBid)}!</b>` :
                     isUnsold ? `❌ <b style="color:var(--warn)">UNSOLD at ${formatPurse(lot.basePrice || 2.0)}</b>` :
                     gavelCount === 2 ? `⚠️ Going twice at ${formatPurse(curBid)}...` :
                     gavelCount === 1 ? `⏳ Going once at ${formatPurse(curBid)}...` :
@@ -2848,9 +2918,9 @@ export function createAuction(ctx) {
             <!-- Player Spotlight Card with Hidden Scores (Scouted Profile) -->
             <div class="player-spotlight-card">
               <div class="spotlight-card-left">
-                ${c ? playerCard(c) : `
+                ${c ? playerCard(c, { hideRating: true }) : `
                   <div class="fc gold">
-                    <span class="fc-ovr">★</span>
+                    <span class="fc-ovr">?</span>
                     <b>${esc(lot.name)}</b>
                   </div>
                 `}
@@ -2862,8 +2932,8 @@ export function createAuction(ctx) {
                   <span class="spotlight-confidential-badge">${icon("shield-star")} Scouted Talent · Rating Hidden</span>
                 </div>
                 <div class="row" style="gap:8px;flex-wrap:wrap">
-                  <span class="spotlight-prev-team ${lot.prevTeam ? "rtm-alert" : ""}">
-                    ${lot.prevTeam ? `Ex-${esc(lot.prevTeam)} · RTM Eligible` : "Open Pool"}
+                  <span class="spotlight-prev-team">
+                    ${lot.prevTeam ? `Ex-${esc(lot.prevTeam)}` : "Open Pool"}
                   </span>
                   <span class="spotlight-prev-team">Base Price: <b>${formatPurse(lot.basePrice || 2.0)}</b></span>
                 </div>
@@ -2892,7 +2962,7 @@ export function createAuction(ctx) {
             <div class="bidding-controls">
               ${isSold || isUnsold ? `
                 <div class="row" style="justify-content:center;gap:12px;align-items:center;">
-                  <button class="paddle-btn-primary" data-action="auc-next-lot">${icon("skip-forward")} Next Player</button>
+                  ${!isMp || isHost ? `<button class="paddle-btn-primary" data-action="auc-next-lot">${icon("skip-forward")} Next Player</button>` : ''}
                   <button class="btn ghost" data-action="auc-squad-view">${icon("users-three")} View Squad</button>
                   <span class="muted" style="font-size:12px;">⏱️ Auto-advancing to next player in 2s...</span>
                 </div>
@@ -3193,6 +3263,29 @@ export function createAuction(ctx) {
           dockEl.style.setProperty("display", "none", "important");
           dockEl.classList.add("auction-hidden");
         }
+      }
+      if (session.multiplayer?.active && session.phase === 'mp-lobby' && session.multiplayer.room?.lobbyDeadline) {
+        if (!window._mpLobbyTick) {
+          window._mpLobbyTick = setInterval(() => {
+            const el = document.getElementById('mp-lobby-countdown');
+            const rm = session.multiplayer?.room;
+            if (!el || !rm || session.phase !== 'mp-lobby' || !rm.lobbyDeadline) {
+              clearInterval(window._mpLobbyTick); window._mpLobbyTick = null; return;
+            }
+            const s = Math.max(0, Math.ceil((rm.lobbyDeadline * 1000 + (session.clockOffset || 0) - Date.now()) / 1000));
+            el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+            const box = document.getElementById('mp-lobby-countdown-box');
+            if (box) {
+              const urgent = s < 60;
+              box.style.background = urgent ? 'rgba(239,68,68,0.12)' : 'rgba(255,215,106,0.08)';
+              box.style.borderColor = urgent ? 'rgba(239,68,68,0.55)' : 'rgba(255,215,106,0.35)';
+              el.style.color = urgent ? 'var(--hot2)' : 'var(--gold)';
+            }
+          }, 1000);
+        }
+      }
+      if(!session.multiplayer?.active && session.phase==='room' && !bidCountdownInterval && !autoAdvanceTimer && currentLot()) {
+        setTimeout(()=>{if(!session.multiplayer?.active && session.phase==='room' && !bidCountdownInterval && !autoAdvanceTimer && currentLot())resumeSoloClock();},0);
       }
       return features.toolbar() + (screens[session.phase] ? screens[session.phase]() : screens.hub());
     },

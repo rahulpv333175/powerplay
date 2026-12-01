@@ -46,5 +46,41 @@ class HttpTests(unittest.TestCase):
    self.assertEqual(res.status,200);self.assertEqual(res.headers.get('Cache-Control'),'no-cache')
   with urlopen(self.base+'/sim/data.json?v=season-stats-2') as res:
    self.assertEqual(res.headers.get('Cache-Control'),'no-cache');cards=json.loads(res.read())['cards'];self.assertEqual(cards['235c2bb6:2026']['runs'],624)
+ def test_multi_client_concurrent_auction(self):
+  status,host=self.call('/api/auction/create',dict(mode='mega_2026',team='CSK',playerName='Host'))
+  self.assertEqual(status,200);code=host['code']
+  # Ratings must be hidden in lobby and room views
+  self.assertNotIn('ratingSnapshot',host['room'])
+  self.assertNotIn('overall',host['room']['pool'][0])
+  self.assertEqual(host['room']['pool'][0]['set'],'M1')
+  _,g1=self.call('/api/auction/join',dict(code=code,team='MI',playerName='Guest1'))
+  _,g2=self.call('/api/auction/join',dict(code=code,team='RCB',playerName='Guest2'))
+  # Duplicate team switch must be rejected
+  self.assertEqual(self.call('/api/auction/act',dict(code=code,action='switch-team',team='MI'),g2['sessionToken'])[0],400)
+  self.call('/api/auction/act',dict(code=code,action='ready',ready=True),g1['sessionToken'])
+  self.call('/api/auction/act',dict(code=code,action='ready',ready=True),g2['sessionToken'])
+  status,started=self.call('/api/auction/act',dict(code=code,action='start'),host['sessionToken'])
+  self.assertEqual(status,200)
+  lot=started['room']['pool'][0]
+  # Concurrent simultaneous opening bids from 3 clients: exactly 1 succeeds, others get 409
+  results=[]
+  def place(tok):
+   results.append(self.call('/api/auction/act',dict(code=code,action='bid',lotKey=lot['key'],amount=lot['basePrice']),tok)[0])
+  threads=[threading.Thread(target=place,args=(tok,)) for tok in (host['sessionToken'],g1['sessionToken'],g2['sessionToken'])]
+  for t in threads:t.start()
+  for t in threads:t.join()
+  self.assertEqual(results.count(200),1)
+  self.assertEqual(results.count(409),2)
+  # Over-budget bid rejected
+  self.assertEqual(self.call('/api/auction/act',dict(code=code,action='bid',lotKey=lot['key'],amount=500.0),g1['sessionToken'])[0],409)
+  # Reconnect via /api/auction/room restores synchronized state
+  _,reconn=self.call(f'/api/auction/room?code={code}',token=g2['sessionToken'])
+  self.assertEqual(reconn['room']['pool'][0]['key'],lot['key'])
+  self.assertNotIn('overall',reconn['room']['pool'][0])
+  # End auction reveals ratingSnapshot
+  status,ended=self.call('/api/auction/act',dict(code=code,action='end-auction',lotKey=lot['key']),host['sessionToken'])
+  self.assertEqual(status,200)
+  self.assertEqual(ended['room']['phase'],'summary')
+  self.assertIn('ratingSnapshot',ended['room'])
 
 if __name__=='__main__':unittest.main()

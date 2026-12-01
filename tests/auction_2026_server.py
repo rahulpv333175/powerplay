@@ -122,7 +122,7 @@ class AuctionLiveRegressionTests(AuctionTests):
   next_player=self.service.lot(self.room);self.act('bid',amount=next_player['basePrice']);self.act('skip-player')
   self.assertEqual(self.room['lotIndex'],2)
   self.assertEqual([x['key'] for x in self.room['soldList']],[next_player['key']])
- def make_rtm(self):
+ def test_direct_sale_without_rtm_completes_immediately(self):
   self.create('mega_2026','MI')
   available={p['key']:p for p in self.room['pool']}
   p=next(available[p['key']] for p in self.room['franchises']['MI']['eligibleRoster'] if p['key'] in available)
@@ -130,20 +130,65 @@ class AuctionLiveRegressionTests(AuctionTests):
   self.room['pool']=[p,other];self.room['lotIndex']=0;self.room['phase']='room';self.room['currentBid']=p['basePrice']
   self.service._bid(self.room,'CSK',p['basePrice'],'AI')
   self.service._finish(self.room)
-  self.assertEqual(self.room['rtmPending']['team'],'MI')
-  return p
- def test_rtm_pause_resume_preserves_decision_deadline(self):
-  p=self.make_rtm();self.now+=3;self.act('pause');remaining=self.room['_remaining'];self.now+=100;self.service.tick(self.room)
-  self.assertFalse(self.room['soldList']);self.act('resume-clock')
-  self.assertAlmostEqual(self.room['rtmPending']['deadline'],self.now+remaining)
-  self.assertEqual(self.service.view(self.room)['clockDuration'],12)
-  self.now+=remaining+.1;self.service.tick(self.room)
-  self.assertEqual(self.room['soldList'][0]['key'],p['key']);self.assertEqual(self.room['soldList'][0]['team'],'CSK')
- def test_end_waits_for_rtm_then_honours_the_bid(self):
-  p=self.make_rtm();self.act('end-auction');self.assertEqual(self.room['phase'],'room');self.assertIn('rtmPending',self.room)
-  self.act('rtm',use=False);self.assertEqual(self.room['phase'],'summary')
-  sales=[x for x in self.room['soldList'] if x['key']==p['key']]
-  self.assertEqual(len(sales),1);self.assertEqual(sales[0]['team'],'CSK');self.assertEqual(sales[0]['price'],p['basePrice'])
+  self.assertNotIn('rtmPending',self.room)
+  self.assertEqual(self.room['gavelCount'],3)
+  self.assertEqual(self.room['soldList'][0]['key'],p['key'])
+  self.assertEqual(self.room['soldList'][0]['team'],'CSK')
+  with self.assertRaises(AuctionError):self.act('rtm',use=True)
+ def test_view_hides_pool_ratings_during_lobby_and_room(self):
+  self.create('mega_2026','CSK')
+  lobby_view=self.service.view(self.room)
+  self.assertTrue(lobby_view['pool'])
+  for p in lobby_view['pool'][:10]:
+   self.assertNotIn('overall',p);self.assertNotIn('bat',p);self.assertNotIn('bowl',p)
+  self.start()
+  room_view=self.service.view(self.room)
+  for p in room_view['pool'][:10]:
+   self.assertNotIn('overall',p);self.assertNotIn('bat',p);self.assertNotIn('bowl',p)
+ def test_set_retentions_keeps_pool_in_sequential_set_order(self):
+  from auction_sets import ORDER
+  self.create('mega_2026','CSK')
+  chosen=self.room['franchises']['CSK']['eligibleRoster'][:2]
+  self.act('set-retentions',team='CSK',retentions=[{'key':x['key']} for x in chosen])
+  orders=[ORDER[p['set']] for p in self.room['pool']]
+  self.assertEqual(orders,sorted(orders))
+  self.assertEqual(self.room['pool'][0]['set'],'M1')
+ def test_lobby_display_name_validation_rename_and_5min_countdown_auto_start(self):
+  with self.assertRaises(AuctionError):self.service.create(dict(mode='full_2026',team='CSK',playerName='   '))
+  self.create('full_2026','CSK')
+  deadline=self.room['lobbyDeadline']
+  self.assertAlmostEqual(deadline,self.now+300)
+  guest=self.service.join(dict(code=self.host['code'],team='MI',playerName='Rahul'))
+  with self.assertRaises(AuctionError):self.service.join(dict(code=self.host['code'],team='RCB',playerName='rahul'))
+  self.service.act(dict(code=self.host['code'],action='rename',name='Rahul M'),guest['sessionToken'])
+  self.assertEqual(next(p['name'] for p in self.room['players'] if p['id']==guest['playerId']),'Rahul M')
+  # Unready guest does not block auto-launch when 5-minute countdown expires
+  self.now=deadline+1;self.service.tick(self.room)
+  self.assertEqual(self.room['phase'],'room')
+  self.assertTrue(all(p['ready'] for p in self.room['players']))
+ def test_host_force_start_and_unauthorized_guest_blocked(self):
+  self.create('full_2026','CSK')
+  guest=self.service.join(dict(code=self.host['code'],team='MI',playerName='Amit'))
+  # Guest cannot force-start (403)
+  with self.assertRaises(AuctionError) as ctx:
+   self.service.act(dict(code=self.host['code'],action='start',force=True),guest['sessionToken'])
+  self.assertEqual(ctx.exception.status,403)
+  # Unconfirmed host start fails when guest is not ready
+  with self.assertRaises(AuctionError):
+   self.service.act(dict(code=self.host['code'],action='start'),self.host['sessionToken'])
+  # Host force-start succeeds and preserves guest franchise
+  res=self.service.act(dict(code=self.host['code'],action='start',force=True),self.host['sessionToken'])
+  self.assertEqual(res['room']['phase'],'room')
+  self.assertEqual(res['room']['lotIndex'],0)
+  self.assertEqual(res['room']['lobbyRemaining'],0)
+  # Subsequent tick after deadline does not re-initialize lotIndex
+  self.now+=400;self.service.tick(self.room)
+  self.assertEqual(self.room['lotIndex'],0)
+ def test_multiple_rooms_have_independent_lobby_deadlines(self):
+  r1=self.service.create(dict(mode='full_2026',team='CSK',playerName='HostA'))
+  self.now+=45
+  r2=self.service.create(dict(mode='full_2026',team='MI',playerName='HostB'))
+  self.assertAlmostEqual(r2['room']['lobbyDeadline']-r1['room']['lobbyDeadline'],45)
  def test_skip_preserves_current_sale_and_marks_every_skipped_player(self):
   self.create('full_2026');pool=self.room['pool'];group=pool[0]['set'];expected={p['key'] for p in pool if p['set']==group};p=self.start()
   self.act('bid',amount=p['basePrice']);self.act('skip-set')

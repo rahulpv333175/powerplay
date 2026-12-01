@@ -39,10 +39,10 @@ export function setProgress(room, cards) {
   const rows = [...new Map((room.pool || []).map(p=>[p.key,p])).values()].map(p=>{
     const sale=sold.get(p.key);
     const status=sale?'sold':unsold.has(p.key)?'unsold':room.phase==='room' && current?.key===p.key?'active':(room.phase==='summary' || room.auctionEnded)?'not-offered':'upcoming';
-    return {player:p,set:setId(p,cards[p.key]),status,sale};
+    return {player:p,set:setId(p,cards[p.key],room.mode),status,sale};
   });
   return AUCTION_SET_DEFINITIONS.map(s=>{
     const players=rows.filter(p=>p.set===s.id);
-    return {...s,players,total:players.length,sold:players.filter(p=>p.status==='sold').length,unsold:players.filter(p=>p.status==='unsold').length,remaining:players.filter(p=>['active','upcoming'].includes(p.status)).length,current:room.phase==='room' && current && setId(current,cards[current.key])===s.id};
+    return {...s,players,total:players.length,sold:players.filter(p=>p.status==='sold').length,unsold:players.filter(p=>p.status==='unsold').length,remaining:players.filter(p=>['active','upcoming'].includes(p.status)).length,current:room.phase==='room' && current && setId(current,cards[current.key],room.mode)===s.id};
   });
 }

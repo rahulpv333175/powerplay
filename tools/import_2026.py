@@ -13,6 +13,7 @@ for p in old['ALL_PLAYERS_2026'] + old['LEGACY_PLAYERS']:
  if p['key'] in sim['cards']:lookup[norm(p['name'])]=(p['key'],sim['cards'][p['key']])
 alias={'mohammedshami':'mohammadshami','mohammedsiraj':'mohammedsiraj','quintondekock':'quintondekock'}
 evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8')); stats=evidence['players']; card_stats=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf-8'));  names={norm(n):pid for n,pid in evidence['aliases'].items()}; cards={};fallback=[]
+canonical_reg=json.loads(Path('tools/data/canonical-names.json').read_text(encoding='utf-8'))['players'] if Path('tools/data/canonical-names.json').exists() else {}
 simulation=json.loads(Path('tools/data/simulation-evidence.json').read_text(encoding='utf8')) if Path('tools/data/simulation-evidence.json').exists() else None
 if simulation and simulation['model']['archiveSha256']!=card_stats['archiveSha256']:raise ValueError('Rebuild simulation evidence for this archive with tools/build_simulation_model.py --apply before importing squads.')
 CAPPED_INDIANS={norm(x) for x in [
@@ -28,13 +29,21 @@ CAPPED_INDIANS={norm(x) for x in [
  'Prithvi Shaw','Sarfaraz Khan','Shahbaz Ahmed','Akash Deep','MS Dhoni','Dinesh Karthik','Shikhar Dhawan',
  'Cheteshwar Pujara','Wriddhiman Saha','Mayank Agarwal','Deepak Hooda','Rahul Tripathi','Navdeep Saini',
  'Chetan Sakariya','Kamlesh Nagarkoti','Shivam Mavi','Tushar Deshpande','Ramandeep Singh','sai kishore',
- 'R Sai Kishore','Naman Dhir','Suyash Sharma','Ashutosh Sharma','Shashank Singh','Prabhsimran Singh'
+ 'R Sai Kishore','Naman Dhir','Suyash Sharma','Ashutosh Sharma','Shashank Singh','Prabhsimran Singh',
+ 'V Kohli','RG Sharma','JJ Bumrah','HH Pandya','SA Yadav','RR Pant','RA Jadeja','R Ashwin','SV Samson',
+ 'AR Patel','YS Chahal','RD Gaikwad','S Dube','B Sai Sudharsan','YBK Jaiswal','SS Iyer','RK Singh',
+ 'NT Tilak Varma','KH Pandya','CV Varun','KK Ahmed','DL Chahar','SN Thakur','B Kumar','I Sharma',
+ 'AM Rahane','VR Iyer','NKR','NK Reddy','MP Yadav','N Rana','MK Pandey','KK Nair','V Shankar',
+ 'JD Unadkat','MM Sharma','HV Patel','D Padikkal','PP Shaw','SN Khan','S Dhawan','WP Saha',
+ 'MA Agarwal','DJ Hooda','RA Tripathi','NA Saini','RD Chahar','DC Jurel','JM Sharma','RM Patidar',
+ 'TU Deshpande'
 ]}
 def is_uncapped(p,overseas,c):
  if p.get('category')=='Uncapped' or p.get('uncapped') is True:return True
  if p.get('category')=='Capped' or overseas:return False
  if c.get('overall') is None:return True
- return norm(p['name']) not in CAPPED_INDIANS
+ candidates={norm(p['name']),norm(c.get('full','')),norm(c.get('name',''))}
+ return not any(x in CAPPED_INDIANS for x in candidates if x)
 
 def player(p):
  n=p['name'];match=lookup.get(norm(n)) or lookup.get(alias.get(norm(n),'')); role={'Batter':'batter','Wicket-Keeper':'batter','All-Rounder':'all-rounder','Bowler':'bowler'}.get(p.get('role'),'batter')
@@ -61,9 +70,19 @@ def player(p):
  if simulation:c.update(profile(simulation['phaseRecords'].get(f'{pid}:2026'),simulation['model'],role))
  c.update(season_stats,statsSource='Supplied Cricsheet archive',statsScope='IPL 2026',statsThrough=card_stats['throughDate'],statsAvailable=bool(season_stats['matches']))
  overseas=p.get('overseas'  ,c.get('overseas',False));wk=p.get('role')=='Wicket-Keeper' or c.get('wk',False)
- cards[key]={**c,'country':p.get('nationality') or c.get('country') or 'Unknown','role':role,'overseas':overseas,'wk':wk,'team':src['franchises'].get(p.get('team'),{}).get('name',c.get('team',''))}
- cat=p.get('set') or ('WK1' if wk else 'FA1' if role=='bowler' else 'AL1' if role=='all-rounder' else 'BA1')
- return dict(key=key,name=n,role=role,overseas=overseas,isWK=wk,overall=c.get('overall'),bat=c.get('bat'),bowl=c.get('bowl'),styles=c.get('styles',[]),price=p.get('priceCr',p.get('soldPriceCr',0)),basePrice=p.get('basePriceCr') or .3,category=cat,set=cat,uncapped=is_uncapped(p,overseas,c))
+ cid=c.get('id',key.split(':')[0])
+ reg=canonical_reg.get(cid,{})
+ display_name=reg.get('canonical') or c.get('full') or n
+ aliases=sorted(set(reg.get('aliases',[]))|{n,display_name,c.get('name','')}- {''})
+ cards[key]={**c,'full':display_name,'aliases':aliases,'country':p.get('nationality') or c.get('country') or 'Unknown','role':role,'overseas':overseas,'wk':wk,'team':src['franchises'].get(p.get('team'),{}).get('name',c.get('team',''))}
+ cat=p.get('set') or ('WK1' if wk else ('SP1' if c.get('kind')=='spin' else 'FA1') if role=='bowler' else 'AL1' if role=='all-rounder' else 'BA1')
+ base_by_name={norm(x['name']):x['basePrice'] for x in old['ALL_PLAYERS_2026'] if x.get('basePrice')}
+ base_by_id={x['key'].split(':')[0]:x['basePrice'] for x in old['ALL_PLAYERS_2026'] if x.get('basePrice') and ':' in x.get('key','')}
+ for x in src['auctionSold']+src['auctionUnsold']:
+  if x.get('basePriceCr'):base_by_name.setdefault(norm(x['name']),x['basePriceCr'])
+ uncapped=is_uncapped(p,overseas,c)
+ bp=p.get('basePriceCr') or base_by_name.get(norm(n)) or base_by_name.get(norm(c.get('full',''))) or base_by_id.get(c.get('id','')) or (0.3 if uncapped else (2.0 if p.get('priceCr',p.get('soldPriceCr',0))>=2.0 else 1.0))
+ return dict(key=key,name=display_name,aliases=aliases,role=role,overseas=overseas,isWK=wk,overall=c.get('overall'),bat=c.get('bat'),bowl=c.get('bowl'),styles=c.get('styles',[]),price=p.get('priceCr',p.get('soldPriceCr',0)),basePrice=bp,category=cat,set=cat,uncapped=uncapped)
 franchises={};final={}
 for code,meta in src['franchises'].items():
  f=dict(old['DEFAULT_FRANCHISES'][code]);roster=[player(p) for p in src['squads'] if p['team']==code]; retained=[player(p) for p in src['squads'] if p['team']==code and p['status']!='Auction Bought']
@@ -84,7 +103,7 @@ for pid,r in stats.items():
  role=(c.get('role') if c.get('role') in ('batter','bowler','all-rounder') else None) or ('bowler' if r['bowl_balls']>r['balls']*2 else 'all-rounder' if r['bowl_balls']>=60 else 'batter')
  lookup[norm(r['name'])]=(pid+':2026',{**dict(id=pid,name=r['name'],full=c.get('full',r['name']),season=2026,team=r['team'],role=role,styles=[],pr=[1,1,1],po=[1,1,1],pe=[1,1,1],pw=[1,1,1],spots=[2,3,4] if role=='batter' else [5,6,7],kind='pace',type='right-arm pace',hand='R',mu={},vn={}),**c})
  pool.append(player(dict(name=r['name'],role={'batter':'Batter','bowler':'Bowler','all-rounder':'All-Rounder'}[role],overseas=c.get('overseas',False))))
-for p in old['ALL_PLAYERS_2026']:pool.append(player(dict(name=p['name'],role={'batter':'Batter','bowler':'Bowler','all-rounder':'All-Rounder'}[p['role']],overseas=p['overseas'])))
+for p in old['ALL_PLAYERS_2026']:pool.append(player(dict(name=p['name'],role={'batter':'Batter','bowler':'Bowler','all-rounder':'All-Rounder'}[p['role']],overseas=p['overseas'],basePriceCr=p.get('basePrice'))))
 # Official franchise ownership wins over historical/free-agent card metadata.
 for code in franchises:
  for p in franchises[code]['startingSquad'] + final[code]:

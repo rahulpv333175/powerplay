@@ -1,150 +1,263 @@
-"""Reliable, cricket-grounded IPL OVR rating model (powerplay-ovr-v3)."""
+"""Powerplay Player Rating Engine (powerplay-ovr-v5).
+
+Role-aware, era-aware, context-adjusted IPL rating engine with separate
+evaluation contexts for historical season cards (season-first) and pre-auction
+ability (recency-weighted form), using Cricsheet ball-by-ball evidence.
+"""
+import bisect
 import json
 import math
 from functools import lru_cache
 from pathlib import Path
 
-MODEL_VERSION = "powerplay-ovr-v3"
+MODEL_VERSION = "powerplay-ovr-v5"
 RATING_METHOD = (
-    "Multi-season recency-weighted IPL performance model combining batting average, strike rate, "
-    "and run volume for batters; economy, bowling strike rate, and wicket volume for bowlers; "
-    "and dual-discipline synergy for all-rounders. Uses up to 5 seasons ending at the card year "
-    "with sample-size stabilization and zero future data leakage."
+    "Era-normalized, context-adjusted ball-by-ball expected-impact model blended "
+    "with Bayesian-shrunk role-specific rates. Historical cards prioritize the target "
+    "season (85%+ when volume >= 100 balls) while auction ratings use multi-season "
+    "recency decay (50/25/15/10) with zero future-data leakage."
 )
 
-RECENCY_WEIGHTS = {0: 1.0, 1: 0.65, 2: 0.42, 3: 0.26, 4: 0.15}
+AUCTION_RECENCY_WEIGHTS = {0: 0.50, 1: 0.25, 2: 0.15, 3: 0.06, 4: 0.04}
 
 
 @lru_cache(maxsize=1)
 def load_evidence():
     base = Path(__file__).parent / "data"
     stats = json.loads((base / "cricsheet-card-stats.json").read_text(encoding="utf8"))
-    # Keep archiveSha256 and version compatible with audit/tests.
     ev_path = base / "rating-evidence.json"
     ev = json.loads(ev_path.read_text(encoding="utf8")) if ev_path.exists() else {}
+    seasons = stats["seasons"]
+
+    # Compute era-specific league baselines per season (runs/ball and econ)
+    era = {}
+    by_year = {}
+    for k, r in seasons.items():
+        y = int(k.split(":")[1])
+        agg = by_year.setdefault(y, [0, 0, 0, 0])
+        agg[0] += r.get("runs", 0)
+        agg[1] += r.get("balls", 0)
+        agg[2] += r.get("conceded", 0)
+        agg[3] += r.get("bowl_balls", 0)
+    for y, (runs, balls, conc, bballs) in by_year.items():
+        era[y] = {
+            "sr": 100.0 * runs / max(1, balls),
+            "econ": 6.0 * conc / max(1, bballs),
+        }
+
     return {
         "version": MODEL_VERSION,
         "archiveSha256": stats.get("archiveSha256", ev.get("archiveSha256")),
-        "seasons": stats["seasons"],
+        "seasons": seasons,
+        "era": era,
         "model": ev.get("model", {}),
         "records": ev.get("records", {}),
     }
 
 
-def _clamp(val, lo=45, hi=98):
-    return max(lo, min(hi, round(val)))
+def _clamp(val, lo=40, hi=99):
+    if not math.isfinite(val):
+        return lo
+    return max(lo, min(hi, int(round(val))))
 
 
-def _score_batting(seasons_map, pid, year):
-    w_runs = w_balls = w_outs = w_mat = w_sum = 0.0
+def _percentile_score(value, reference):
+    """Map context-adjusted impact to [42, 99] via empirical reference CDF."""
+    if not reference:
+        return 68.0
+    idx = bisect.bisect_left(reference, value)
+    pct = idx / len(reference)
+    # Smooth convex tail so top-1% seasons reach 97-99 naturally
+    tail = (pct ** 1.35) if pct > 0.5 else pct
+    return 44.0 + 55.0 * (0.65 * pct + 0.35 * tail)
+
+
+def _season_weights(seasons_map, pid, year, ball_field, context):
+    if context == "auction":
+        return AUCTION_RECENCY_WEIGHTS
+    cur = seasons_map.get(f"{pid}:{year}", {})
+    cur_balls = cur.get(ball_field, 0)
+    if cur_balls >= 180:
+        return {0: 0.90, 1: 0.07, 2: 0.03}
+    if cur_balls >= 80:
+        return {0: 0.80, 1: 0.14, 2: 0.06}
+    return {0: 0.55, 1: 0.25, 2: 0.12, 3: 0.08}
+
+
+def _score_batting(evidence, pid, year, context="season"):
+    seasons_map = evidence["seasons"]
+    records_map = evidence.get("records", {})
+    era_map = evidence.get("era", {})
+    model_bat = evidence.get("model", {}).get("bat", {})
+    weights = _season_weights(seasons_map, pid, year, "balls", context)
+
+    w_runs = w_balls = w_outs = w_bounds = w_imp = w_imp_n = w_sum = w_era_sr = 0.0
     raw_balls = 0
     years_used = []
-    for delta, w in RECENCY_WEIGHTS.items():
+
+    for delta, w in weights.items():
         y = year - delta
-        r = seasons_map.get(f"{pid}:{y}")
+        key = f"{pid}:{y}"
+        r = seasons_map.get(key)
         if not r or r.get("balls", 0) <= 0:
             continue
         years_used.append(y)
-        raw_balls += r["balls"]
+        balls = r["balls"]
+        raw_balls += balls
         w_runs += w * r.get("runs", 0)
-        w_balls += w * r.get("balls", 0)
+        w_balls += w * balls
         w_outs += w * r.get("outs", 0)
-        w_mat += w * max(1, r.get("mat", 0) or r.get("bat_inn", 0) or 1)
+        w_bounds += w * (r.get("fours", 0) + r.get("sixes", 0))
+        w_era_sr += w * balls * era_map.get(y, {}).get("sr", 132.0)
         w_sum += w
 
+        rec = records_map.get(key)
+        if rec and rec.get("batN", 0) > 0:
+            w_imp += w * rec.get("batSum", 0.0)
+            w_imp_n += w * rec["batN"]
+
     if w_balls <= 0:
-        return None, 0, None, 0.0, years_used
+        return None, 0, None, 0.0, years_used, 0.0
 
-    # Shrink rates gently for tiny samples so cameos stay realistic.
-    sr = 100.0 * (w_runs + 60 * 1.32) / (w_balls + 60)
-    avg = (w_runs + 4 * 25.0) / (w_outs + 4)
-    runs_per_season_eq = w_runs / max(1.0, w_sum)
+    era_sr = w_era_sr / w_balls
+    sr = 100.0 * (w_runs + 45.0 * (era_sr / 100.0)) / (w_balls + 45.0)
+    avg = (w_runs + 3.0 * 24.0) / (w_outs + 3.0)
+    bound_pct = 100.0 * (w_bounds + 45.0 * 0.16) / (w_balls + 45.0)
+    runs_per_season_eq = w_runs / max(0.25, w_sum)
 
-    avg_pts = min(22.0, max(-8.0, (avg - 19.0) * 0.56))
-    sr_pts = min(20.0, max(-8.0, (sr - 116.0) * 0.34))
-    vol_pts = min(14.0, runs_per_season_eq / 46.0)
+    # Era-relative strike rate + average + boundary + volume
+    avg_pts = min(22.0, max(-10.0, (avg - 21.0) * 0.45))
+    sr_pts = min(20.0, max(-10.0, (sr - era_sr + 10.0) * 0.34))
+    bound_pts = min(8.0, max(-4.0, (bound_pct - 15.0) * 0.45))
+    vol_pts = min(14.0, runs_per_season_eq / 58.0)
+    stat_score = 57.0 + avg_pts + sr_pts + bound_pts + vol_pts
 
-    raw_score = 56.0 + avg_pts + sr_pts + vol_pts
-    # Stabilize very small career samples (<120 weighted balls) toward 68.
-    reliability = w_balls / (w_balls + 55.0)
-    score = 68.0 + reliability * (raw_score - 68.0)
+    if w_imp_n > 0:
+        shrunk_imp = w_imp / (w_imp_n + 90.0)
+        imp_score = _percentile_score(shrunk_imp, model_bat.get("reference", []))
+        raw_score = 0.50 * imp_score + 0.50 * stat_score
+    else:
+        shrunk_imp = 0.0
+        raw_score = stat_score
 
-    # Allow 99 only for truly historic high-volume seasons.
-    cap = 99 if (runs_per_season_eq >= 650 and sr >= 165 and score >= 97.5) else 98
-    grade_val = _clamp(score, 45, cap)
-    spread = max(1, round(6.5 * (1.0 - reliability) + 1.5))
-    interval = [max(45, grade_val - spread), min(cap, grade_val + spread)]
-    return grade_val, round(raw_balls), interval, round(reliability, 4), sorted(years_used)
+    # Peak-season excellence bonus for truly historic volume + efficiency
+    if runs_per_season_eq >= 700 and avg >= 45 and sr >= era_sr + 10:
+        raw_score += min(5.5, (runs_per_season_eq - 700) / 70.0 + (avg - 45) / 15.0)
+
+    reliability = w_balls / (w_balls + 50.0)
+    score = 66.0 + reliability * (raw_score - 66.0)
+
+    grade_val = _clamp(score, 40, 99)
+    spread = max(1, round(7.0 * (1.0 - reliability) + 1.5))
+    interval = [max(40, grade_val - spread), min(99, grade_val + spread)]
+    return grade_val, round(raw_balls), interval, round(reliability, 4), sorted(years_used), round(shrunk_imp, 4)
 
 
-def _score_bowling(seasons_map, pid, year):
-    w_balls = w_conc = w_wkts = w_sum = 0.0
+def _score_bowling(evidence, pid, year, context="season"):
+    seasons_map = evidence["seasons"]
+    records_map = evidence.get("records", {})
+    era_map = evidence.get("era", {})
+    model_bowl = evidence.get("model", {}).get("bowl", {})
+    weights = _season_weights(seasons_map, pid, year, "bowl_balls", context)
+
+    w_balls = w_conc = w_wkts = w_imp = w_imp_n = w_sum = w_era_econ = 0.0
     raw_balls = 0
     years_used = []
-    for delta, w in RECENCY_WEIGHTS.items():
+
+    for delta, w in weights.items():
         y = year - delta
-        r = seasons_map.get(f"{pid}:{y}")
+        key = f"{pid}:{y}"
+        r = seasons_map.get(key)
         if not r or r.get("bowl_balls", 0) <= 0:
             continue
         years_used.append(y)
-        raw_balls += r["bowl_balls"]
-        w_balls += w * r["bowl_balls"]
+        balls = r["bowl_balls"]
+        raw_balls += balls
+        w_balls += w * balls
         w_conc += w * r.get("conceded", 0)
         w_wkts += w * r.get("wkts", 0)
+        w_era_econ += w * balls * era_map.get(y, {}).get("econ", 8.2)
         w_sum += w
 
+        rec = records_map.get(key)
+        if rec and rec.get("bowlN", 0) > 0:
+            w_imp += w * rec.get("bowlSum", 0.0)
+            w_imp_n += w * rec["bowlN"]
+
     if w_balls <= 0:
-        return None, 0, None, 0.0, years_used
+        return None, 0, None, 0.0, years_used, 0.0
 
-    econ = 6.0 * (w_conc + 55 * (8.6 / 6.0)) / (w_balls + 55)
-    bsr = (w_balls + 55) / (w_wkts + 2.5)
-    wkts_per_season_eq = w_wkts / max(1.0, w_sum)
+    era_econ = w_era_econ / w_balls
+    econ = 6.0 * (w_conc + 45.0 * (era_econ / 6.0)) / (w_balls + 45.0)
+    bsr = (w_balls + 45.0) / (w_wkts + 2.2)
+    wkts_per_season_eq = w_wkts / max(0.25, w_sum)
 
-    econ_pts = min(25.0, max(-10.0, (9.6 - econ) * 8.5))
-    bsr_pts = min(19.0, max(-6.0, (24.5 - bsr) * 1.45))
-    vol_pts = min(16.0, wkts_per_season_eq * 0.72)
+    econ_pts = min(22.0, max(-10.0, (era_econ + 0.8 - econ) * 8.0))
+    bsr_pts = min(18.0, max(-6.0, (23.0 - bsr) * 1.40))
+    vol_pts = min(15.0, wkts_per_season_eq * 0.62)
+    stat_score = 62.0 + econ_pts + bsr_pts + vol_pts
 
-    raw_score = 64.0 + econ_pts + bsr_pts + vol_pts
-    reliability = w_balls / (w_balls + 55.0)
-    score = 68.0 + reliability * (raw_score - 68.0)
-
-    cap = 99 if (wkts_per_season_eq >= 26 and econ <= 7.8 and score >= 97.5) else 98
-    grade_val = _clamp(score, 45, cap)
-    spread = max(1, round(6.5 * (1.0 - reliability) + 1.5))
-    interval = [max(45, grade_val - spread), min(cap, grade_val + spread)]
-    return grade_val, round(raw_balls), interval, round(reliability, 4), sorted(years_used)
-
-
-def rate_player(evidence, pid, year, role):
-    seasons_map = evidence["seasons"]
-    bat_val, bat_n, bat_int, bat_conf, bat_yrs = _score_batting(seasons_map, pid, year)
-    bowl_val, bowl_n, bowl_int, bowl_conf, bowl_yrs = _score_bowling(seasons_map, pid, year)
-
-    if role == "batter":
-        overall = bat_val
-    elif role == "bowler":
-        overall = bowl_val
+    if w_imp_n > 0:
+        shrunk_imp = w_imp / (w_imp_n + 90.0)
+        imp_score = _percentile_score(shrunk_imp, model_bowl.get("reference", []))
+        raw_score = 0.50 * imp_score + 0.50 * stat_score
     else:
+        shrunk_imp = 0.0
+        raw_score = stat_score
+
+    if wkts_per_season_eq >= 24 and econ <= era_econ - 0.5:
+        raw_score += min(4.0, (wkts_per_season_eq - 24) * 0.35 + (era_econ - econ))
+
+    reliability = w_balls / (w_balls + 50.0)
+    score = 66.0 + reliability * (raw_score - 66.0)
+
+    grade_val = _clamp(score, 40, 99)
+    spread = max(1, round(7.0 * (1.0 - reliability) + 1.5))
+    interval = [max(40, grade_val - spread), min(99, grade_val + spread)]
+    return grade_val, round(raw_balls), interval, round(reliability, 4), sorted(years_used), round(shrunk_imp, 4)
+
+
+def rate_player(evidence, pid, year, role, context="season"):
+    bat_val, bat_n, bat_int, bat_conf, bat_yrs, bat_imp = _score_batting(evidence, pid, year, context)
+    bowl_val, bowl_n, bowl_int, bowl_conf, bowl_yrs, bowl_imp = _score_bowling(evidence, pid, year, context)
+
+    years = sorted(set(bat_yrs) | set(bowl_yrs))
+
+    if role == "bowler":
+        overall = bowl_val if bowl_val is not None else bat_val
+        conf = bowl_conf if bowl_val is not None else bat_conf
+        impact = bowl_imp if bowl_val is not None else bat_imp
+    elif role == "all-rounder":
         if bat_val is not None and bowl_val is not None:
-            overall = min(98, max(bat_val, bowl_val) + round(max(0, min(bat_val, bowl_val) - 66) * 0.25))
+            hi, lo = max(bat_val, bowl_val), min(bat_val, bowl_val)
+            # Genuine dual-discipline bonus when both disciplines have >= 60 balls & lo >= 70
+            bonus = min(5.0, (lo - 68) * 0.22) if (bat_n >= 60 and bowl_n >= 60 and lo >= 70) else 0.0
+            overall = _clamp(hi + bonus, 40, 99)
+            conf = round(0.6 * max(bat_conf, bowl_conf) + 0.4 * min(bat_conf, bowl_conf), 4)
+            impact = round(0.5 * (bat_imp + bowl_imp), 4)
         else:
             overall = bat_val if bat_val is not None else bowl_val
+            conf = bat_conf if bat_val is not None else bowl_conf
+            impact = bat_imp if bat_val is not None else bowl_imp
+    else:
+        overall = bat_val if bat_val is not None else bowl_val
+        conf = bat_conf if bat_val is not None else bowl_conf
+        impact = bat_imp if bat_val is not None else bowl_imp
 
-    reliability = bat_conf if role == "batter" else bowl_conf if role == "bowler" else max(bat_conf, bowl_conf)
-    years = sorted(set(bat_yrs) | set(bowl_yrs))
+    provisional = overall is None or (bat_n + bowl_n) < 60
     return {
         "bat": bat_val,
         "bowl": bowl_val,
         "overall": overall,
-        "ratingBalls": bat_n,
-        "ratingBowlBalls": bowl_n,
-        "ratingProvisional": reliability < 0.5,
-        "ratingScope": "multi-season IPL performance",
+        "ratingMethod": RATING_METHOD,
+        "ratingVersion": MODEL_VERSION,
+        "ratingSource": "Cricsheet IPL ball-by-ball archive",
+        "ratingScope": "multi-season IPL performance" if context == "auction" else "season-first IPL performance",
+        "ratingArchiveSha256": evidence.get("archiveSha256"),
         "ratingSeason": year,
-        "ratingModel": MODEL_VERSION,
-        "ratingSource": "Cricsheet archive",
         "ratingYears": years,
-        "ratingImpact": {"bat": bat_val, "bowl": bowl_val},
+        "ratingProvisional": provisional,
+        "ratingConfidence": round(conf, 4),
+        "ratingImpact": impact,
         "ratingInterval": {"bat": bat_int, "bowl": bowl_int},
-        "ratingConfidence": {"bat": bat_conf, "bowl": bowl_conf},
     }

@@ -45,11 +45,14 @@ class OnlineService:
         self.sessions = {
             row[0]: json.loads(row[1]) for row in self.db.execute("SELECT token, body FROM sessions")
         }
+        self._saved_sessions = {token: json.dumps(s, allow_nan=False) for token, s in self.sessions.items()}
         self.rooms = {}
+        self._saved_rooms = {}
         self.conds = {}
         for row in self.db.execute("SELECT code, body FROM rooms"):
             r = json.loads(row[1])
             self.rooms[r["code"]] = r
+            self._saved_rooms[r["code"]] = row[1]
             self.conds[r["code"]] = threading.Condition(threading.RLock())
 
     def _build_packs(self):
@@ -66,23 +69,43 @@ class OnlineService:
         return list(out.values())
 
     def _save_session(self, token):
-        with self.lock, self.db:
-            self.db.execute(
-                "INSERT OR REPLACE INTO sessions VALUES(?,?)",
-                (token, json.dumps(self.sessions[token], allow_nan=False)),
-            )
+        try:
+            body = json.dumps(self.sessions[token], allow_nan=False)
+            with self.lock, self.db:
+                self.db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?)", (token, body))
+            self._saved_sessions[token] = body
+        except Exception:
+            if token in self._saved_sessions:
+                self.sessions[token].clear();self.sessions[token].update(json.loads(self._saved_sessions[token]))
+            else:
+                self.sessions.pop(token, None)
+            raise
 
-    def _save_room(self, r):
-        r["version"] = r.get("version", 0) + 1
-        with self.lock, self.db:
-            self.db.execute(
-                "INSERT OR REPLACE INTO rooms VALUES(?,?)",
-                (r["code"], json.dumps(r, allow_nan=False)),
-            )
-        cond = self.conds.get(r["code"])
-        if cond:
-            with cond:
-                cond.notify_all()
+    def _restore_room(self, r):
+        code = r["code"]
+        if code in self._saved_rooms:
+            r.clear();r.update(json.loads(self._saved_rooms[code]))
+        else:
+            self.rooms.pop(code, None);self.conds.pop(code, None)
+
+    def _save_room(self, r, extra=(), session_updates=None):
+        rooms = [r, *extra]
+        try:
+            for room in rooms:room["version"] = room.get("version", 0) + 1
+            bodies = {room["code"]: json.dumps(room, allow_nan=False) for room in rooms}
+            sessions = {token: json.dumps(s, allow_nan=False) for token, s in (session_updates or {}).items()}
+            with self.lock, self.db:
+                self.db.executemany("INSERT OR REPLACE INTO rooms VALUES(?,?)", bodies.items())
+                self.db.executemany("INSERT OR REPLACE INTO sessions VALUES(?,?)", sessions.items())
+            self._saved_rooms.update(bodies);self._saved_sessions.update(sessions)
+            self.sessions.update(session_updates or {})
+        except Exception:
+            for room in rooms:self._restore_room(room)
+            raise
+        for room in rooms:
+            cond = self.conds.get(room["code"])
+            if cond:
+                with cond:cond.notify_all()
 
     def _session(self, token):
         s = self.sessions.get(token)
@@ -197,10 +220,17 @@ class OnlineService:
         if mode not in MODES:
             raise OnlineError("Invalid game mode.")
         with self.lock:
+            r = self._new_room(s, mode)
+            self.conds[r["code"]] = threading.Condition(threading.RLock())
+            self.rooms[r["code"]] = r
+            self._save_room(r)
+        return {"code": r["code"]}
+
+    def _new_room(self, s, mode):
+        code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
+        while code in self.rooms:
             code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
-            while code in self.rooms:
-                code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
-            r = {
+        return {
                 "code": code,
                 "mode": mode,
                 "modeName": MODES[mode]["name"],
@@ -218,10 +248,6 @@ class OnlineService:
                 "version": 0,
                 "updatedAt": time.time(),
             }
-            self.conds[code] = threading.Condition(threading.RLock())
-            self.rooms[code] = r
-            self._save_room(r)
-        return {"code": code}
 
     def join_room(self, code, body):
         s = self._session(body.get("token"))
@@ -384,10 +410,8 @@ class OnlineService:
                 head=[m for m in matches if other["team"] in (m["home"],m["away"])];f["won"]+=sum(m["winner"]==team for m in head);f["lost"]+=sum(m["winner"]==other["team"] for m in head);f["rooms"]+=1;f["above"]+=rank.get(team,999)<rank.get(other["team"],999)
                 if r["mode"]=="h2h":f["seriesWon"]+=r["season"]["champion"]==team;f["seriesLost"]+=r["season"]["champion"]==other["team"]
             updates[token]=s
-        with self.lock,self.db:
-            for token,s in updates.items():self.db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?)",(token,json.dumps(s,allow_nan=False)))
-            saved={**r,"resultsRecorded":True};self.db.execute("INSERT OR REPLACE INTO rooms VALUES(?,?)",(r["code"],json.dumps(saved,allow_nan=False)))
-        self.sessions.update(updates);r["resultsRecorded"]=True
+        r["resultsRecorded"]=True
+        self._save_room(r, session_updates=updates)
 
     def _sim_season_py(self, teams, r, action, play_all):
         # Pure-Python fallback when Node is unavailable (e.g. Render Python-only container).
@@ -457,12 +481,22 @@ class OnlineService:
         }
 
     def act(self, code, body):
+        r = self._room(code)
+        with self.conds[r["code"]]:
+            try:
+                return self._act(code, body)
+            except Exception:
+                self._restore_room(r)
+                raise
+
+    def _act(self, code, body):
         token = body.get("token")
         action = body.get("action") or {}
         r = self._room(code)
         with self.conds[r["code"]]:
             p, s = self._player(r, token)
             atype = action.get("type")
+            if r.get("closed"):raise OnlineError("This room was closed.")
             if atype == "say":
                 text = str(action.get("text") or "").strip()[:200]
                 if not text:
@@ -474,6 +508,7 @@ class OnlineService:
                 r["closed"] = True
                 r["by"] = p["name"]
             elif atype == "leave":
+                if r["phase"] != "lobby":raise OnlineError("A draft that has started must be closed rather than removing a manager.")
                 if p["id"] == r["host"] and len(r["players"]) <= 1:
                     r["closed"] = True
                     r["by"] = p["name"]
@@ -482,6 +517,7 @@ class OnlineService:
                     if p["id"] == r["host"] and r["players"]:
                         r["host"] = r["players"][0]["id"]
             elif atype == "start":
+                if r["phase"] != "lobby":raise OnlineError("This draft has already started.")
                 if p["id"] != r["host"]:
                     raise OnlineError("Only the host can start.", 403)
                 if len(r["players"]) < 2:
@@ -556,22 +592,25 @@ class OnlineService:
                     raise OnlineError("Season has not started.")
                 self._sim_season(r, action="play", play_all=bool(action.get("all")))
             elif atype == "rematch":
-                res = self.create_room({"token": token, "mode": r["mode"]})
-                new_r = self.rooms[res["code"]]
-                for q in r["players"]:
-                    if q["id"] != p["id"]:
-                        new_r["players"].append({
+                if r["phase"] != "done":raise OnlineError("Finish this room before starting a rematch.")
+                if r.get("rematch"):return {"ok": True, "code": r["rematch"]}
+                new_r = self._new_room(s, r["mode"])
+                new_r["players"] = [{
                             **copy.deepcopy(q),
                             "slots": [None] * 12,
                             "away": None,
                             "picks": [],
                             "rerolls": 3,
                             "ready": False,
-                        })
-                self._save_room(new_r)
-                r["rematch"] = res["code"]
-                self._save_room(r)
-                return {"ok": True, "code": res["code"]}
+                            "toss": {"home": None, "away": None},
+                            "bowl": {},
+                            "bowlVs": {},
+                        } for q in r["players"]]
+                self.rooms[new_r["code"]] = new_r
+                self.conds[new_r["code"]] = threading.Condition(threading.RLock())
+                r["rematch"] = new_r["code"]
+                self._save_room(r, extra=(new_r,))
+                return {"ok": True, "code": new_r["code"]}
             else:
                 raise OnlineError("Unknown action.")
             r["updatedAt"] = time.time()

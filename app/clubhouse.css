@@ -288,13 +288,17 @@ body::after { display:none; }
 .auction-pool-search input { width:100%;min-width:0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink); }
 #auc-pool-results { min-height:160px;max-height:52vh;overflow:auto;flex:none; }
 .auction-pool-set { margin:0 0 20px; }
+.auction-pool-set.is-ongoing { border:1px solid rgba(255,215,106,0.35);border-radius:12px;padding:12px;background:rgba(255,215,106,0.04); }
+.auction-set-bar { height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin:8px 0 10px; }
+.auction-set-bar-fill { height:100%;background:var(--gold);border-radius:999px;transition:width .25s ease; }
 .auction-pool-set h3 { display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:16px; }
 .auction-pool-set h3 small { color:var(--dim);font-size:11px;font-weight:400; }
 .auction-pool-player { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:12px 8px;border-bottom:1px solid var(--line);align-items:center; }
+.auction-pool-player.is-current { background:rgba(255,215,106,0.12);border-left:3px solid var(--gold);border-radius:8px;padding-left:10px; }
 .auction-pool-player small { display:block;color:var(--dim);margin-top:5px;font-size:11px; }
 .auction-pool-result { display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px; }
 .pool-status { font-size:12px; }
-.pool-status.sold { color:var(--win); }.pool-status.active { color:var(--gold); }.pool-status.unsold { color:var(--warn); }
+.pool-status.sold { color:var(--win); }.pool-status.active { color:var(--gold);font-weight:700; }.pool-status.unsold { color:var(--warn); }
 .auction-feed-section h4 { font-size:12px;padding:9px 0;color:var(--dim); }.auction-feed-section + .auction-feed-section { margin-top:14px;border-top:1px solid var(--line); }
 @media(max-width:640px) { .auction-pool-player { grid-template-columns:1fr;gap:8px; }.auction-pool-result { justify-content:flex-start; }.auction-set-filters .chip { font-size:11px; } }
 
