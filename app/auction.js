@@ -464,11 +464,11 @@ export function createAuction(ctx) {
       fraction = Math.max(0, Math.min(1, secRemaining / duration));
     }
 
-    // Audio tick on final 3 seconds (3s, 2s, 1s)
-    if (secRemaining <= 3 && secRemaining > 0 && secRemaining !== lastTickSecond) {
+    // Audio tick on final 5 seconds
+    if (secRemaining <= 5 && secRemaining > 0 && secRemaining !== lastTickSecond) {
       playSound("tick");
       lastTickSecond = secRemaining;
-    } else if (secRemaining > 3) {
+    } else if (secRemaining > 5) {
       lastTickSecond = -1;
     }
 
@@ -2257,19 +2257,24 @@ export function createAuction(ctx) {
               </tr>
             </thead>
             <tbody>
-              ${Object.values(session.franchises).map(f => `
+              ${Object.values(session.franchises).map(f => {
+                const mpPlayer = session.multiplayer?.active ? session.multiplayer.room?.players?.find(p => p.team === f.code && !p.spectator) : null;
+                const amHost = session.multiplayer?.active && session.multiplayer.room?.players?.find(p => p.id === session.multiplayer.playerId)?.isHost;
+                return `
                 <tr class="${f.code === session.userTeam ? "active-user" : ""}">
                   <td>
                     <span class="row" style="gap:8px;align-items:center;">
                       <span class="retention-pill star" style="background:${f.a};color:#fff">${f.ab}</span>
                       <b>${esc(f.name)}</b>
+                      ${mpPlayer ? `<span class="badge ok" style="font-size:10px;">${esc(mpPlayer.name)}</span>` : ""}
+                      ${amHost && mpPlayer && !mpPlayer.isHost ? `<button type="button" class="btn ghost small" data-action="auc-mp-kick" data-pid="${esc(mpPlayer.id)}" style="color:var(--hot2);padding:2px 6px;font-size:10px;">Kick</button>` : ""}
                     </span>
                   </td>
                   <td><b style="color:var(--gold)">${formatPurse(f.purse)}</b></td>
                   <td>${f.squad.length} / 25</td>
                   <td>${f.squad.filter(p => p.overseas).length} / 8</td>
                 </tr>
-              `).join("")}
+              `; }).join("")}
             </tbody>
           </table>
         </div>

@@ -28,3 +28,14 @@ jobs:
       - run: pip install playwright
       - run: sudo apt-get update && python -m playwright install --with-deps chromium
       - run: python -B -X utf8 tests/browser_flows.py
+
+  deploy:
+    needs: gameplay
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Trigger Render deploy hook
+        if: env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK"
