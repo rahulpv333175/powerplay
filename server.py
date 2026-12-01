@@ -113,6 +113,7 @@ def calculate_ai_valuation(f, lot):
 from pathlib import Path
 import re
 from auction_service import AuctionService, AuctionError
+from db_store import DB_ERRORS
 from online_service import OnlineService, OnlineError
 ROOT = Path(__file__).resolve().parent
 AUCTION_SERVICE = AuctionService(os.environ.get("POWERPLAY_DB_PATH", str(ROOT / ".data" / "auctions.sqlite3")), calculate_ai_valuation)
@@ -152,7 +153,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed=urlparse(self.path);path=parsed.path;query=parse_qs(parsed.query)
         try:
-            if path in ('/health','/api/health'):return self.reply(dict(ok=True,status='healthy',app='Powerplay',version='2026.2',timestamp=int(time.time()),rooms=len(AUCTION_ROOMS),onlineRooms=len(ONLINE_SERVICE.rooms),storage='sqlite'))
+            if path in ('/health','/api/health'):return self.reply(dict(ok=True,status='healthy',app='Powerplay',version='2026.2',timestamp=int(time.time()),rooms=len(AUCTION_ROOMS),onlineRooms=len(ONLINE_SERVICE.rooms),storage=AUCTION_SERVICE.storage_backend))
             if path=='/api/config':return self.reply(CONFIG_DATA)
             if path in ('/api/auction/room','/api/auction/poll','/api/auction/history'):
                 version=int(query.get('version',['0'])[0]) if path.endswith('/poll') else None
@@ -171,7 +172,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
-        except (sqlite3.Error,OSError):return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
+        except DB_ERRORS:return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
     def do_HEAD(self):
         path=urlparse(self.path).path
         from urllib.parse import unquote
@@ -203,7 +204,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(dict(error='Endpoint not found.'),404)
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
-        except (sqlite3.Error,OSError):return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
+        except DB_ERRORS:return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
 class ThreadedTCPServer(socketserver.ThreadingMixIn,socketserver.TCPServer):
     allow_reuse_address=True
     daemon_threads=True

@@ -3,6 +3,7 @@ import copy,hashlib,json,math,os,secrets,sqlite3,threading,time
 from pathlib import Path
 from auction_catalog import Catalog
 from auction_sets import prepare_pool
+from db_store import DB_ERRORS, SqliteRoomStore as RoomStore, open_auction_store
 
 class AuctionError(Exception):
  def __init__(self,message,status=400):super().__init__(message);self.status=status
@@ -22,7 +23,7 @@ class RoomStore:
 
 class AuctionService:
  def __init__(self,path,valuation,clock=time.time,catalog=None):
-  self.catalog=catalog or Catalog();self.store=RoomStore(path);self.valuation=valuation;self.clock=clock;self.rooms={};self._saved={};self.lock=threading.RLock();self.stop=threading.Event()
+  self.catalog=catalog or Catalog();self.store,self.storage_backend=open_auction_store(path);self.valuation=valuation;self.clock=clock;self.rooms={};self._saved={};self.lock=threading.RLock();self.stop=threading.Event()
   for r in self.store.load():
    self._saved[r['code']]=json.dumps(r)
    r['cond']=threading.Condition(threading.RLock())
@@ -35,7 +36,7 @@ class AuctionService:
    while not self.stop.wait(.25):
     for r in list(self.rooms.values()):
      try:self.tick(r)
-     except (sqlite3.Error,OSError):continue
+     except DB_ERRORS:continue
   self.worker=threading.Thread(target=loop,daemon=True,name='auction-clock');self.worker.start()
  def close(self):
   self.stop.set()
@@ -46,7 +47,7 @@ class AuctionService:
  def _commit(self,r):
   r['version']+=1
   try:self._saved[r['code']]=self.store.save(r)
-  except (sqlite3.Error,OSError):
+  except DB_ERRORS:
    saved=json.loads(self._saved[r['code']]);cond=r['cond']
    if saved:r.clear();r.update(saved,cond=cond)
    raise

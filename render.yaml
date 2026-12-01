@@ -3,7 +3,7 @@ services:
     name: powerplay-ipl-auction
     env: python
     plan: free
-    buildCommand: "echo 'No build steps required'"
+    buildCommand: "pip install -r requirements.txt"
     startCommand: "python server.py"
     envVars:
       - key: PORT

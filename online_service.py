@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from db_store import open_online_store
 from online_rules import open_slots,legal_lineup,positions,is_bowler
 
 ROOT = Path(__file__).resolve().parent
@@ -28,13 +29,8 @@ class OnlineError(Exception):
 class OnlineService:
     def __init__(self, db_path):
         self.db_path = str(db_path)
-        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
-        self.db = sqlite3.connect(db_path, check_same_thread=False)
-        self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, body TEXT NOT NULL)")
-        self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, body TEXT NOT NULL)")
-        self.db.commit()
+        self.store, self.storage_backend = open_online_store(db_path)
 
         sim_data = json.loads((ROOT / "sim" / "data.json").read_text(encoding="utf-8"))
         self.cards = sim_data["cards"]
@@ -42,18 +38,19 @@ class OnlineService:
         self.ai_teams = sim_data.get("teams", {})
         self.packs = self._build_packs()
 
-        self.sessions = {
-            row[0]: json.loads(row[1]) for row in self.db.execute("SELECT token, body FROM sessions")
-        }
+        self.sessions, loaded_rooms = self.store.load_all()
         self._saved_sessions = {token: json.dumps(s, allow_nan=False) for token, s in self.sessions.items()}
         self.rooms = {}
         self._saved_rooms = {}
         self.conds = {}
-        for row in self.db.execute("SELECT code, body FROM rooms"):
-            r = json.loads(row[1])
+        for r in loaded_rooms:
             self.rooms[r["code"]] = r
-            self._saved_rooms[r["code"]] = row[1]
+            self._saved_rooms[r["code"]] = json.dumps(r, allow_nan=False)
             self.conds[r["code"]] = threading.Condition(threading.RLock())
+
+    @property
+    def db(self):
+        return getattr(self.store, "db", None)
 
     def _build_packs(self):
         out = {}
@@ -71,8 +68,7 @@ class OnlineService:
     def _save_session(self, token):
         try:
             body = json.dumps(self.sessions[token], allow_nan=False)
-            with self.lock, self.db:
-                self.db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?)", (token, body))
+            self.store.save_session(token, body)
             self._saved_sessions[token] = body
         except Exception:
             if token in self._saved_sessions:
@@ -94,9 +90,10 @@ class OnlineService:
             for room in rooms:room["version"] = room.get("version", 0) + 1
             bodies = {room["code"]: json.dumps(room, allow_nan=False) for room in rooms}
             sessions = {token: json.dumps(s, allow_nan=False) for token, s in (session_updates or {}).items()}
-            with self.lock, self.db:
-                self.db.executemany("INSERT OR REPLACE INTO rooms VALUES(?,?)", bodies.items())
-                self.db.executemany("INSERT OR REPLACE INTO sessions VALUES(?,?)", sessions.items())
+            for code, body in bodies.items():
+                self.store.save_room(code, body)
+            for token, body in sessions.items():
+                self.store.save_session(token, body)
             self._saved_rooms.update(bodies);self._saved_sessions.update(sessions)
             self.sessions.update(session_updates or {})
         except Exception:
