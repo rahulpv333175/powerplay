@@ -211,6 +211,11 @@ class AuctionService:
   else:
    if any(not x['ready'] for x in r['players']):raise AuctionError('Some managers are not ready yet. Confirm force-start to launch anyway.')
    self._chat(r,'Auction started. The server controls the clock.')
+  if not r.get('aiEnabled',True):
+   humans={p['team'] for p in r['players'] if not p.get('spectator') and p.get('team')}
+   if humans:
+    r['franchises']={k:v for k,v in r['franchises'].items() if k in humans}
+    self._chat(r,f"No-Bot Mode: Auction running with {len(r['franchises'])} human-controlled teams.")
   r['phase']='room';r['lotIndex']=-1;self._next(r);return True
  def tick(self,r):
   with r['cond']:

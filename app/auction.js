@@ -2743,7 +2743,7 @@ export function createAuction(ctx) {
                     </select>
                   </label>
                   <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px;">
-                    <input type="checkbox" id="mp-host-ai" checked /> AI Bots for empty teams
+                    <input type="checkbox" id="mp-host-ai" ${(session.aiEnabled ?? true) ? "checked" : ""} onchange="window._aucSetAiEnabled && window._aucSetAiEnabled(this.checked)" /> AI Bots for empty teams
                   </label>
                 </div>
                 <p id="mp-host-error" style="color:var(--hot2);font-size:12px;margin:0;" hidden></p>
@@ -2796,6 +2796,7 @@ export function createAuction(ctx) {
             <div class="row between" style="flex-wrap:wrap;gap:12px;align-items:center;">
               <div>
                 <span class="auction-badge">${icon("users-three")} Multiplayer Room · <b style="color:#fff">${room.code}</b> · <span style="color:var(--win)">${esc(session.connectionStatus || 'Connected')}</span></span>
+                ${room.aiEnabled === false ? `<span class="badge warn" style="margin-left:6px;">🚫 No AI Bots (Human-only teams)</span>` : `<span class="badge ok" style="margin-left:6px;">🤖 AI Bots Enabled</span>`}
                 <h1 style="font-size:28px;margin:4px 0 0;">Lobby · <em>${AUCTION_MODES[room.mode]?.name || "IPL Auction"}</em></h1>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap;">
@@ -3414,6 +3415,9 @@ export function createAuction(ctx) {
     }
   };
 
+  if (typeof window !== "undefined") {
+    window._aucSetAiEnabled = val => { session.aiEnabled = !!val; save(); };
+  }
   if (typeof document !== "undefined") {
     document.addEventListener("auc-autobid-input", e => {
       actions["auc-auto-bid"]({ value: e.detail });
@@ -3459,7 +3463,10 @@ export function createAuction(ctx) {
     get teamCode() { return userFranchise()?.code || session.userTeam; },
     screen() {
       applyTeamTheme(userFranchise()?.code || session.userTeam);
-      if (typeof document !== "undefined") {
+      if (typeof window !== "undefined") {
+    window._aucSetAiEnabled = val => { session.aiEnabled = !!val; save(); };
+  }
+  if (typeof document !== "undefined") {
         document.body.classList.add("in-auction");
         const dockEl = document.querySelector(".dock");
         if (dockEl) {

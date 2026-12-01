@@ -101,4 +101,15 @@ class HttpTests(unittest.TestCase):
   self.assertEqual(status,200)
   self.assertTrue(len(league['code'])>=5)
 
+ def test_no_bot_mode_prunes_empty_teams(self):
+  status,created=self.call('/api/auction/create',dict(playerName='Host',team='CSK',mode='mega_2026',bidTimer=5,aiEnabled=False))
+  self.assertEqual(status,200)
+  code=created['code']
+  self.assertFalse(created['room']['aiEnabled'])
+  status,guest=self.call('/api/auction/join',dict(code=code,playerName='Guest1',team='MI'))
+  self.assertEqual(status,200)
+  status,started=self.call('/api/auction/act',dict(code=code,action='start',force=True),created['sessionToken'])
+  self.assertEqual(status,200)
+  self.assertEqual(set(started['room']['franchises'].keys()),{'CSK','MI'})
+
 if __name__=='__main__':unittest.main()
