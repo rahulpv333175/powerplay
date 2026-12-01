@@ -669,21 +669,19 @@ export function createAuction(ctx) {
   function updateChatDOM(chat) {
     const chatContainer = document.getElementById("mp-room-chat-list") || document.getElementById("mp-lobby-chat-list");
     if (!chatContainer || !chat) return;
-    const isAtBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 60;
-    
-    if (chatContainer.children.length !== chat.length) {
-      chatContainer.innerHTML = chat.slice(-12).map(m => `
-        <div class="feed-item chat-bubble" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 8px;font-size:12px;">
-          <div class="row between" style="width:100%;font-size:11px;">
-            <span style="font-weight:700;color:${m.team ? "var(--gold)" : "var(--dim)"}">${m.team ? `[${m.team}] ` : ""}${esc(m.sender)}</span>
-            <span class="muted" style="font-size:10px;">${m.time || ""}</span>
-          </div>
-          <span style="font-size:12px;word-break:break-word;">${esc(m.text)}</span>
+    const isAtBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 80;
+    const recent = chat.slice(-12);
+    chatContainer.innerHTML = recent.map(m => `
+      <div class="feed-item chat-bubble" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 8px;font-size:12px;">
+        <div class="row between" style="width:100%;font-size:11px;">
+          <span style="font-weight:700;color:${m.team ? "var(--gold)" : "var(--dim)"}">${m.team ? `[${m.team}] ` : ""}${esc(m.sender)}</span>
+          <span class="muted" style="font-size:10px;">${m.time || ""}</span>
         </div>
-      `).join("");
-      if (isAtBottom) {
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-      }
+        <span style="font-size:12px;word-break:break-word;">${esc(m.text)}</span>
+      </div>
+    `).join("");
+    if (isAtBottom) {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
     }
   }
 
