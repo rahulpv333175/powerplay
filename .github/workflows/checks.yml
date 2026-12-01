@@ -25,6 +25,6 @@ jobs:
       - run: node tests/simulation.mjs
       - run: node tests/season-statistics.mjs
       - run: node tests/simulation-calibration.mjs --check
-      - run: pip install playwright==1.58.0
-      - run: python -m playwright install --with-deps chromium
-      - run: python tests/browser_flows.py
+      - run: pip install playwright
+      - run: sudo apt-get update && python -m playwright install --with-deps chromium
+      - run: python -B -X utf8 tests/browser_flows.py
