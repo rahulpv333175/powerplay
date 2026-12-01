@@ -65,7 +65,7 @@ class AuctionService:
   if not pid:raise AuctionError('Rejoin this room with your private room session.',401)
   p=next(p for p in r['players'] if p['id']==pid);p['lastSeen']=self.clock();return p
  def view(self,r):
-  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed','lobbyDeadline','maxOverseas','aiEnabled']
+  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed','lobbyDeadline','maxOverseas','purseCap','aiEnabled']
   result={k:copy.deepcopy(r.get(k)) for k in keys};result['players']=[{k:v for k,v in p.items() if k!='lastSeen'}|{'online':self.clock()-p['lastSeen']<35} for p in r['players']]
   if r['phase'] in ('lobby','room'):
    for p in result['pool']+result['unsoldList']:
@@ -84,14 +84,19 @@ class AuctionService:
  def create(self,body):
   try:f,pool=self.catalog.setup(body.get('mode','retentions_2026'))
   except ValueError as e:raise AuctionError(str(e))
-  team=body.get('team','CSK');timer=body.get('bidTimer',10)
+  team=body.get('team','CSK');timer=body.get('bidTimer',10);purse_cap=body.get('purseCap',120)
   if team not in f or timer not in (5,10):raise AuctionError('Choose a valid franchise and 5s or 10s clock.')
+  if purse_cap not in (45,80,120,150):raise AuctionError('Choose a valid purse cap preset (45, 80, 120, or 150 Cr).')
+  if purse_cap!=120:
+   for t in f.values():
+    spent=sum(x.get('price',0) for x in t.get('squad',[]))
+    t['purse']=max(1.0,round(purse_cap-spent,2))
   with self.lock:
    code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
    while code in self.rooms:code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
    snap={p['key']:{'overall':p.get('overall'),'bat':p.get('bat'),'bowl':p.get('bowl')} for p in pool}
    now=self.clock()
-   r=dict(code=code,hostId='',mode=body.get('mode','retentions_2026'),phase='lobby',players=[],franchises=f,pool=pool,ratingSnapshot=snap,lotIndex=0,currentBid=pool[0]['basePrice'] if pool else .3,leadingTeam=None,leadingPlayer=None,gavelCount=0,history=[],chat=[],soldList=[],unsoldList=[],version=1,bidTimer=timer,timerStart=now,lobbyDeadline=now+300,maxOverseas=min(10,max(4,int(body.get('maxOverseas',8)))),aiEnabled=bool(body.get('aiEnabled',True)),speed='normal',_sessions={},_events=[],paused=False,cond=threading.Condition(threading.RLock()))
+   r=dict(code=code,hostId='',mode=body.get('mode','retentions_2026'),phase='lobby',players=[],franchises=f,pool=pool,ratingSnapshot=snap,lotIndex=0,currentBid=pool[0]['basePrice'] if pool else .3,leadingTeam=None,leadingPlayer=None,gavelCount=0,history=[],chat=[],soldList=[],unsoldList=[],version=1,bidTimer=timer,timerStart=now,lobbyDeadline=now+300,maxOverseas=min(10,max(4,int(body.get('maxOverseas',8)))),purseCap=purse_cap,aiEnabled=bool(body.get('aiEnabled',True)),speed='normal',_sessions={},_events=[],paused=False,cond=threading.Condition(threading.RLock()))
    p,token=self._identity(r,body.get('playerName','Host'),team,True);r['hostId']=p['id'];self._chat(r,f'Room {code} created. 5-minute lobby countdown started.');self._saved[code]=self.store.save(r);self.rooms[code]=r
   return dict(code=code,playerId=p['id'],sessionToken=token,room=self.view(r))
  def join(self,body):
@@ -265,7 +270,7 @@ class AuctionService:
     chosen=[eligible[k] for k in keys];capped=sorted([x for x in chosen if not x.get('uncapped')],key=lambda x:x.get('overall') or 0,reverse=True);uncapped=[x for x in chosen if x.get('uncapped')]
     if len(capped)>5 or len(uncapped)>2:raise AuctionError('Maximum five capped and two uncapped retentions, six total.')
     squad=[dict(x,price=cost,retention=True) for x,cost in zip(capped,[18,14,11,18,14])]+[dict(x,price=4,retention=True) for x in uncapped]
-    f.update(squad=squad,retentions=copy.deepcopy(squad),purse=round(120-sum(x['price'] for x in squad),2))
+    f.update(squad=squad,retentions=copy.deepcopy(squad),purse=max(1.0,round(r.get('purseCap',120)-sum(x['price'] for x in squad),2)))
     _,pool=self.catalog.setup('mega_2026');all_players=self.catalog.unique(pool+[x for t in r['franchises'].values() for x in t['eligibleRoster']]);retained={x['key'] for t in r['franchises'].values() for x in t['squad']};r['pool']=prepare_pool([x for x in all_players if x['key'] not in retained],self.catalog.set_cards,mode=r['mode'])
    elif action=='release-player':
     if r['phase']!='lobby' or r['mode']!='retentions_2026':raise AuctionError('Release players before the replay auction starts.')

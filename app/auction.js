@@ -885,7 +885,7 @@ export function createAuction(ctx) {
       return `<section class="auction-pool-set ${set.current?'is-ongoing':''}">
         <h3><span>${esc(set.name)}</span> ${stateBadge} <small>${resolved}/${set.total} resolved (${pct}%) · ${set.sold} sold · ${set.unsold} unsold · ${set.remaining} remaining</small></h3>
         ${set.current?`<div class="auction-set-bar"><div class="auction-set-bar-fill" style="width:${pct}%"></div></div>`:''}
-        ${rows.map(({player:p,status,sale})=>{const watched=(session.watchlist||[]).includes(p.key);return `<div class="auction-pool-player ${status==='active'?'is-current':''}" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result" style="display:flex;align-items:center;gap:6px;"><button class="chip" style="padding:2px 7px;font-size:12px;" data-action="auc-toggle-watch" data-key="${esc(p.key)}" title="Toggle Watchlist">${watched?'★':'☆'}</button><span class="pool-status ${status}">${statusLabel(status,sale)}</span></div></div>`;}).join('')}
+        ${rows.map(({player:p,status,sale})=>{const watched=(session.watchlist||[]).includes(p.key);const ceil=session.watchlistCeilings?.[p.key];return `<div class="auction-pool-player ${status==='active'?'is-current':''}" data-player-key="${esc(p.key)}"><div><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · Base ${formatPurse(p.basePrice||.3)}</small></div><div class="auction-pool-result" style="display:flex;align-items:center;gap:6px;">${watched?`<input type="number" step="0.5" min="0.5" placeholder="Max Cr" value="${ceil??''}" data-watch-ceil="${esc(p.key)}" style="width:64px;padding:2px 5px;font-size:11px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:4px;" title="Auto-Bid Ceiling (Cr)">`:''}<button class="chip" style="padding:2px 7px;font-size:12px;" data-action="auc-toggle-watch" data-key="${esc(p.key)}" title="Toggle Watchlist">${watched?'★':'☆'}</button><span class="pool-status ${status}">${statusLabel(status,sale)}</span></div></div>`;}).join('')}
       </section>`;
     }).join('') || '<p class="auction-pool-empty">No remaining players match this search and set. Clear the filters to see the remaining pool.</p>';
     const countEl=document.getElementById('auc-pool-count');if(countEl)countEl.textContent=count;
@@ -896,7 +896,17 @@ export function createAuction(ctx) {
       filterWrap.innerHTML=[{id:'ALL',name:'Remaining sets'},...remainingSets].map(s=>`<button class="chip" data-action="auc-pool-set" data-set="${s.id}" aria-pressed="${s.id===poolSet}">${s.id==='ALL'?`Remaining sets (${remainingCount})`:`${esc(s.name)} (${s.remaining}/${s.total})`}</button>`).join('');
     }
   }
-  document.addEventListener('input',e=>{if(e.target.id==='auc-pool-search'){poolQuery=e.target.value;updatePoolDOM();}});
+  document.addEventListener('input',e=>{
+    if(e.target.id==='auc-pool-search'){poolQuery=e.target.value;updatePoolDOM();}
+    if(e.target.dataset?.watchCeil){
+      const k=e.target.dataset.watchCeil;
+      const v=parseFloat(e.target.value);
+      session.watchlistCeilings=session.watchlistCeilings||{};
+      if(!isNaN(v)&&v>0)session.watchlistCeilings[k]=v;
+      else delete session.watchlistCeilings[k];
+      save();
+    }
+  });
 
   function renderRatingBadge(ovr) {
     if (ovr == null) return `<span class="rating-badge">Unrated</span>`;
@@ -1148,7 +1158,8 @@ export function createAuction(ctx) {
     session.currentBid = lot.basePrice || 2.0;
     session.leadingTeam = null;
     session.gavelCount = 0;
-    session.autoBidMax = null;
+    const presetCeil = session.watchlistCeilings?.[lot.key];
+    session.autoBidMax = presetCeil != null ? Math.min(presetCeil, userFranchise()?.purse ?? presetCeil) : null;
     session.userPassed = false;
     session.phase = "room";
     bidTimeRemaining = session.bidTimer || 10;
@@ -1215,6 +1226,11 @@ export function createAuction(ctx) {
     save();
 
     // Reset bid timer on bid change or lot change
+    if (room.lotIndex !== oldLot) {
+      const lotKey = room.pool?.[room.lotIndex]?.key;
+      const presetCeil = lotKey ? session.watchlistCeilings?.[lotKey] : null;
+      session.autoBidMax = presetCeil != null ? Math.min(presetCeil, userFranchise()?.purse ?? presetCeil) : null;
+    }
     if (room.serverDriven || room.currentBid > oldBid || room.lotIndex !== oldLot) {
       resetBidTimer();
     }
@@ -1701,6 +1717,7 @@ export function createAuction(ctx) {
       const mode = document.getElementById("mp-host-mode")?.value || session.mode;
       const team = document.getElementById("mp-host-team")?.value || session.userTeam;
       const maxOverseas = +(document.getElementById("mp-host-overseas")?.value || 8);
+      const purseCap = +(document.getElementById("mp-host-purse")?.value || 120);
       const aiEnabled = document.getElementById("mp-host-ai")?.checked ?? true;
       saveDisplayName(playerName);
 
@@ -1715,6 +1732,7 @@ export function createAuction(ctx) {
           pool: session.pool,
           bidTimer: session.bidTimer || 10,
           maxOverseas,
+          purseCap,
           aiEnabled
         })
       })
@@ -2709,6 +2727,14 @@ export function createAuction(ctx) {
                   <button type="button" class="btn small ${(session.bidTimer || 10) === 5 ? 'primary' : 'ghost'}" data-action="auc-select-create-timer" data-timer="5">⚡ 5s (Blitz)</button>
                 </div>
                 <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                  <label class="muted" style="font-size:12px;">Purse Cap:
+                    <select id="mp-host-purse" style="margin-left:4px;padding:4px 8px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:6px;font-size:12px;">
+                      <option value="120" selected>₹120 Cr (Standard)</option>
+                      <option value="150">₹150 Cr (High-Roller)</option>
+                      <option value="80">₹80 Cr (Budget)</option>
+                      <option value="45">₹45 Cr (Mini)</option>
+                    </select>
+                  </label>
                   <label class="muted" style="font-size:12px;">Max Overseas:
                     <select id="mp-host-overseas" style="margin-left:4px;padding:4px 8px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:6px;font-size:12px;">
                       <option value="8" selected>8 (IPL Standard)</option>
@@ -2993,7 +3019,7 @@ export function createAuction(ctx) {
                   <div class="gavel-icon-wrap ${gavelCount > 0 ? "strike" : ""}">${icon("gavel")}</div>
                   <div class="auctioneer-status">
                     <h4>Mallika Sagar · Auctioneer</h4>
-                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(AUCTION_SET_DEFINITIONS.find(s=>s.id===setId(lot,auctionSetCards[lot.key],isMp?mpRoom.mode:session.mode))?.name||lot.set)}</b></span>
+                    <span>Lot #${(isMp ? mpRoom.lotIndex : session.lotIndex) + 1} of ${(isMp ? mpRoom.pool : session.pool).length} · <b style="color:var(--gold)">${esc(AUCTION_SET_DEFINITIONS.find(s=>s.id===setId(lot,auctionSetCards[lot.key],isMp?mpRoom.mode:session.mode))?.name||lot.set)}</b>${(session.watchlist||[]).includes(lot.key)?` <span class="badge star" style="margin-left:6px;">★ Watchlisted</span>`:""}</span>
                   </div>
                 </div>
                 <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">

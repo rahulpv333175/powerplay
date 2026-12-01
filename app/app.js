@@ -529,11 +529,27 @@ function reviewSheet(matches) {
 }
 function scorecard(m) {
   whyMatch = m;
+  const scores = new Map();
+  for (const inn of m.innings || []) {
+    for (const b of inn.batting || []) {
+      const nm = b.player?.name ?? b.name;
+      if (!nm) continue;
+      const pts = (b.runs || 0) + (b.sixes || 0) * 2 + (b.runs >= 50 ? 15 : 0);
+      scores.set(nm, (scores.get(nm) || 0) + pts);
+    }
+    for (const w of inn.bowling || []) {
+      const nm = w.player?.name ?? w.name;
+      if (!nm) continue;
+      const pts = (w.wickets || 0) * 25 - (w.runs || 0) * 0.2;
+      scores.set(nm, (scores.get(nm) || 0) + pts);
+    }
+  }
+  const motm = [...scores.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const tableFor = inn => `<div class="stack"><div class="scroll"><table><thead><tr><th class="l">${esc(label(inn.team))} ${inn.score}/${inn.wickets} (${inn.overs})</th><th class="l"></th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
       ${inn.batting.map(x => `<tr><td class="l">${esc(x.player?.name ?? x.name)}</td><td class="l muted">${esc(x.out ?? "not out")}</td><td><b>${x.runs}</b></td><td>${x.balls}</td><td>${x.fours}</td><td>${x.sixes}</td></tr>`).join("")}</tbody></table></div>
     <div class="scroll"><table><thead><tr><th class="l">Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
       ${inn.bowling.map(x => `<tr><td class="l">${esc(x.player?.name ?? x.name)}</td><td>${Math.floor(x.balls / 6)}${x.balls % 6 ? "." + x.balls % 6 : ""}</td><td>${x.runs}</td><td><b>${x.wickets}</b></td></tr>`).join("")}</tbody></table></div></div>`;
-  return `<div class="row between"><div><h2>${esc(label(m.innings[0].team))} v ${esc(label(m.innings[1].team))}</h2><p class="muted" style="font-size:14px">${esc(m.result.replace(m.winner, label(m.winner)))} · ${esc(m.venue)}</p></div>
+  return `<div class="row between"><div><h2>${esc(label(m.innings[0].team))} v ${esc(label(m.innings[1].team))}</h2><p class="muted" style="font-size:14px">${esc(m.result.replace(m.winner, label(m.winner)))} · ${esc(m.venue)}</p>${motm ? `<span class="badge star" style="margin-top:4px;display:inline-flex;">🏆 Player of the Match: ${esc(motm)}</span>` : ""}</div>
       <button class="btn icon ghost" data-action="close-sheet" aria-label="Close scorecard">${icon("x")}</button></div>
     <div class="row"><button class="btn" data-action="why">${icon("question")} ${whyLabel(m)}</button></div>${post(m)}${m.innings.map(tableFor).join("")}`;
 }

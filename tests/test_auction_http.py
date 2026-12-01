@@ -83,4 +83,22 @@ class HttpTests(unittest.TestCase):
   self.assertEqual(ended['room']['phase'],'summary')
   self.assertIn('ratingSnapshot',ended['room'])
 
+ def test_custom_preset_spectator_and_league_bridge(self):
+  status,created=self.call('/api/auction/create',dict(playerName='Host',team='CSK',mode='mega_2026',bidTimer=5,purseCap=80,maxOverseas=6))
+  self.assertEqual(status,200)
+  code=created['code']
+  self.assertEqual(created['room']['purseCap'],80)
+  self.assertEqual(created['room']['maxOverseas'],6)
+  self.assertLessEqual(created['room']['franchises']['CSK']['purse'],80)
+  status,spec=self.call('/api/auction/join',dict(code=code,playerName='Watcher',spectate=True))
+  self.assertEqual(status,200)
+  self.assertEqual(self.call('/api/auction/act',dict(code=code,action='start'),created['sessionToken'])[0],200)
+  self.assertEqual(self.call('/api/auction/act',dict(code=code,action='chat',text='Nice pick!'),spec['sessionToken'])[0],200)
+  self.assertEqual(self.call('/api/auction/act',dict(code=code,action='bid',amount=2.0),spec['sessionToken'])[0],403)
+  status,sess=self.call('/api/session',dict(name='LeagueHost'))
+  self.assertEqual(status,200)
+  status,league=self.call('/api/rooms/from-auction',dict(token=sess['token'],auctionCode=code,franchises=created['room']['franchises']))
+  self.assertEqual(status,200)
+  self.assertTrue(len(league['code'])>=5)
+
 if __name__=='__main__':unittest.main()

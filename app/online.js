@@ -303,7 +303,29 @@ export function createOnline(ctx) {
             ${others.length > 1 ? `<div class="scrollx" role="group" aria-label="Opponent">${others.map(p => `<button class="chip" data-action="o-scout" data-id="${p.id}" aria-pressed="${p === opp}">${esc(p.name)}</button>`).join("")}</div>` : ""}
             ${others.length > 1 ? `<p class="muted" style="font-size:13px">A change made here goes into your bowling plan against ${esc(opp.name)} only.</p>` : ""}
             ${scoutReport(lineOf(mine), lineOf(opp), opp.name, (others.length > 1 ? room.me.bowlVs[opp.id] : null) ?? room.me.bowl, mine.ready ? null : "o-bowl", others.length > 1 ? opp.id : "")}</div>
-          <div class="panel stack"><h3>Your attack</h3>${attackEditor(lineOf(mine), room.me.bowl, "o-bowl", mine.ready, others.length > 1 ? { tabs: others.map(p => [p.id, p.name]), on: bowlTab, plans: room.me.bowlVs, tab: "o-bowl-tab" } : null)}</div>`; })()}
+          <div class="panel stack"><h3>Your attack</h3>${attackEditor(lineOf(mine), room.me.bowl, "o-bowl", mine.ready, others.length > 1 ? { tabs: others.map(p => [p.id, p.name]), on: bowlTab, plans: room.me.bowlVs, tab: "o-bowl-tab" } : null)}</div>
+          <div class="panel stack"><h3>Trade Window</h3>
+            ${(room.trades || []).filter(t => t.status === "pending" && t.to === room.you).map(t => `
+              <div class="row between" style="padding:8px;border:1px solid var(--line);border-radius:8px;">
+                <span><b>${esc(t.fromName)}</b> offers <b>${esc(card(t.give)?.name || t.give)}</b> for your <b>${esc(card(t.want)?.name || t.want)}</b></span>
+                <div class="row" style="gap:6px;">
+                  <button class="btn primary small" data-action="o-accept-trade" data-id="${esc(t.id)}" ${mine.ready ? "disabled" : ""}>Accept</button>
+                  <button class="btn ghost small" data-action="o-reject-trade" data-id="${esc(t.id)}">Reject</button>
+                </div>
+              </div>
+            `).join("")}
+            ${!mine.ready && opp && !opp.ready ? `
+              <div class="row" style="gap:8px;flex-wrap:wrap;">
+                <select id="o-trade-give" style="flex:1;padding:6px 8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
+                  ${mine.slots.filter(Boolean).map(k => `<option value="${esc(k)}">Give: ${esc(card(k)?.name || k)}</option>`).join("")}
+                </select>
+                <select id="o-trade-want" style="flex:1;padding:6px 8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
+                  ${opp.slots.filter(Boolean).map(k => `<option value="${esc(k)}">For ${esc(opp.name)}'s ${esc(card(k)?.name || k)}</option>`).join("")}
+                </select>
+                <button class="btn ghost small" data-action="o-propose-trade" data-to="${esc(opp.id)}">Propose Trade</button>
+              </div>
+            ` : `<p class="muted" style="font-size:12px">Unlock both team sheets to propose a player trade with ${esc(opp?.name || "an opponent")}.</p>`}
+          </div>`; })()}
         ${banner()}
         <div class="row"><button class="btn primary big" data-action="o-ready" ${mine.ready ? "disabled" : ""}>${mine.ready ? "Waiting for the others" : "Padded up"}</button><span class="muted">${ready} of ${room.players.length} ready</span></div>
       </section>`;
@@ -378,6 +400,14 @@ export function createOnline(ctx) {
     "o-pick"(el) { closeSheet(); act({ type: "pick", key: el.dataset.key, slot: +el.dataset.slot }); return false; },
     "o-venue"(el) { room.me.venue = el.dataset.v; act({ type: "venue", name: el.dataset.v }); },
     "o-ready"() { swapFrom = null; act({ type: "ready" }); return false; },
+    "o-propose-trade"(el) {
+      const give = document.getElementById("o-trade-give")?.value;
+      const want = document.getElementById("o-trade-want")?.value;
+      if (give && want && el.dataset.to) act({ type: "propose-trade", to: el.dataset.to, give, want });
+      return false;
+    },
+    "o-accept-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: true }); return false; },
+    "o-reject-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: false }); return false; },
     "o-reroll"() { act({ type: "reroll" }); return false; },
     "o-rematch"() {   // a new room with the same two players; you are taken straight to it, your opponent is offered it on their results screen
       post(`/api/rooms/${o().code}/act`, { token: o().token, action: { type: "rematch" } }).then(r => { leave(); o().code = r.code; error = ""; connect(); render(); }, e => { error = e.message; render(); });

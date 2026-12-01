@@ -250,6 +250,7 @@ class OnlineService:
                 "phase": "lobby",
                 "players": [self._new_player(s, 0)],
                 "chat": [],
+                "trades": [],
                 "draft": None,
                 "season": None,
                 "matches": [],
@@ -592,6 +593,60 @@ class OnlineService:
                         if sum(is_bowler(self.cards[k]) and plan.get(k)!='off' for k in p['picks'])<5:raise OnlineError('Keep at least five bowlers in the attack.')
                         if vs:p['bowlVs'][vs]=plan
                         else:p['bowl']=plan
+            elif atype == "propose-trade":
+                if r["phase"] != "lineup" or p["ready"]:
+                    raise OnlineError("Unlock your team sheet before proposing a trade.")
+                to_id, give_key, want_key = action.get("to"), action.get("give"), action.get("want")
+                target = next((q for q in r["players"] if q["id"] == to_id and q["id"] != p["id"]), None)
+                if not target:
+                    raise OnlineError("Choose another manager in this room.")
+                if target["ready"]:
+                    raise OnlineError("That manager has already locked their team sheet.")
+                if give_key not in p["slots"] or want_key not in target["slots"]:
+                    raise OnlineError("Choose one player from your XI and one from theirs.")
+                my_new = [want_key if k == give_key else k for k in p["slots"]]
+                their_new = [give_key if k == want_key else k for k in target["slots"]]
+                if not legal_lineup(my_new, self.cards) or not legal_lineup(their_new, self.cards):
+                    raise OnlineError("That swap would make one of the playing XIIs illegal.")
+                trade = {
+                    "id": secrets.token_hex(4),
+                    "from": p["id"],
+                    "fromName": p["name"],
+                    "to": target["id"],
+                    "toName": target["name"],
+                    "give": give_key,
+                    "want": want_key,
+                    "status": "pending",
+                }
+                r.setdefault("trades", []).append(trade)
+                r["trades"] = r["trades"][-20:]
+            elif atype == "respond-trade":
+                if r["phase"] != "lineup":
+                    raise OnlineError("Trades are only allowed before the season starts.")
+                trade = next((t for t in r.get("trades", []) if t["id"] == action.get("id") and t["to"] == p["id"] and t["status"] == "pending"), None)
+                if not trade:
+                    raise OnlineError("Trade offer not found.", 404)
+                if action.get("accept"):
+                    sender = next((q for q in r["players"] if q["id"] == trade["from"]), None)
+                    if not sender or p["ready"] or sender["ready"]:
+                        raise OnlineError("Both team sheets must be unlocked to complete the trade.")
+                    if trade["give"] not in sender["slots"] or trade["want"] not in p["slots"]:
+                        raise OnlineError("One of the players is no longer in the lineup.")
+                    sender_new = [trade["want"] if k == trade["give"] else k for k in sender["slots"]]
+                    my_new = [trade["give"] if k == trade["want"] else k for k in p["slots"]]
+                    if not legal_lineup(sender_new, self.cards) or not legal_lineup(my_new, self.cards):
+                        raise OnlineError("That swap would make one of the playing XIIs illegal.")
+                    sender["slots"] = sender_new
+                    p["slots"] = my_new
+                    sender["picks"] = [trade["want"] if k == trade["give"] else k for k in sender["picks"]]
+                    p["picks"] = [trade["give"] if k == trade["want"] else k for k in p["picks"]]
+                    for q in (sender, p):
+                        q.pop("away", None)
+                        q.get("bowl", {}).pop(trade["give"], None)
+                        q.get("bowl", {}).pop(trade["want"], None)
+                    trade["status"] = "accepted"
+                else:
+                    trade["status"] = "rejected"
             elif atype == "ready":
                 if r["phase"]!="lineup" or not legal_lineup(p["slots"],self.cards):raise OnlineError("Complete a legal playing XII before becoming ready.")
                 p["ready"] = True
@@ -667,6 +722,7 @@ class OnlineService:
             "players": players_view,
             "me": me,
             "chat": r.get("chat", []),
+            "trades": r.get("trades", []),
             "draft": r.get("draft"),
             "season": season_view,
             "rematch": r.get("rematch"),
