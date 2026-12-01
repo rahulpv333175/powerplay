@@ -1,0 +1,16 @@
+Requirement,Feature,Frontend Component,Backend Component,API Endpoint,Verification Status
+FR-01,Homepage & Navigation,app/index.html; app/app.js,server.py,GET /app/,Verified (Playwright)
+FR-02,Player Database & Alias Search,app/app.js (playerGrid),sim/data.json,Static JSON,Verified (Playwright & Node)
+FR-03,Compare Players & Squad Planner,app/auction-features.mjs,N/A,Client-side,Verified (Playwright)
+FR-04,4 Auction Modes,app/auction.js (screens.mode),auction_catalog.py (setup),POST /api/auction/create,Verified (Python & Node)
+FR-05,Sequential Set Progression,app/auction-sets.mjs,auction_sets.py; auction_service.py,GET /api/auction/room,Verified (Python & Playwright)
+FR-06,Auction Player Pool (Hidden Ratings),app/auction.js (updatePoolDOM),auction_service.py (view),GET /api/auction/poll,Verified (Python & Node)
+FR-07,Base Price Resolution,app/auction-2026.mjs,tools/import_2026.py,POST /api/auction/create,Verified (Python)
+FR-08,Canonical Player Names,app/auction.js; app/app.js,tools/build_canonical_names.py,GET /api/auction/room,Verified (Python & Node)
+FR-09,Multiplayer Create/Join/Rename,app/auction.js (mp-hub; mp-lobby),auction_service.py (_identity; rename),POST /api/auction/create; join; act,Verified (Python & Playwright)
+FR-10,5-Min Lobby Countdown & Force-Start,app/auction.js (mp-lobby),auction_service.py (tick; _start_auction),POST /api/auction/act (start),Verified (Python & Node)
+FR-11,Concurrent Bidding & Purse Reserve,app/auction.js (auc-bid),auction_service.py (_bid; can_buy),POST /api/auction/act (bid),Verified (Python HTTP)
+FR-12,powerplay-ovr-v5 Rating Engine,app/app.js (playerCard),tools/rating_model.py,Static JSON,Verified (Python & Node)
+FR-13,Single-Player Draft & Season Mode,app/app.js (draft; season),sim/engine.mjs; sim/league.mjs,Static JSON,Verified (Playwright & Node)
+FR-14,Draft & League Multiplayer,app/online.js,online_service.py,POST /api/rooms; GET /events,Verified (Playwright & Python)
+FR-15,Dual-Backend SQLite/Neon Postgres,N/A,db_store.py,GET /api/health,SQLite Verified; Postgres Pending Live Env

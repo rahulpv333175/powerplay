@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph Client["Browser Client (ES Modules, Vanilla JS/CSS)"]
+    UI["app/index.html + app/app.js"]
+    AUC["app/auction.js (Solo & MP Auction)"]
+    ONL["app/online.js (Draft & League MP)"]
+    DATA["app/auction-data.js + app/auction-2026.mjs + sim/data.json"]
+    LS["localStorage (powerplay_auction_v9, powerplay-private-rooms-v1)"]
+  end
+
+  subgraph Server["Python 3.12 ThreadedTCPServer (server.py)"]
+    AS["AuctionService (auction_service.py)"]
+    CAT["Catalog (auction_catalog.py)"]
+    OS["OnlineService (online_service.py)"]
+    DB["db_store.py (Dual-Backend Adapter)"]
+  end
+
+  subgraph Storage["Persistence"]
+    SQL["SQLite WAL (.data/auctions.sqlite3, online.sqlite3)"]
+    PG["Neon PostgreSQL (DATABASE_URL, JSONB)"]
+  end
+
+  UI --> AUC & ONL & DATA
+  AUC <-->|"REST + 15s Long-Poll"| AS
+  ONL <-->|"REST + SSE"| OS
+  AUC <--> LS
+  AS --> CAT & DB
+  OS --> DB
+  DB -->|"Local/CI"| SQL
+  DB -->|"Production"| PG

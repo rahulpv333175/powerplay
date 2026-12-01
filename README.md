@@ -1,1 +1,58 @@
-# powerplay
+# Powerplay · IPL Mega Auction & Franchise Cricket
+
+**Powerplay** is a real-time multiplayer IPL Mega Auction and Franchise Cricket Simulator built with vanilla ES Modules on the frontend and Python 3.12 (`ThreadedTCPServer`) on the backend.
+
+- **Live App**: https://powerplay-62mk.onrender.com/app/
+- **CI Status**: GitHub Actions (`Powerplay checks`) — Python, Node.js, and Playwright Chromium E2E suites.
+
+---
+
+## Key Features
+
+- **Multiplayer IPL Auction (Core Mode)**:
+  - Create or join private 6-character rooms (`#auction-room=CODE` invite links).
+  - Waiting Lobby with required display names, live name editing, franchise switching, retention management, Ready/Not Ready status, Room Live Chat, **5-minute server-authoritative auto-launch countdown**, and **Host Force-Start** (`Start Auction Anyway?`).
+  - Sequential auction sets (`Marquee Set 1` -> `Marquee Set 2` -> Capped -> Uncapped -> Accelerated), 5s Blitz / 10s Standard shot clocks, Quick Bid, Auto-Bid Ceiling, AI bots for unclaimed franchises, and automatic host migration.
+  - Hidden player ratings during active auctions (`Scouted Talent · Rating Hidden` + backend API stripping + frozen `ratingSnapshot`), revealed upon completion.
+- **4 Auction Formats**:
+  - `IPL 2026 Retentions`, `2026 Mega Auction (Max 6)`, `2026 Full Auction`, and `Legacy Legends Auction`.
+- **Single-Player Draft & Season Mode**:
+  - 12-pick historical franchise pack draft, Playing XII & bowling attack planner, 14-match league against All-Time Franchise XIs, playoffs, ball-by-ball playback, and Career progression.
+- **Draft & League Multiplayer**:
+  - Head-to-Head (best of 5), Mini League (4 teams), and Full League (up to 10 teams) powered by SSE (`online_service.py`).
+- **Player Rating Engine (`powerplay-ovr-v5`)**:
+  - Deterministic, era-normalized, context-adjusted Cricsheet ball-by-ball rating engine (`3,859` audited cards across `2008–2026`) with separate `season` and `auction` evaluation contexts.
+- **Dual-Backend Persistence (`db_store.py`)**:
+  - SQLite WAL for local development/CI and **Neon PostgreSQL** (`DATABASE_URL`) for permanent production room persistence on Render.
+
+---
+
+## Local Development
+
+```bash
+# 1. Install dependencies (optional for local SQLite; required for Postgres)
+pip install -r requirements.txt
+
+# 2. Start the local server
+python server.py
+# Open http://localhost:3000/app/
+```
+
+## Running Tests
+
+```bash
+python -B -X utf8 tests/auction_2026_server.py
+python -B -X utf8 tests/test_auction_http.py
+python -B -X utf8 tests/test_online_http.py
+python -B -X utf8 tests/test_online_service.py
+python -B -X utf8 tests/test_ratings.py
+python -B -X utf8 tools/audit_ratings.py
+node tests/auction-2026.mjs
+node tests/auction-sets.mjs
+node tests/simulation.mjs
+python -B -X utf8 tests/browser_flows.py
+```
+
+## Documentation
+
+Full technical documentation, architecture diagrams, and traceability matrices are available in [docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md](docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md).
