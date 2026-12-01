@@ -8,9 +8,9 @@ ORDER={s['id']:i for i,s in enumerate(SETS)}
 
 def set_id(player,card=None,mode=""):
  card=card or {};supplied=str(player.get('set') or player.get('category') or '').strip()
+ if supplied.lower() in ('acc','accelerated'):return 'ACC'
  if supplied.upper() in ('M1','M2'):return supplied.upper()
  if mode in ('mega_2026','full_2026','mega','full') and card.get('marqueeSet'):return card['marqueeSet']
- if supplied.lower() in ('acc','accelerated'):return 'ACC'
  role=player.get('role') or card.get('role')
  if player.get('isWK') or card.get('wk'):base='WK1'
  elif role=='all-rounder':base='AL1'

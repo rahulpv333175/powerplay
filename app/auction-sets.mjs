@@ -3,9 +3,9 @@ export const AUCTION_SET_DEFINITIONS = [{"id":"M1","name":"Marquee Set 1"},{"id"
 
 export function setId(player, card = {}, mode = "") {
   const supplied = String(player.set || player.category || '').trim();
+  if (/^(ACC|Accelerated)$/i.test(supplied)) return 'ACC';
   if (/^(M1|M2)$/i.test(supplied)) return supplied.toUpperCase();
   if (['mega_2026','full_2026','mega','full'].includes(mode) && card.marqueeSet) return card.marqueeSet;
-  if (/^(ACC|Accelerated)$/i.test(supplied)) return 'ACC';
   const role = player.role || card.role;
   let base;
   if (player.isWK || card.wk) base = 'WK1';

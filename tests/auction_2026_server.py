@@ -189,6 +189,38 @@ class AuctionLiveRegressionTests(AuctionTests):
   self.now+=45
   r2=self.service.create(dict(mode='full_2026',team='MI',playerName='HostB'))
   self.assertAlmostEqual(r2['room']['lobbyDeadline']-r1['room']['lobbyDeadline'],45)
+ def test_host_can_kick_guest_and_free_franchise(self):
+  self.create('full_2026','CSK')
+  guest=self.service.join(dict(code=self.host['code'],team='MI',playerName='GuestKick'))
+  with self.assertRaises(AuctionError) as ctx:
+   self.service.act(dict(code=self.host['code'],action='kick',targetId=self.host['playerId']),guest['sessionToken'])
+  self.assertEqual(ctx.exception.status,403)
+  with self.assertRaises(AuctionError):
+   self.service.act(dict(code=self.host['code'],action='kick',targetId=self.host['playerId']),self.host['sessionToken'])
+  res=self.service.act(dict(code=self.host['code'],action='kick',targetId=guest['playerId']),self.host['sessionToken'])
+  self.assertEqual(len(res['room']['players']),1)
+  with self.assertRaises(AuctionError) as ctx2:
+   self.service.get(self.host['code'],guest['sessionToken'])
+  self.assertEqual(ctx2.exception.status,401)
+  # Freed franchise MI can be joined by a new player
+  rejoined=self.service.join(dict(code=self.host['code'],team='MI',playerName='NewGuest'))
+  self.assertEqual(len(rejoined['room']['players']),2)
+ def test_spectator_mode_accelerated_round_and_custom_settings(self):
+  res=self.service.create(dict(mode='full_2026',team='CSK',playerName='HostSpec',maxOverseas=6,aiEnabled=False))
+  code=res['code'];self.room=self.service.rooms[code]
+  self.assertEqual(res['room']['maxOverseas'],6);self.assertFalse(res['room']['aiEnabled'])
+  self.service.act(dict(code=code,action='start'),res['sessionToken'])
+  spec=self.service.join(dict(code=code,playerName='Watcher',spectate=True))
+  with self.assertRaises(AuctionError) as ctx:
+   self.service.act(dict(code=code,action='bid',lotKey=self.room['pool'][0]['key'],amount=self.room['pool'][0]['basePrice']),spec['sessionToken'])
+  self.assertEqual(ctx.exception.status,403)
+  # Skip first player (goes unsold), end auction, then run accelerated round
+  self.service.act(dict(code=code,action='skip-player',lotKey=self.room['pool'][0]['key']),res['sessionToken'])
+  self.service.act(dict(code=code,action='end-auction',lotKey=self.room['pool'][1]['key']),res['sessionToken'])
+  self.assertEqual(self.room['phase'],'summary')
+  acc=self.service.act(dict(code=code,action='accelerated-round'),res['sessionToken'])
+  self.assertEqual(acc['room']['phase'],'room')
+  self.assertEqual(acc['room']['pool'][acc['room']['lotIndex']]['set'],'ACC')
  def test_skip_preserves_current_sale_and_marks_every_skipped_player(self):
   self.create('full_2026');pool=self.room['pool'];group=pool[0]['set'];expected={p['key'] for p in pool if p['set']==group};p=self.start()
   self.act('bid',amount=p['basePrice']);self.act('skip-set')

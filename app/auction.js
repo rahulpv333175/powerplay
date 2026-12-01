@@ -1683,13 +1683,18 @@ export function createAuction(ctx) {
     },
     "auc-create-room"() {
       const playerName = (document.getElementById("mp-host-name")?.value || "").trim();
+      const errEl = document.getElementById("mp-host-error");
+      const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } else showToast(msg); };
       if (!playerName || playerName.length > 40) {
-        alert("Please enter your display name (1–40 characters) before creating a room.");
+        showErr("Please enter your display name (1–40 characters) before creating a room.");
         document.getElementById("mp-host-name")?.focus();
         return;
       }
+      if (errEl) errEl.hidden = true;
       const mode = document.getElementById("mp-host-mode")?.value || session.mode;
       const team = document.getElementById("mp-host-team")?.value || session.userTeam;
+      const maxOverseas = +(document.getElementById("mp-host-overseas")?.value || 8);
+      const aiEnabled = document.getElementById("mp-host-ai")?.checked ?? true;
       saveDisplayName(playerName);
 
       fetch("/api/auction/create", {
@@ -1701,12 +1706,14 @@ export function createAuction(ctx) {
           mode,
           franchises: session.franchises,
           pool: session.pool,
-          bidTimer: session.bidTimer || 10
+          bidTimer: session.bidTimer || 10,
+          maxOverseas,
+          aiEnabled
         })
       })
       .then(r => r.json())
       .then(data => {
-        if(data.error){alert(data.error);return;}
+        if(data.error){showErr(data.error);return;}
         if (data.code && data.room) {
           session.multiplayer = {
             active: true,
@@ -1766,39 +1773,52 @@ export function createAuction(ctx) {
             </div>
             <input type="hidden" id="mp-join-team" value="${window._joinSelectedTeam || session.userTeam || "CSK"}" />
           </div>
-          <button class="btn primary big" data-action="auc-join-submit" style="margin-top:10px;">
-            ${icon("sign-in")} Join Auction Room
-          </button>
+          <p id="mp-join-error" style="color:var(--hot2);font-size:12px;margin:0;" hidden></p>
+          <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn primary big" style="flex:1;" data-action="auc-join-submit">
+              ${icon("sign-in")} Join Auction Room
+            </button>
+            <button class="btn ghost" data-action="auc-join-spectate">
+              👁️ Watch as Spectator
+            </button>
+          </div>
         </div>
       `, "Join Room");
     },
 
-    "auc-join-submit"() {
+    "auc-join-spectate"() {
+      return actions["auc-join-submit"]({ spectate: true });
+    },
+
+    "auc-join-submit"(opts = {}) {
       const code = document.getElementById("mp-join-code")?.value.trim().toUpperCase();
       const playerName = (document.getElementById("mp-join-name")?.value || "").trim();
       const team = document.getElementById("mp-join-team")?.value || "MI";
+      const errEl = document.getElementById("mp-join-error");
+      const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } else showToast(msg); };
 
       if (!playerName || playerName.length > 40) {
-        alert("Please enter your display name (1–40 characters) before joining.");
+        showErr("Please enter your display name (1–40 characters) before joining.");
         document.getElementById("mp-join-name")?.focus();
         return;
       }
       if (!code) {
-        alert("Please enter a valid room code.");
+        showErr("Please enter a valid 6-character room code.");
         document.getElementById("mp-join-code")?.focus();
         return;
       }
+      if (errEl) errEl.hidden = true;
       saveDisplayName(playerName);
 
       fetch("/api/auction/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, playerName, team })
+        body: JSON.stringify({ code, playerName, team, spectate: !!opts?.spectate })
       })
       .then(r => r.json())
       .then(data => {
         if (data.error) {
-          alert(data.error);
+          showErr(data.error);
           return;
         }
         if (data.room && data.playerId) {
@@ -1861,6 +1881,13 @@ export function createAuction(ctx) {
       if (!name || name.length > 40) { showToast("Enter a display name (1–40 characters)."); return false; }
       saveDisplayName(name);
       mpAct("rename", { name });
+      return false;
+    },
+
+    "auc-mp-kick"(el) {
+      const targetId = el.dataset.pid;
+      if (!targetId) return false;
+      mpAct("kick", { targetId });
       return false;
     },
 
@@ -2089,6 +2116,21 @@ export function createAuction(ctx) {
       closeSheet();
       if(session.multiplayer?.active){mpAct('skip-set');return false;}
       if(currentLot())afterCurrentLot({type:'skip',set:currentLot().set});
+      return false;
+    },
+
+    "auc-accelerated-round"() {
+      if (session.multiplayer?.active) {
+        mpAct("accelerated-round");
+        return false;
+      }
+      if (!session.unsoldList?.length) return false;
+      const acc = session.unsoldList.map(p => ({ ...p, set: "ACC", category: "ACC" }));
+      session.unsoldList = [];
+      session.pool.push(...acc);
+      session.lotIndex = session.pool.length - acc.length - 1;
+      session.gavelCount = -1;
+      nextLot();
       return false;
     },
 
@@ -2577,6 +2619,19 @@ export function createAuction(ctx) {
                   <button type="button" class="btn small ${(session.bidTimer || 10) === 10 ? 'primary' : 'ghost'}" data-action="auc-select-create-timer" data-timer="10">⏱️ 10s (Standard)</button>
                   <button type="button" class="btn small ${(session.bidTimer || 10) === 5 ? 'primary' : 'ghost'}" data-action="auc-select-create-timer" data-timer="5">⚡ 5s (Blitz)</button>
                 </div>
+                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                  <label class="muted" style="font-size:12px;">Max Overseas:
+                    <select id="mp-host-overseas" style="margin-left:4px;padding:4px 8px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:6px;font-size:12px;">
+                      <option value="8" selected>8 (IPL Standard)</option>
+                      <option value="6">6</option>
+                      <option value="10">10</option>
+                    </select>
+                  </label>
+                  <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px;">
+                    <input type="checkbox" id="mp-host-ai" checked /> AI Bots for empty teams
+                  </label>
+                </div>
+                <p id="mp-host-error" style="color:var(--hot2);font-size:12px;margin:0;" hidden></p>
                 <button class="btn primary full" data-action="auc-create-room" style="margin-top:6px;">
                   ${icon("play")} Create Room
                 </button>
@@ -2694,6 +2749,7 @@ export function createAuction(ctx) {
                           <span class="muted" style="font-size:12px">${f?.retentions?.length || 0} Retained</span>
                           <span class="badge ${p.online === false ? "warn" : p.ready ? "ok" : ""}">${p.online === false ? "Disconnected" : p.ready ? "✓ Ready" : "Not Ready"}</span>
                           <span class="muted" style="font-size:12px">${formatPurse(f?.purse || 120)}</span>
+                          ${isHost && !p.isHost ? `<button type="button" class="btn ghost small" data-action="auc-mp-kick" data-pid="${esc(p.id)}" style="color:var(--hot2);padding:2px 8px;font-size:11px;">Kick</button>` : ""}
                         </span>
                       </div>
                     `;
@@ -2828,7 +2884,9 @@ export function createAuction(ctx) {
       // Squad limits and overseas safety checks
       const userSquad = user?.squad || [];
       const overseasCount = userSquad.filter(p => p.overseas).length;
-      const isOverseasCapped = lot.overseas && overseasCount >= 8;
+      const maxOverseas = (isMp && mpRoom?.maxOverseas) ? mpRoom.maxOverseas : 8;
+      const isOverseasCapped = lot.overseas && overseasCount >= maxOverseas;
+      const isSpectator = isMp && mpRoom?.players?.find(p => p.id === session.multiplayer.playerId)?.spectator;
       const isSquadCapped = userSquad.length >= 25;
       const neededSlots = Math.max(0, 18 - userSquad.length - 1);
       const minReserve = +(neededSlots * 0.30).toFixed(2);
@@ -2960,7 +3018,7 @@ export function createAuction(ctx) {
 
             <!-- User Bidding Controls -->
             <div class="bidding-controls">
-              ${isSold || isUnsold ? `
+              ${isSpectator ? `<p class="muted" style="text-align:center;font-size:13px;">👁️ You are watching this auction as a spectator.</p>` : isSold || isUnsold ? `
                 <div class="row" style="justify-content:center;gap:12px;align-items:center;">
                   ${!isMp || isHost ? `<button class="paddle-btn-primary" data-action="auc-next-lot">${icon("skip-forward")} Next Player</button>` : ''}
                   <button class="btn ghost" data-action="auc-squad-view">${icon("users-three")} View Squad</button>
@@ -3176,17 +3234,34 @@ export function createAuction(ctx) {
     // 6. Post-Auction Summary & Records
     summary() {
       const topBuys = [...session.soldList].sort((a, b) => b.price - a.price).slice(0, 10);
+      const bestValue = [...session.soldList].filter(p => (p.overall || 0) >= 75).sort((a, b) => ((b.overall || 75) / Math.max(0.3, b.price)) - ((a.overall || 75) / Math.max(0.3, a.price)))[0];
+      const topSquad = Object.values(session.franchises).map(f => ({
+        name: f.name,
+        avg: f.squad.length ? +(f.squad.reduce((s, p) => s + (p.overall || 70), 0) / f.squad.length).toFixed(1) : 0,
+        count: f.squad.length
+      })).sort((a, b) => b.avg - a.avg)[0];
+      const isMp = session.multiplayer?.active;
+      const isHost = !isMp || session.multiplayer.room?.players?.find(p => p.id === session.multiplayer.playerId)?.isHost;
+      const hasUnsold = (session.unsoldList?.length || 0) > 0;
       return `
         <div class="auction-hub">
           <div class="auction-hero">
             <span class="auction-badge">${icon("trophy")} Auction Complete</span>
             <h1>The Hammer Has Fallen!</h1>
             <p>All sets and lots have concluded. All 10 franchises have finalized their rosters for the upcoming IPL tournament season.</p>
-            <div class="row" style="gap:12px">
+            <div class="row" style="gap:12px;flex-wrap:wrap;">
               <button class="btn primary big" data-action="auc-squad-view">${icon("users-three")} Manage Squad & Play Season</button>
+              ${hasUnsold && isHost ? `<button class="btn ghost" data-action="auc-accelerated-round">⚡ Accelerated Round (${session.unsoldList.length} Unsold)</button>` : ""}
               <button class="btn ghost" data-action="auc-hub">${icon("house")} Auction Hub</button>
             </div>
           </div>
+          ${topBuys.length ? `
+            <div class="kpis">
+              <div class="kpi"><b>${esc(topBuys[0].name)}</b><span>Most Expensive (${formatPurse(topBuys[0].price)})</span></div>
+              ${bestValue ? `<div class="kpi"><b>${esc(bestValue.name)}</b><span>Best Value (${bestValue.overall} OVR @ ${formatPurse(bestValue.price)})</span></div>` : ""}
+              ${topSquad ? `<div class="kpi"><b>${esc(topSquad.name)}</b><span>Top Squad (${topSquad.avg} Avg OVR)</span></div>` : ""}
+            </div>
+          ` : ""}
 
           <div class="stack" style="gap:14px">
             <h2>Top Buys of the Auction</h2>

@@ -65,7 +65,7 @@ class AuctionService:
   if not pid:raise AuctionError('Rejoin this room with your private room session.',401)
   p=next(p for p in r['players'] if p['id']==pid);p['lastSeen']=self.clock();return p
  def view(self,r):
-  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed','lobbyDeadline']
+  keys=['code','hostId','mode','phase','franchises','pool','lotIndex','currentBid','leadingTeam','leadingPlayer','gavelCount','history','chat','soldList','unsoldList','version','bidTimer','timerStart','speed','lobbyDeadline','maxOverseas','aiEnabled']
   result={k:copy.deepcopy(r.get(k)) for k in keys};result['players']=[{k:v for k,v in p.items() if k!='lastSeen'}|{'online':self.clock()-p['lastSeen']<35} for p in r['players']]
   if r['phase'] in ('lobby','room'):
    for p in result['pool']+result['unsoldList']:
@@ -91,12 +91,19 @@ class AuctionService:
    while code in self.rooms:code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
    snap={p['key']:{'overall':p.get('overall'),'bat':p.get('bat'),'bowl':p.get('bowl')} for p in pool}
    now=self.clock()
-   r=dict(code=code,hostId='',mode=body.get('mode','retentions_2026'),phase='lobby',players=[],franchises=f,pool=pool,ratingSnapshot=snap,lotIndex=0,currentBid=pool[0]['basePrice'] if pool else .3,leadingTeam=None,leadingPlayer=None,gavelCount=0,history=[],chat=[],soldList=[],unsoldList=[],version=1,bidTimer=timer,timerStart=now,lobbyDeadline=now+300,speed='normal',_sessions={},_events=[],paused=False,cond=threading.Condition(threading.RLock()))
+   r=dict(code=code,hostId='',mode=body.get('mode','retentions_2026'),phase='lobby',players=[],franchises=f,pool=pool,ratingSnapshot=snap,lotIndex=0,currentBid=pool[0]['basePrice'] if pool else .3,leadingTeam=None,leadingPlayer=None,gavelCount=0,history=[],chat=[],soldList=[],unsoldList=[],version=1,bidTimer=timer,timerStart=now,lobbyDeadline=now+300,maxOverseas=min(10,max(4,int(body.get('maxOverseas',8)))),aiEnabled=bool(body.get('aiEnabled',True)),speed='normal',_sessions={},_events=[],paused=False,cond=threading.Condition(threading.RLock()))
    p,token=self._identity(r,body.get('playerName','Host'),team,True);r['hostId']=p['id'];self._chat(r,f'Room {code} created. 5-minute lobby countdown started.');self._saved[code]=self.store.save(r);self.rooms[code]=r
   return dict(code=code,playerId=p['id'],sessionToken=token,room=self.view(r))
  def join(self,body):
   r=self._room(body.get('code',''))
   with r['cond']:
+   if body.get('spectate'):
+    clean=(body.get('playerName') or 'Spectator').strip()[:40] or 'Spectator'
+    pid=secrets.token_hex(8);token=secrets.token_urlsafe(32)
+    r['players'].append(dict(id=pid,name=clean,team='',isHost=False,ready=True,spectator=True,lastSeen=self.clock()))
+    r['_sessions'][pid]=self.hash_token(token)
+    self._chat(r,f"{clean} joined as a spectator.");self._commit(r)
+    return dict(playerId=pid,sessionToken=token,room=self.view(r))
    if r['phase']!='lobby':raise AuctionError('This auction has started. Use Resume with your existing room session.')
    taken={p['team'] for p in r['players']};available=[t for t in r['franchises'] if t not in taken]
    if not available:raise AuctionError('All franchises are occupied.')
@@ -114,9 +121,9 @@ class AuctionService:
  @staticmethod
  def next_bid(value):return round(value+(.05 if value<1 else .1 if value<2 else .2 if value<5 else .5),2)
  def lot(self,r):return r['pool'][r['lotIndex']] if r['lotIndex']<len(r['pool']) else None
- def can_buy(self,f,lot,amount):
+ def can_buy(self,f,lot,amount,max_overseas=8):
   reserve=max(0,18-len(f['squad'])-1)*.3
-  return len(f['squad'])<25 and not(lot.get('overseas') and sum(bool(p.get('overseas')) for p in f['squad'])>=8) and amount<=round(f['purse']-reserve,2) and not any(p['key']==lot['key'] for p in f['squad'])
+  return len(f['squad'])<25 and not(lot.get('overseas') and sum(bool(p.get('overseas')) for p in f['squad'])>=max_overseas) and amount<=round(f['purse']-reserve,2) and not any(p['key']==lot['key'] for p in f['squad'])
  @staticmethod
  def valid_jump(expected,amount,step):
   return abs((amount-expected)/step-round((amount-expected)/step))<.001
@@ -178,8 +185,9 @@ class AuctionService:
    r['phase']='summary';self._chat(r,'Host ended the auction. Affordable available players completed incomplete playing squads.')
 
  def _ai(self,r):
-  lot=self.lot(r);amount=self.next_bid(r['currentBid']) if r['leadingTeam'] else lot['basePrice'];humans={p['team'] for p in r['players']}
-  candidates=[f for t,f in r['franchises'].items() if t not in humans and t!=r['leadingTeam'] and self.can_buy(f,lot,amount) and self.valuation(f,lot)>=amount]
+  if not r.get('aiEnabled',True):return False
+  lot=self.lot(r);amount=self.next_bid(r['currentBid']) if r['leadingTeam'] else lot['basePrice'];humans={p['team'] for p in r['players'] if not p.get('spectator')}
+  candidates=[f for t,f in r['franchises'].items() if t not in humans and t!=r['leadingTeam'] and self.can_buy(f,lot,amount,r.get('maxOverseas',8)) and self.valuation(f,lot)>=amount]
   if candidates:
    f=max(candidates,key=lambda f:self.valuation(f,lot));self._bid(r,f['code'],amount,'AI');return True
   r['_aiAt']=self.clock()+2;return False
@@ -217,9 +225,11 @@ class AuctionService:
  def act(self,body,token):
   r=self._room(body.get('code',''))
   with r['cond']:
-   p=self._member(r,token);action=body.get('action');host=p['id']==r['hostId'];f=r['franchises'][p['team']]
+   p=self._member(r,token);action=body.get('action');host=p['id']==r['hostId']
+   if p.get('spectator') and action!='chat':raise AuctionError('Spectators cannot perform auction actions.',403)
+   f=r['franchises'].get(p['team'])
    if body.get('playerId') and body['playerId']!=p['id']:raise AuctionError('Room session does not own this player.',403)
-   host_actions={'start','start-auction','next-lot','skip-player','skip-set','end-auction','set-bid-timer','pause','resume-clock'}
+   host_actions={'start','start-auction','next-lot','skip-player','skip-set','end-auction','set-bid-timer','pause','resume-clock','kick','accelerated-round'}
    if action in host_actions and not host:raise AuctionError('Only the host can do that.',403)
    if body.get('lotKey') and self.lot(r) and body['lotKey']!=self.lot(r)['key']:raise AuctionError('The auction moved to another lot.',409)
    if action=='chat':
@@ -231,6 +241,14 @@ class AuctionService:
     if not 1<=len(clean)<=40:raise AuctionError('Enter a display name (1–40 characters).')
     if any(q['id']!=p['id'] and q['name'].lower()==clean.lower() for q in r['players']):raise AuctionError('That display name is already taken in this room.')
     old=p['name'];p['name']=clean;self._chat(r,f"{old} is now {clean}.")
+   elif action=='kick':
+    target_id=body.get('targetId')
+    if target_id==r['hostId']:raise AuctionError('The host cannot kick themselves.')
+    kicked=next((q for q in r['players'] if q['id']==target_id),None)
+    if not kicked:raise AuctionError('Player not found in this room.',404)
+    r['players']=[q for q in r['players'] if q['id']!=target_id]
+    r['_sessions'].pop(target_id,None)
+    self._chat(r,f"{kicked['name']} was removed from the room by the host.")
    elif action=='switch-team':
     team=body.get('team')
     if r['phase']!='lobby' or team not in r['franchises'] or any(q['team']==team for q in r['players'] if q['id']!=p['id']):raise AuctionError('That franchise is unavailable.')
@@ -285,6 +303,11 @@ class AuctionService:
    elif action=='end-auction':
     if r['phase']!='room':raise AuctionError('No active auction.')
     self._request_control(r,dict(type='end'))
+   elif action=='accelerated-round':
+    if r['phase']!='summary' or not r.get('unsoldList'):raise AuctionError('No unsold players available for an accelerated round.')
+    acc=[dict(x,set='ACC',category='ACC') for x in r['unsoldList']]
+    r['unsoldList']=[];r['pool'].extend(acc);r['phase']='room';r['lotIndex']=len(r['pool'])-len(acc)-1;self._next(r)
+    self._chat(r,f"Accelerated Round started with {len(acc)} unsold players!")
    elif action in ('pause','resume-clock'):
     if r['phase']!='room':raise AuctionError('No active auction.')
     if (action=='pause' and r.get('paused')) or (action=='resume-clock' and not r.get('paused')):return dict(ok=True,room=self.view(r))

@@ -1,3 +1,4 @@
+import gzip
 import http.server
 import socketserver
 import mimetypes
@@ -127,7 +128,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-store' if self.path.startswith('/api/') else 'no-cache')
         super().end_headers()
     def reply(self,value,status=200):
-        body=json.dumps(value,allow_nan=False).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+        body=json.dumps(value,allow_nan=False).encode()
+        self.send_response(status);self.send_header('Content-Type','application/json')
+        if len(body)>1024 and 'gzip' in self.headers.get('Accept-Encoding',''):
+            body=gzip.compress(body,compresslevel=5);self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding')
+        self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def token(self):
         value=self.headers.get('Authorization','');return value[7:] if value.startswith('Bearer ') else ''
     def _sse_room(self,code,token):
@@ -169,6 +174,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             clean=unquote(path);target=(ROOT/clean.lstrip('/')).resolve()
             allowed=clean in ('/','/index.html','/favicon.ico') or clean.startswith(('/app/','/sim/'))
             if not allowed or not target.is_relative_to(ROOT) or any(x.startswith('.') for x in target.relative_to(ROOT).parts):return self.send_error(404)
+            if target.is_file() and target.suffix in ('.json','.js','.mjs','.css','.html','.svg') and target.stat().st_size>1024 and 'gzip' in self.headers.get('Accept-Encoding',''):
+                raw=target.read_bytes();comp=gzip.compress(raw,compresslevel=5);ctype=self.guess_type(str(target))
+                self.send_response(200);self.send_header('Content-Type',ctype);self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding');self.send_header('Content-Length',str(len(comp)));self.end_headers();self.wfile.write(comp);return
             return super().do_GET()
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
