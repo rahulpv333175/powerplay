@@ -164,6 +164,7 @@ body::after { display:none; }
 .sheet-in > * { flex-shrink:0; }
 .ret-candidate-grid { flex:none; min-height:240px; max-height:none !important; overflow:visible !important; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)) !important; }
 .team-logo { object-fit:contain; flex-shrink:0; width:52px; height:52px; }
+.crest.official { clip-path:none; background:none; }
 .crest .team-logo { width:100%;height:100%;padding:4px; }
 /* Franchise identity is global: dialogs are siblings of the app, and match screens
    keep the same tokens after the auction hands its squad to the season. */

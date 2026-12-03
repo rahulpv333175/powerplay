@@ -152,7 +152,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
         self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.send_header('Connection','keep-alive');self.end_headers()
         self.connection.settimeout(20)
-        cond=ONLINE_SERVICE.conds[r['code']];last_ver=-1
+        cond=ONLINE_SERVICE.conds[r['code']];last_ver=-1;last_key=None
         try:
             while True:
                 refused=False
@@ -163,8 +163,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         message=f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode();refused=True
                     else:
                         ver=r.get('version',0)
-                        if ver!=last_ver:
-                            last_ver=ver;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
+                        key=('season',r.get('publicVersion',ver),p.get('seasonStep',0)) if r['phase'] in ('season','done') else ver
+                        last_ver=ver
+                        if key!=last_key:
+                            last_key=key;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
                             message=f"data: {payload}\n\n".encode()
                         else:message=b": ping\n\n"
                     closed=r.get('closed')
@@ -235,6 +237,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class ThreadedTCPServer(socketserver.ThreadingMixIn,socketserver.TCPServer):
     allow_reuse_address=True
     daemon_threads=True
+    # Browsers open many asset connections together, especially during room joins.
+    request_queue_size=128
 if __name__=='__main__':
     AUCTION_SERVICE.start()
     try:

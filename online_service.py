@@ -84,10 +84,13 @@ class OnlineService:
         else:
             self.rooms.pop(code, None);self.conds.pop(code, None)
 
-    def _save_room(self, r, extra=(), session_updates=None):
+    def _save_room(self, r, extra=(), session_updates=None, private=False):
         rooms = [r, *extra]
         try:
-            for room in rooms:room["version"] = room.get("version", 0) + 1
+            for room in rooms:
+                room.setdefault('publicVersion', room.get('version', 0))
+                room['version'] = room.get('version', 0) + 1
+                if not private:room['publicVersion'] = room['version']
             bodies = {room["code"]: json.dumps(room, allow_nan=False) for room in rooms}
             sessions = {token: json.dumps(s, allow_nan=False) for token, s in (session_updates or {}).items()}
             self.store.save_batch(bodies,sessions)
@@ -796,8 +799,8 @@ class OnlineService:
             if r['phase']=='done' and not r.get('resultsRecorded'):
                 with self.lock:
                     session_updates=self._record_results(r,persist=False)
-                    self._save_room(r,session_updates=session_updates)
-            else:self._save_room(r,session_updates=session_updates)
+                    self._save_room(r,session_updates=session_updates,private=atype=='next')
+            else:self._save_room(r,session_updates=session_updates,private=atype=='next')
             return {"ok": True, "room": self.view(r, p['id'])} if atype == 'next' else {"ok": True}
 
     def matches(self, code, body):

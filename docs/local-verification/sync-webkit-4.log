@@ -1,0 +1,8 @@
+Checking 4 concurrent webkit browsers on http://127.0.0.1:57106
+PASS: all five actual historical logos decode and render on dark and light backgrounds
+PASS: 4 simultaneous browsers each opened its own fixture; one shared matchday, duplicate tap ignored
+PASS: completion updates each dashboard; a faster browser cannot replace slower playback or skip its next match
+PASS: SSE arriving before a delayed HTTP response opens exactly the requested match
+PASS: lost response and refresh preserve independent positions and recover the committed match without duplicates
+PASS: every browser converged to identical final scores, standings and champion; profile records counted once
+{"browser": "webkit", "users": 4, "passed": true, "matches": 13, "firstRoundSharedFixtures": 2, "oneMatchToPlaybackSeconds": {"min": 0.989, "max": 3.333}, "batchSimulationSeconds": {"min": 1.516, "max": 2.427}, "errors": [], "expectedErrors": ["Deliberately aborted one committed simulation response", "Expected request failure: Blocked by Web Inspector"], "champion": "Kolkata Knight Riders"}

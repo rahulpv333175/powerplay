@@ -1,0 +1,21 @@
+{
+  "browser": "chromium",
+  "users": 10,
+  "passed": true,
+  "matches": 74,
+  "firstRoundSharedFixtures": 5,
+  "oneMatchToPlaybackSeconds": {
+    "min": 0.952,
+    "max": 3.306
+  },
+  "batchSimulationSeconds": {
+    "min": 1.152,
+    "max": 4.774
+  },
+  "errors": [],
+  "expectedErrors": [
+    "Deliberately aborted one committed simulation response",
+    "Expected request failure: net::ERR_ABORTED"
+  ],
+  "champion": "Sunrisers Hyderabad"
+}

@@ -1,6 +1,7 @@
 """Parallel phones consume one shared, persisted matchday at their own pace."""
 import copy
 import os
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -71,6 +72,69 @@ class ParallelSimulation(unittest.TestCase):
         self.assertEqual(self.view()['seasonStep'], 1)
         self.assertEqual(self.view(1)['seasonStep'], 0)
         self.assertEqual(self.view(1)['season']['last'], [])
+
+    def test_same_manager_ten_concurrent_retries_commit_once(self):
+        self.room()
+        barrier = threading.Barrier(10)
+        def retry(_):
+            barrier.wait()
+            return self.play(step=0)
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            responses = list(pool.map(retry, range(10)))
+        self.assertEqual(len(self.r['matches']), 2)
+        self.assertTrue(all(r['room']['seasonStep'] == 1 for r in responses))
+        self.assertEqual(self.view(1)['seasonStep'], 0)
+
+    def test_private_progress_preserves_public_revision(self):
+        self.room()
+        revision = self.r['publicVersion']
+        self.play(); self.play(1)
+        self.assertEqual(self.r['publicVersion'], revision)
+        self.service.act(self.code, {'token':self.ids[0]['token'], 'action':{'type':'say','text':'Shared update'}})
+        self.assertGreater(self.r['publicVersion'], revision)
+
+    def test_sim_all_and_play_match_overlap_without_skipping_slow_manager(self):
+        self.room()
+        barrier = threading.Barrier(2)
+        def play(who):
+            barrier.wait()
+            return self.play(who, step=0, all=who == 0)
+        with patch.object(self.service, '_sim_season', wraps=self.service._sim_season) as engine:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(play, (0, 1)))
+            self.assertEqual(engine.call_count, 6)
+        self.assertEqual(len(self.r['matches']), 12)
+        self.assertEqual(self.view()['seasonStep'], 6)
+        self.assertEqual(self.view(1)['seasonStep'], 1)
+        self.assertTrue(all(row['played'] == 1 for row in self.view(1)['season']['standings']))
+
+    def test_storage_failure_restores_match_cache_and_progress(self):
+        self.room()
+        before = copy.deepcopy(self.r)
+        with patch.object(self.service.store, 'save_batch', side_effect=sqlite3.OperationalError('disk unavailable')):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.play()
+        self.assertEqual(self.r, before)
+        self.play(step=0)
+        self.assertEqual(len(self.r['matches']), 2)
+        self.assertEqual(self.view()['seasonStep'], 1)
+
+    def test_concurrent_rooms_keep_independent_progress(self):
+        self.room(); first_code, first_ids = self.code, self.ids
+        self.room(); second_code, second_ids = self.code, self.ids
+        requests = [(code, identity) for code, ids in ((first_code,first_ids),(second_code,second_ids)) for identity in ids]
+        barrier = threading.Barrier(len(requests))
+        def play(item):
+            code, identity = item
+            barrier.wait()
+            return self.service.act(code, {'token':identity['token'], 'action':{'type':'next','expectedStep':0}})
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            responses = list(pool.map(play, requests))
+        self.assertTrue(all(r['room']['seasonStep'] == 1 for r in responses))
+        for code in (first_code,second_code):
+            room = self.service.rooms[code]
+            self.assertEqual(len(room['matches']), 2)
+            self.assertTrue(all(p['seasonStep'] == 1 for p in room['players']))
 
     def test_slow_phone_can_play_every_round_after_fast_phone_finishes(self):
         self.room()

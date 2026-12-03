@@ -34,6 +34,7 @@ const TEAMS = { "Chennai Super Kings": ["CSK", "#f2a900", "#123f92", "#fff3b0"],
 const CITY = { "Chennai Super Kings": "CHE", "Mumbai Indians": "MUM", "Royal Challengers Bengaluru": "BLR", "Kolkata Knight Riders": "KOL", "Sunrisers Hyderabad": "HYD", "Rajasthan Royals": "JAI",
   "Delhi Capitals": "DEL", "Punjab Kings": "PJB", "Gujarat Titans": "AHM", "Lucknow Super Giants": "LKO", "Deccan Chargers": "DEC", "Pune Warriors": "PNE", "Rising Pune Supergiant": "PNE",
   "Gujarat Lions": "RJK", "Kochi Tuskers Kerala": "KOC" };
+const TEAM_ALIASES = { "Pune Warriors India": "Pune Warriors", "Rising Pune Supergiants": "Rising Pune Supergiant", "Deccan Chargers Hyderabad": "Deccan Chargers" };
 let neutral = false;
 try { neutral = localStorage.getItem("powerplay-neutral") === "1"; } catch {}   // remembered, so the launch screen is right before the server answers
 const league = () => (neutral ? "T20" : "IPL");
@@ -438,8 +439,8 @@ function post(m) {
 }
 // a side's crest: its emblem on its colours (your own side wears the house colours; other drafted sides get a colour from their name)
 function badge(t, big = false) {
-  const officialCode = TEAMS[t]?.[0];
-  if (officialCode && ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG","DCH","PWI","RPS","GL","KTK"].includes(officialCode)) return `<span class="crest ${big ? "big" : ""}"><img class="team-logo" src="icons/teams/${officialCode}.svg" alt="${esc(t)} logo"></span>`;
+  const officialCode = (TEAMS[t] ?? TEAMS[TEAM_ALIASES[t]])?.[0];
+  if (officialCode && ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG","DCH","PWI","RPS","GL","KTK"].includes(officialCode)) return `<span class="crest official ${big ? "big" : ""}"><img class="team-logo" src="icons/teams/${officialCode}.svg" alt="${esc(t)} logo"></span>`;
   const mine = t === state.name, theirs = mine ? null : online?.kitOf(t);   // another player's club, in a room
   let k = mine ? kit(t) : theirs?.a ? theirs : side(t);
   if (!TEAMS[t] && !mine && !theirs?.a) { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 360; k = { a: `hsl(${h} 62% 46%)`, b: `hsl(${h} 70% 16%)` }; }

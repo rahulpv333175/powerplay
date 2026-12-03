@@ -32,6 +32,9 @@ jobs:
       - run: pip install playwright
       - run: sudo apt-get update && python -m playwright install --with-deps chromium
       - run: python -B -X utf8 tests/browser_flows.py
+      - run: python -B -X utf8 tests/browser_sync.py
+        env:
+          POWERPLAY_SYNC_USERS: '10'
 
   deploy:
     needs: gameplay

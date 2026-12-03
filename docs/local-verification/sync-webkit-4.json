@@ -1,0 +1,21 @@
+{
+  "browser": "webkit",
+  "users": 4,
+  "passed": true,
+  "matches": 13,
+  "firstRoundSharedFixtures": 2,
+  "oneMatchToPlaybackSeconds": {
+    "min": 0.989,
+    "max": 3.333
+  },
+  "batchSimulationSeconds": {
+    "min": 1.516,
+    "max": 2.427
+  },
+  "errors": [],
+  "expectedErrors": [
+    "Deliberately aborted one committed simulation response",
+    "Expected request failure: Blocked by Web Inspector"
+  ],
+  "champion": "Kolkata Knight Riders"
+}

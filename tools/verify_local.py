@@ -17,6 +17,7 @@ checks=[(name,[sys.executable,'-B','-X','utf8','tests/'+name],{}) for name in py
 checks.append(('rating-audit',[sys.executable,'-B','-X','utf8','tools/audit_ratings.py'],{}))
 checks.extend((name,['node','tests/'+name]+(['--check'] if name=='simulation-calibration.mjs' else []),{}) for name in node_tests)
 checks.extend(('browser-'+name,[sys.executable,'-B','-X','utf8','tests/browser_flows.py'],{'POWERPLAY_BROWSER':name}) for name in ('chromium','firefox','webkit'))
+checks.append(('browser-sync-chromium',[sys.executable,'-B','-X','utf8','tests/browser_sync.py'],{'POWERPLAY_BROWSER':'chromium','POWERPLAY_SYNC_USERS':'10'}))
 results=[]
 for name,command,extra in checks:
     with tempfile.TemporaryDirectory() as folder:

@@ -8,5 +8,10 @@
   "DC": "https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F1396%2Ficon-dark.svg",
   "PBKS": "https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F2040%2Ficon-dark.svg",
   "GT": "https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F2879%2Ficon-dark.svg",
-  "LSG": "https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F2880%2Ficon-dark.svg"
+  "LSG": "https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F2880%2Ficon-dark.svg",
+  "KTK": "https://upload.wikimedia.org/wikipedia/en/9/96/Kochi_Tuskers_Kerala_Logo.svg",
+  "GL": "https://upload.wikimedia.org/wikipedia/en/c/c4/Gujarat_Lions.png",
+  "DCH": "https://upload.wikimedia.org/wikipedia/en/a/a6/HyderabadDeccanChargers.png",
+  "RPS": "https://upload.wikimedia.org/wikipedia/en/9/9a/Rising_Pune_Supergiant.png",
+  "PWI": "https://upload.wikimedia.org/wikipedia/en/4/4a/Pune_Warriors_India_IPL_Logo.png"
 }

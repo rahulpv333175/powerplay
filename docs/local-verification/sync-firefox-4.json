@@ -1,0 +1,21 @@
+{
+  "browser": "firefox",
+  "users": 4,
+  "passed": true,
+  "matches": 13,
+  "firstRoundSharedFixtures": 2,
+  "oneMatchToPlaybackSeconds": {
+    "min": 0.745,
+    "max": 1.914
+  },
+  "batchSimulationSeconds": {
+    "min": 0.799,
+    "max": 1.346
+  },
+  "errors": [],
+  "expectedErrors": [
+    "Deliberately aborted one committed simulation response",
+    "Expected request failure: NS_ERROR_ABORT"
+  ],
+  "champion": "Kolkata Knight Riders"
+}
