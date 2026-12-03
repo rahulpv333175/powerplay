@@ -1,5 +1,7 @@
 # Powerplay local end-to-end test report
 
+Latest recheck: **19/20 groups passed**, with an unresolved intermittent Chromium invite timeout. See [the recheck](docs/local-verification/RECHECK.md). The all-pass figures below describe the earlier run.
+
 Report finalized: **2026-12-03**, Asia/Calcutta. Environment: Windows, Python 3.12.10, Node v22.23.4, Playwright 1.65.1. Local browser binaries: **Chromium 159.0.8154.6**, **Firefox 159.0**, **WebKit 27.2**.
 
 All browser journeys use localhost on disposable ports with temporary SQLite room/session databases. The local runner disables external database and sign-in configuration. No Render sign-in, deployment, production request or external account operation was performed.

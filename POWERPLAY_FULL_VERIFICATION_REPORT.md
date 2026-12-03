@@ -1,5 +1,7 @@
 # Powerplay full local verification report
 
+Latest recheck: **19/20 groups passed**, with an unresolved intermittent Chromium invite timeout. See [the recheck](docs/local-verification/RECHECK.md). The 20/20 figures below describe the earlier run.
+
 Report finalized: **2026-12-03**, Asia/Calcutta. The supplied prompt, PROJECT_CONTEXT.md, earlier reports, recent commits through 40a1d22 and the starting uncommitted auction fix were reviewed. Current local source is authoritative. No Render sign-in, production comparison, deployment, push or external account operation was performed.
 
 ## Inventory and actual evidence

@@ -8,7 +8,7 @@
       "tests/auction_2026_server.py"
     ],
     "exitCode": 0,
-    "seconds": 6.225,
+    "seconds": 7.344,
     "tests": 40,
     "log": "auction_2026_server.py.log"
   },
@@ -21,7 +21,7 @@
       "tests/test_auction_http.py"
     ],
     "exitCode": 0,
-    "seconds": 3.549,
+    "seconds": 3.801,
     "tests": 4,
     "log": "test_auction_http.py.log"
   },
@@ -34,7 +34,7 @@
       "tests/test_online_http.py"
     ],
     "exitCode": 0,
-    "seconds": 1.409,
+    "seconds": 1.428,
     "tests": 1,
     "log": "test_online_http.py.log"
   },
@@ -47,7 +47,7 @@
       "tests/test_online_service.py"
     ],
     "exitCode": 0,
-    "seconds": 1.774,
+    "seconds": 1.872,
     "tests": 4,
     "log": "test_online_service.py.log"
   },
@@ -60,7 +60,7 @@
       "tests/test_ratings.py"
     ],
     "exitCode": 0,
-    "seconds": 0.427,
+    "seconds": 0.531,
     "tests": 17,
     "log": "test_ratings.py.log"
   },
@@ -73,7 +73,7 @@
       "tests/test_card_stats.py"
     ],
     "exitCode": 0,
-    "seconds": 0.119,
+    "seconds": 0.115,
     "tests": 2,
     "log": "test_card_stats.py.log"
   },
@@ -86,7 +86,7 @@
       "tests/test_stabilization.py"
     ],
     "exitCode": 0,
-    "seconds": 83.031,
+    "seconds": 77.146,
     "tests": 24,
     "log": "test_stabilization.py.log"
   },
@@ -99,7 +99,7 @@
       "tools/audit_ratings.py"
     ],
     "exitCode": 0,
-    "seconds": 0.335,
+    "seconds": 0.316,
     "tests": null,
     "log": "rating-audit.log"
   },
@@ -110,7 +110,7 @@
       "tests/auction-2026.mjs"
     ],
     "exitCode": 0,
-    "seconds": 2.333,
+    "seconds": 1.872,
     "tests": null,
     "log": "auction-2026.mjs.log"
   },
@@ -121,7 +121,7 @@
       "tests/auction-sets.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.425,
+    "seconds": 0.386,
     "tests": null,
     "log": "auction-sets.mjs.log"
   },
@@ -132,7 +132,7 @@
       "tests/card-stats.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.192,
+    "seconds": 0.178,
     "tests": null,
     "log": "card-stats.mjs.log"
   },
@@ -143,7 +143,7 @@
       "tests/franchise-theme.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.066,
+    "seconds": 0.051,
     "tests": null,
     "log": "franchise-theme.mjs.log"
   },
@@ -154,7 +154,7 @@
       "tests/simulation.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.66,
+    "seconds": 0.589,
     "tests": null,
     "log": "simulation.mjs.log"
   },
@@ -165,7 +165,7 @@
       "tests/season-statistics.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.172,
+    "seconds": 0.139,
     "tests": null,
     "log": "season-statistics.mjs.log"
   },
@@ -176,7 +176,7 @@
       "tests/solo-save.mjs"
     ],
     "exitCode": 0,
-    "seconds": 0.077,
+    "seconds": 0.054,
     "tests": null,
     "log": "solo-save.mjs.log"
   },
@@ -188,7 +188,7 @@
       "--check"
     ],
     "exitCode": 0,
-    "seconds": 0.707,
+    "seconds": 0.598,
     "tests": null,
     "log": "simulation-calibration.mjs.log"
   },
@@ -199,7 +199,7 @@
       "tests/stabilization.mjs"
     ],
     "exitCode": 0,
-    "seconds": 1.424,
+    "seconds": 1.291,
     "tests": null,
     "log": "stabilization.mjs.log"
   },
@@ -211,8 +211,8 @@
       "utf8",
       "tests/browser_flows.py"
     ],
-    "exitCode": 0,
-    "seconds": 117.066,
+    "exitCode": 1,
+    "seconds": 127.592,
     "tests": null,
     "log": "browser-chromium.log"
   },
@@ -225,7 +225,7 @@
       "tests/browser_flows.py"
     ],
     "exitCode": 0,
-    "seconds": 199.471,
+    "seconds": 203.992,
     "tests": null,
     "log": "browser-firefox.log"
   },
@@ -238,7 +238,7 @@
       "tests/browser_flows.py"
     ],
     "exitCode": 0,
-    "seconds": 141.541,
+    "seconds": 145.643,
     "tests": null,
     "log": "browser-webkit.log"
   }
