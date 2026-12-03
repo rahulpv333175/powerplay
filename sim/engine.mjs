@@ -12,6 +12,7 @@
 // sixes and fours; the best players are affected less by conditions that are against them) -> batter-v-bowler-type match-up -> each player's record at the ground -> match situation.
 // The same seed always replays the same match.
 
+import {playerOfMatch} from './match-awards.mjs';
 const PHASES = ["powerplay", "middle", "death"];
 const RUNS = [0, 1, 2, 3, 4, 5, 6];
 const phaseOf = over => (over < 6 ? 0 : over < 15 ? 1 : 2);
@@ -245,16 +246,7 @@ export function createSim(data) {
       }
       result = `Match tied; ${winner} won the Super Over`;
     }
-    // player of the match: runs (faster is better), wickets and economy, with a small edge to the winning side
-    const points = [];
-    for (const inn of [one, two]) {
-      for (const x of inn.batting) points.push([x.player, inn.team, x.runs + 0.5 * (x.runs - x.balls)]);
-      const fielding = inn === one ? chasing.name : first.name;
-      for (const x of inn.bowling) points.push([x.player, fielding, 25 * x.wickets - 0.7 * (x.runs - 1.35 * x.balls)]);
-    }
-    const tally = new Map();
-    for (const [p, team, pts] of points) tally.set(p, { name: p.name, team, points: (tally.get(p)?.points ?? 0) + pts });
-    const best = [...tally.values()].map(t => ({ ...t, points: t.points * (t.team === winner ? 1.15 : 1) })).sort((x, y) => y.points - x.points)[0];
+    const best=playerOfMatch({innings:[one,two],winner});
     return { venue: venue ?? "neutral", seed, pitch: pitchReport, toss: `${tossWinner.name} won the toss and chose to ${fieldFirst ? "field" : "bat"}`,
              innings: [one, two], winner, result, superOver, playerOfMatch: { name: best.name, team: best.team } };
   }

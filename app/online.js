@@ -87,6 +87,8 @@ export function createOnline(ctx) {
   const unhash = () => { if (/^#room-/.test(location.hash)) history.replaceState(null, "", location.pathname); };   // the invite is used up
   function leave() { stream?.close(); stream = null; room = null; seenDay = -1; if (o()) delete o().code; chat(); }
   function update(next) {
+    Object.assign(data.cards,next.cards||{});
+    if(room?.version!=null&&next.version!=null&&next.version<=room.version)return;
     const first = !room;
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
@@ -293,11 +295,13 @@ export function createOnline(ctx) {
         ${balanceReport(lineOf(mine))}
         <div class="row">${room.players.filter(p => p.id !== room.you).map(p => `<button class="btn ghost" data-action="o-roster" data-id="${p.id}">${icon("binoculars")} ${esc(p.name)}'s squad</button>`).join("")}</div>
         ${club() ? `<div class="clubline">${badge(room.me.team, true)}<div><b>${esc(room.me.team)}</b><span class="muted">Managed by ${esc(club().name)}</span></div></div>`
-          : `<label class="field">Team name<input id="o-team" maxlength="24" autocomplete="off" value="${esc(room.me.team)}"></label>`}
+          : `<label class="field">Team name<input id="o-team" maxlength="24" autocomplete="off" value="${esc(room.me.team)}" ${room.auctionCode?"disabled":""}></label>`}
         <div class="stack"><h3>Home ground</h3><div class="grounds" data-keep="grounds">${Object.values(data.venues).map(v => { const by = room.players.find(p => p.id !== room.you && p.venue === v.name);
           return `<button class="ground" data-action="o-venue" data-v="${esc(v.name)}" aria-pressed="${v.name === room.me.venue}" ${by ? "disabled" : ""}>${by ? `<span class="taken">${icon("lock-simple")} ${esc(by.name)}'s ground</span>` : ""}
           <b>${esc(v.name)}</b>${traits(v)}</button>`; }).join("")}</div></div>
-        <div class="panel stack"><h3>Your XI</h3>${planEditor({ home: lineOf(mine), away: (room.me.away ?? mine.slots).map(card), toss: room.me.toss, venue: room.me.venue }, { tab: planTab, from: swapFrom }, { tab: "o-plan-tab", toss: "o-toss", swap: "o-swap" }, mine.ready)}</div>
+        <div class="panel stack"><h3>Your XI</h3>${planEditor({ home: lineOf(mine), away: (room.me.away ?? mine.slots).map(card), toss: room.me.toss, venue: room.me.venue }, { tab: planTab, from: swapFrom }, { tab: "o-plan-tab", toss: "o-toss", swap: "o-swap" }, mine.ready)}
+          ${room.auctionCode&&!mine.ready&&mine.picks.some(k=>!mine.slots.includes(k))?`<label>Replace position<select id="o-auction-slot">${mine.slots.map((k,i)=>`<option value="${i}">${i+1}. ${esc(card(k).name)}</option>`).join('')}</select></label><label>From your bench<select id="o-auction-bench">${mine.picks.filter(k=>!mine.slots.includes(k)).map(k=>`<option value="${esc(k)}">${esc(card(k).name)}</option>`).join('')}</select></label><button class="btn ghost" data-action="o-auction-replace">Update playing XII</button>`:''}
+        </div>
         ${(() => { const others = room.players.filter(p => p.id !== room.you), opp = others.find(p => p.id === scoutOpp) ?? others[0];
           return `<div class="panel stack"><h3>Scouting report</h3><p class="muted" style="font-size:13px">Real records between your players and ${esc(opp.name)}'s. The match plays every one of them.</p>
             ${others.length > 1 ? `<div class="scrollx" role="group" aria-label="Opponent">${others.map(p => `<button class="chip" data-action="o-scout" data-id="${p.id}" aria-pressed="${p === opp}">${esc(p.name)}</button>`).join("")}</div>` : ""}
@@ -305,6 +309,7 @@ export function createOnline(ctx) {
             ${scoutReport(lineOf(mine), lineOf(opp), opp.name, (others.length > 1 ? room.me.bowlVs[opp.id] : null) ?? room.me.bowl, mine.ready ? null : "o-bowl", others.length > 1 ? opp.id : "")}</div>
           <div class="panel stack"><h3>Your attack</h3>${attackEditor(lineOf(mine), room.me.bowl, "o-bowl", mine.ready, others.length > 1 ? { tabs: others.map(p => [p.id, p.name]), on: bowlTab, plans: room.me.bowlVs, tab: "o-bowl-tab" } : null)}</div>
           <div class="panel stack"><h3>Trade Window</h3>
+            ${(room.trades||[]).filter(t=>t.status==="pending"&&t.from===room.you).map(t=>`<p>Offered ${esc(card(t.give)?.name||t.give)} for ${esc(card(t.want)?.name||t.want)} to ${esc(t.toName)} <button class="btn ghost" data-action="o-cancel-trade" data-id="${esc(t.id)}">Cancel offer</button></p>`).join("")}
             ${(room.trades || []).filter(t => t.status === "pending" && t.to === room.you).map(t => `
               <div class="row between" style="padding:8px;border:1px solid var(--line);border-radius:8px;">
                 <span><b>${esc(t.fromName)}</b> offers <b>${esc(card(t.give)?.name || t.give)}</b> for your <b>${esc(card(t.want)?.name || t.want)}</b></span>
@@ -327,7 +332,7 @@ export function createOnline(ctx) {
             ` : `<p class="muted" style="font-size:12px">Unlock both team sheets to propose a player trade with ${esc(opp?.name || "an opponent")}.</p>`}
           </div>`; })()}
         ${banner()}
-        <div class="row"><button class="btn primary big" data-action="o-ready" ${mine.ready ? "disabled" : ""}>${mine.ready ? "Waiting for the others" : "Padded up"}</button><span class="muted">${ready} of ${room.players.length} ready</span></div>
+        <div class="row"><button class="btn primary big" data-action="${mine.ready ? 'o-unready' : 'o-ready'}">${mine.ready ? "Unlock team sheet" : "Padded up"}</button><span class="muted">${ready} of ${room.players.length} ready</span></div>
       </section>`;
     },
     season() {
@@ -375,7 +380,7 @@ export function createOnline(ctx) {
     if (!room) return `<p class="loading">Joining room ${esc(o().code)}…</p>`;
     const early = ["lobby", "draft", "lineup"].includes(room.phase);
     return `<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
-      ${early ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}</div>${views[room.phase]()}`;
+      ${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}</div>${views[room.phase]()}`;
   }
 
   // ---------- requests ----------
@@ -400,6 +405,8 @@ export function createOnline(ctx) {
     "o-pick"(el) { closeSheet(); act({ type: "pick", key: el.dataset.key, slot: +el.dataset.slot }); return false; },
     "o-venue"(el) { room.me.venue = el.dataset.v; act({ type: "venue", name: el.dataset.v }); },
     "o-ready"() { swapFrom = null; act({ type: "ready" }); return false; },
+    "o-unready"() { act({ type: "unready" }); return false; },
+    "o-auction-replace"() {const keys=[...me().slots],index=Number(document.getElementById('o-auction-slot')?.value),key=document.getElementById('o-auction-bench')?.value;if(key&&Number.isInteger(index)&&index>=0&&index<12){keys[index]=key;act({type:'select-lineup',keys});}return false;},
     "o-propose-trade"(el) {
       const give = document.getElementById("o-trade-give")?.value;
       const want = document.getElementById("o-trade-want")?.value;
@@ -407,6 +414,7 @@ export function createOnline(ctx) {
       return false;
     },
     "o-accept-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: true }); return false; },
+    "o-cancel-trade"(el) { act({type:"cancel-trade",id:el.dataset.id});return false; },
     "o-reject-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: false }); return false; },
     "o-reroll"() { act({ type: "reroll" }); return false; },
     "o-rematch"() {   // a new room with the same two players; you are taken straight to it, your opponent is offered it on their results screen
@@ -451,7 +459,7 @@ export function createOnline(ctx) {
     "acct-signout"() { auth.signOut().then(() => { forget(); leave(); closeSheet(); if (st().screen === "online") st().screen = "home"; render(); }); return false; },
     "o-roster"(el) {   // a player's picks so far, or any side in the season
       const t = el.dataset.team, p = room.players.find(x => (t ? x.team === t : x.id === el.dataset.id)), mine = p?.id === room.you;
-      const keys = !p ? data.teams[t] : p.slots.filter(Boolean);
+      const keys = !p ? (room.auctionTeams?.[t]||data.teams[t]) : p.slots.filter(Boolean);
       openSheet(roster(p ? p.team ?? `${p.name}'s picks` : `${place(t)} all-time XI`, !p ? "Fills an empty place in the league" : mine ? "Your squad" : `Drafted by ${p.name}`, keys), "Squad"); return false;
     },
     "o-card"(el) { openSheet(scorecard(room.season.last[+el.dataset.i]), "Scorecard"); return false; },
@@ -462,14 +470,21 @@ export function createOnline(ctx) {
   }, 500);
 
   const kitOf = team => room?.players.find(p => p.team === team && p.id !== room.you)?.kit ?? null;   // another player's colours and crest
-  return { screen, records, actions, arrive, kitOf, clubChanged, resume() { if (o()?.code) connect(); }, // every side in this room's season, as the match engine takes them (for the "Why?" sheet). Other players' away sides are not shown to you, so their home side stands in.
+  return { screen, records, actions, arrive, kitOf, clubChanged,
+    async enterAuctionLeague(auction) {
+      if(!o()?.token)await session(auction.room.players.find(p=>p.id===auction.playerId)?.name||'Manager');
+      const response=await fetch(API+'/api/rooms/from-auction',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auction.sessionToken},body:JSON.stringify({token:o().token,auctionCode:auction.code})});
+      const result=await response.json();if(!response.ok)throw Error(result.error||'Could not enter the league.');
+      leave();o().code=result.code;st().screen='online';history.replaceState(null,'',location.pathname);connect();render();
+    },
+    resume() { if (o()?.code) connect(); }, // every side in this room's season, as the match engine takes them (for the "Why?" sheet). Other players' away sides are not shown to you, so their home side stands in.
     teams() {
       const out = {};
       for (const p of room.players) { const line = lineOf(p), mine = p.id === room.you;
         out[p.team] = { name: p.team, players: p.slots, chem: chemistry(line), shift: shifts(line), toss: mine ? room.me.toss?.home : undefined, bowl: mine ? room.me.bowl : undefined,
           bowlVs: mine ? Object.fromEntries(Object.entries(room.me.bowlVs ?? {}).map(([id, plan]) => [room.players.find(q => q.id === id)?.team, plan])) : undefined,
           away: mine ? { players: room.me.away ?? p.slots, shift: shifts((room.me.away ?? p.slots).map(card)), toss: room.me.toss?.away } : undefined }; }
-      for (const t of room.season.standings) out[t.team] ??= { name: t.team, players: data.teams[t.team] };
+      for (const t of room.season.standings) out[t.team] ??= { name: t.team, players: room.auctionTeams?.[t.team] || data.teams[t.team] };
       return out;
     },
     get pack() { return room?.phase === "draft" ? room.draft.pack.id : null; }, get where() { return room ? `Room ${room.code}` : "Online"; }, get phase() { return room?.phase ?? "entry"; }, get active() { return !!o()?.code; } };

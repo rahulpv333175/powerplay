@@ -1,0 +1,245 @@
+[
+  {
+    "name": "auction_2026_server.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/auction_2026_server.py"
+    ],
+    "exitCode": 0,
+    "seconds": 7.344,
+    "tests": 40,
+    "log": "auction_2026_server.py.log"
+  },
+  {
+    "name": "test_auction_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_auction_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 3.801,
+    "tests": 4,
+    "log": "test_auction_http.py.log"
+  },
+  {
+    "name": "test_online_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.428,
+    "tests": 1,
+    "log": "test_online_http.py.log"
+  },
+  {
+    "name": "test_online_service.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_service.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.872,
+    "tests": 4,
+    "log": "test_online_service.py.log"
+  },
+  {
+    "name": "test_ratings.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.531,
+    "tests": 17,
+    "log": "test_ratings.py.log"
+  },
+  {
+    "name": "test_card_stats.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_card_stats.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.115,
+    "tests": 2,
+    "log": "test_card_stats.py.log"
+  },
+  {
+    "name": "test_stabilization.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_stabilization.py"
+    ],
+    "exitCode": 0,
+    "seconds": 77.146,
+    "tests": 24,
+    "log": "test_stabilization.py.log"
+  },
+  {
+    "name": "rating-audit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tools/audit_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.316,
+    "tests": null,
+    "log": "rating-audit.log"
+  },
+  {
+    "name": "auction-2026.mjs",
+    "command": [
+      "node",
+      "tests/auction-2026.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 1.872,
+    "tests": null,
+    "log": "auction-2026.mjs.log"
+  },
+  {
+    "name": "auction-sets.mjs",
+    "command": [
+      "node",
+      "tests/auction-sets.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.386,
+    "tests": null,
+    "log": "auction-sets.mjs.log"
+  },
+  {
+    "name": "card-stats.mjs",
+    "command": [
+      "node",
+      "tests/card-stats.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.178,
+    "tests": null,
+    "log": "card-stats.mjs.log"
+  },
+  {
+    "name": "franchise-theme.mjs",
+    "command": [
+      "node",
+      "tests/franchise-theme.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.051,
+    "tests": null,
+    "log": "franchise-theme.mjs.log"
+  },
+  {
+    "name": "simulation.mjs",
+    "command": [
+      "node",
+      "tests/simulation.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.589,
+    "tests": null,
+    "log": "simulation.mjs.log"
+  },
+  {
+    "name": "season-statistics.mjs",
+    "command": [
+      "node",
+      "tests/season-statistics.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.139,
+    "tests": null,
+    "log": "season-statistics.mjs.log"
+  },
+  {
+    "name": "solo-save.mjs",
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.054,
+    "tests": null,
+    "log": "solo-save.mjs.log"
+  },
+  {
+    "name": "simulation-calibration.mjs",
+    "command": [
+      "node",
+      "tests/simulation-calibration.mjs",
+      "--check"
+    ],
+    "exitCode": 0,
+    "seconds": 0.598,
+    "tests": null,
+    "log": "simulation-calibration.mjs.log"
+  },
+  {
+    "name": "stabilization.mjs",
+    "command": [
+      "node",
+      "tests/stabilization.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 1.291,
+    "tests": null,
+    "log": "stabilization.mjs.log"
+  },
+  {
+    "name": "browser-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 1,
+    "seconds": 127.592,
+    "tests": null,
+    "log": "browser-chromium.log"
+  },
+  {
+    "name": "browser-firefox",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 203.992,
+    "tests": null,
+    "log": "browser-firefox.log"
+  },
+  {
+    "name": "browser-webkit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 145.643,
+    "tests": null,
+    "log": "browser-webkit.log"
+  }
+]

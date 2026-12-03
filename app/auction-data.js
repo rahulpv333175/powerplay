@@ -3300,7 +3300,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3317,7 +3316,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3334,7 +3332,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3351,7 +3348,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3368,7 +3364,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3385,7 +3380,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist"
@@ -3405,7 +3399,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3422,7 +3415,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist",
@@ -3443,7 +3435,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist",
       "Middle-Overs Choke",
@@ -3464,7 +3455,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3481,7 +3471,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3498,7 +3487,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3515,7 +3503,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3532,7 +3519,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3549,7 +3535,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3566,7 +3551,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist",
@@ -3587,7 +3571,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3604,7 +3587,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3621,7 +3603,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3638,7 +3619,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3655,7 +3635,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3672,7 +3651,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3689,7 +3667,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3706,7 +3683,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3723,7 +3699,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3740,7 +3715,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer"
     ]
@@ -3759,7 +3733,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3776,7 +3749,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3793,7 +3765,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3810,7 +3781,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3827,7 +3797,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3844,7 +3813,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3861,7 +3829,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3878,7 +3845,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer"
     ]
@@ -3897,7 +3863,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3914,7 +3879,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3931,7 +3895,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3948,7 +3911,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3965,7 +3927,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -3982,7 +3943,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -4001,7 +3961,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4018,7 +3977,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4035,7 +3993,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4052,7 +4009,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4069,7 +4025,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -4088,7 +4043,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4105,7 +4059,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -4124,7 +4077,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4141,7 +4093,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4158,7 +4109,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4175,7 +4125,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Finisher"
     ]
@@ -4194,7 +4143,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4211,7 +4159,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4228,7 +4175,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4245,7 +4191,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4262,7 +4207,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4279,7 +4223,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4296,7 +4239,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4313,7 +4255,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4330,7 +4271,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4347,7 +4287,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4364,7 +4303,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4381,7 +4319,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4398,7 +4335,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4415,7 +4351,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4432,7 +4367,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4449,7 +4383,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4466,7 +4399,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4483,7 +4415,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4500,7 +4431,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist"
@@ -4520,7 +4450,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist",
       "Miser"
@@ -4540,7 +4469,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4557,7 +4485,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4574,7 +4501,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4591,7 +4517,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4608,7 +4533,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4625,7 +4549,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker"
     ]
@@ -4644,7 +4567,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4661,7 +4583,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4678,7 +4599,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4695,7 +4615,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4712,7 +4631,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Strike Bowler"
@@ -4732,7 +4650,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4749,7 +4666,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4766,7 +4682,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4783,7 +4698,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4800,7 +4714,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4817,7 +4730,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4834,7 +4746,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4851,7 +4762,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -4870,7 +4780,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4887,7 +4796,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4904,7 +4812,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4921,7 +4828,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4938,7 +4844,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4955,7 +4860,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -4972,7 +4876,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -4991,7 +4894,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5008,7 +4910,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5025,7 +4926,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5042,7 +4942,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5059,7 +4958,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Strike Bowler"
     ]
@@ -5078,7 +4976,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5095,7 +4992,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -5114,7 +5010,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5131,7 +5026,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5148,7 +5042,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5165,7 +5058,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5182,7 +5074,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5199,7 +5090,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5216,7 +5106,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5233,7 +5122,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5250,7 +5138,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer",
       "Pace Hitter",
@@ -5271,7 +5158,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Finisher"
     ]
@@ -5290,7 +5176,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5307,7 +5192,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5324,7 +5208,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer",
       "Pace Hitter",
@@ -5345,7 +5228,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5362,7 +5244,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5379,7 +5260,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5396,7 +5276,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5413,7 +5292,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5430,7 +5308,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5447,7 +5324,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5464,7 +5340,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5481,7 +5356,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5498,7 +5372,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5515,7 +5388,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5532,7 +5404,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5549,7 +5420,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5566,7 +5436,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5583,7 +5452,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5600,7 +5468,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5617,7 +5484,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5634,7 +5500,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5651,7 +5516,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5668,7 +5532,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5685,7 +5548,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5702,7 +5564,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5719,7 +5580,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5736,7 +5596,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5753,7 +5612,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -5772,7 +5630,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5789,7 +5646,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -5808,7 +5664,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5825,7 +5680,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5842,7 +5696,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5859,7 +5712,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5876,7 +5728,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5893,7 +5744,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5910,7 +5760,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5927,7 +5776,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5944,7 +5792,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -5963,7 +5810,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5980,7 +5826,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -5997,7 +5842,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6014,7 +5858,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6031,7 +5874,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6048,7 +5890,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6065,7 +5906,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6082,7 +5922,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6099,7 +5938,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6116,7 +5954,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6133,7 +5970,6 @@ export const AUCTION_PLAYERS = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   }
 ];
@@ -6153,7 +5989,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6170,7 +6005,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6187,7 +6021,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6204,7 +6037,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6221,7 +6053,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6238,7 +6069,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist"
@@ -6258,7 +6088,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6275,7 +6104,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist",
@@ -6296,7 +6124,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist",
       "Middle-Overs Choke",
@@ -6317,7 +6144,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6334,7 +6160,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6351,7 +6176,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6368,7 +6192,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6385,7 +6208,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6402,7 +6224,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6419,7 +6240,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist",
@@ -6440,7 +6260,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6457,7 +6276,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6474,7 +6292,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6491,7 +6308,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6508,7 +6324,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6525,7 +6340,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6542,7 +6356,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6559,7 +6372,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6576,7 +6388,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6593,7 +6404,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer"
     ]
@@ -6612,7 +6422,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6629,7 +6438,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6646,7 +6454,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6663,7 +6470,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6680,7 +6486,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6697,7 +6502,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6714,7 +6518,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6731,7 +6534,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer"
     ]
@@ -6750,7 +6552,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6767,7 +6568,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6784,7 +6584,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6801,7 +6600,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6818,7 +6616,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6835,7 +6632,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -6854,7 +6650,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6871,7 +6666,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6888,7 +6682,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6905,7 +6698,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6922,7 +6714,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -6941,7 +6732,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6958,7 +6748,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -6977,7 +6766,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -6994,7 +6782,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7011,7 +6798,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7028,7 +6814,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Finisher"
     ]
@@ -7047,7 +6832,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7064,7 +6848,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7081,7 +6864,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7098,7 +6880,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7115,7 +6896,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7132,7 +6912,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7149,7 +6928,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7166,7 +6944,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7183,7 +6960,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7200,7 +6976,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7217,7 +6992,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7234,7 +7008,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7251,7 +7024,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7268,7 +7040,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7285,7 +7056,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7302,7 +7072,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7319,7 +7088,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7336,7 +7104,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Death Specialist"
@@ -7356,7 +7123,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist",
       "Miser"
@@ -7376,7 +7142,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7393,7 +7158,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7410,7 +7174,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7427,7 +7190,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7444,7 +7206,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7461,7 +7222,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker"
     ]
@@ -7480,7 +7240,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7497,7 +7256,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7514,7 +7272,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7531,7 +7288,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7548,7 +7304,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "New-Ball Striker",
       "Strike Bowler"
@@ -7568,7 +7323,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7585,7 +7339,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7602,7 +7355,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7619,7 +7371,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7636,7 +7387,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7653,7 +7403,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7670,7 +7419,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7687,7 +7435,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -7706,7 +7453,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7723,7 +7469,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7740,7 +7485,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7757,7 +7501,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7774,7 +7517,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7791,7 +7533,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7808,7 +7549,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -7827,7 +7567,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7844,7 +7583,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7861,7 +7599,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7878,7 +7615,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7895,7 +7631,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Strike Bowler"
     ]
@@ -7914,7 +7649,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7931,7 +7665,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "International / Free Agent",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -7950,7 +7683,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7967,7 +7699,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -7984,7 +7715,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8001,7 +7731,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8018,7 +7747,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8035,7 +7763,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8052,7 +7779,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8069,7 +7795,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8086,7 +7811,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer",
       "Pace Hitter",
@@ -8107,7 +7831,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Finisher"
     ]
@@ -8126,7 +7849,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8143,7 +7865,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8160,7 +7881,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer",
       "Pace Hitter",
@@ -8181,7 +7901,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8198,7 +7917,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8215,7 +7933,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8232,7 +7949,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8249,7 +7965,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8266,7 +7981,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8283,7 +7997,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8300,7 +8013,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8317,7 +8029,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8334,7 +8045,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8351,7 +8061,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8368,7 +8077,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8385,7 +8093,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8402,7 +8109,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8419,7 +8125,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8436,7 +8141,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8453,7 +8157,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8470,7 +8173,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8487,7 +8189,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8504,7 +8205,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8521,7 +8221,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8538,7 +8237,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8555,7 +8253,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8572,7 +8269,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8589,7 +8285,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke"
     ]
@@ -8608,7 +8303,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8625,7 +8319,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Six Machine"
     ]
@@ -8644,7 +8337,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8661,7 +8353,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8678,7 +8369,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8695,7 +8385,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8712,7 +8401,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8729,7 +8417,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8746,7 +8433,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8763,7 +8449,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8780,7 +8465,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist"
     ]
@@ -8799,7 +8483,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8816,7 +8499,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8833,7 +8515,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8850,7 +8531,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8867,7 +8547,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8884,7 +8563,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8901,7 +8579,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8918,7 +8595,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8935,7 +8611,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8952,7 +8627,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8969,7 +8643,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -8986,7 +8659,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9003,7 +8675,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9020,7 +8691,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9037,7 +8707,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9054,7 +8723,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9071,7 +8739,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Chennai Super Kings",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Anchor"
     ]
@@ -9090,7 +8757,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Death Specialist",
       "Miser"
@@ -9110,7 +8776,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9127,7 +8792,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9144,7 +8808,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9161,7 +8824,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Finisher"
     ]
@@ -9180,7 +8842,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Mumbai Indians",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9197,7 +8858,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Anchor"
     ]
@@ -9216,7 +8876,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9233,7 +8892,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9250,7 +8908,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Pace Hitter",
       "Six Machine"
@@ -9270,7 +8927,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9287,7 +8943,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Royal Challengers Bengaluru",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9304,7 +8959,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Middle-Overs Choke",
       "Miser"
@@ -9324,7 +8978,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9341,7 +8994,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9358,7 +9010,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9375,7 +9026,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9392,7 +9042,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Kolkata Knight Riders",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9409,7 +9058,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9426,7 +9074,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9443,7 +9090,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9460,7 +9106,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Powerplay Enforcer",
       "Spin Basher",
@@ -9481,7 +9126,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9498,7 +9142,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Sunrisers Hyderabad",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9515,7 +9158,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9532,7 +9174,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9549,7 +9190,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": [
       "Spin Basher"
     ]
@@ -9568,7 +9208,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9585,7 +9224,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9602,7 +9240,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Rajasthan Royals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9619,7 +9256,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9636,7 +9272,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9653,7 +9288,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9670,7 +9304,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9687,7 +9320,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9704,7 +9336,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Delhi Capitals",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9721,7 +9352,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9738,7 +9368,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9755,7 +9384,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9772,7 +9400,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9789,7 +9416,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9806,7 +9432,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Punjab Kings",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9823,7 +9448,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9840,7 +9464,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9857,7 +9480,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9874,7 +9496,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9891,7 +9512,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9908,7 +9528,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Gujarat Titans",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9925,7 +9544,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9942,7 +9560,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": true,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9959,7 +9576,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9976,7 +9592,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -9993,7 +9608,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
     "styles": []
   },
   {
@@ -10010,2743 +9624,6 @@ export const ALL_PLAYERS_2026 = [
     "prevTeam": "Lucknow Super Giants",
     "isWK": false,
     "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  }
-];
-
-export const LEGACY_PLAYERS = [
-  {
-    "name": "Bhuvneshwar Kumar",
-    "key": "2e81a32d:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 99,
-    "bat": 48,
-    "bowl": 99,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "New-Ball Striker",
-      "Death Specialist",
-      "Miser"
-    ]
-  },
-  {
-    "name": "Kagiso Rabada",
-    "key": "e62dd25d:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 99,
-    "bat": 48,
-    "bowl": 99,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "New-Ball Striker",
-      "Death Specialist",
-      "Strike Bowler"
-    ]
-  },
-  {
-    "name": "Vaibhav Sooryavanshi",
-    "key": "470f446b:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 99,
-    "bat": 99,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Powerplay Enforcer",
-      "Pace Hitter",
-      "Six Machine"
-    ]
-  },
-  {
-    "name": "Sohail Tanvir",
-    "key": "64d43928:2008",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 97,
-    "bat": 42,
-    "bowl": 97,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2008,
-    "isLegacy": true,
-    "styles": [
-      "Death Specialist",
-      "Strike Bowler",
-      "Miser"
-    ]
-  },
-  {
-    "name": "Jofra Archer",
-    "key": "5574750c:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 96,
-    "bat": 41,
-    "bowl": 96,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "New-Ball Striker",
-      "Death Specialist"
-    ]
-  },
-  {
-    "name": "Anil Kumble",
-    "key": "0c2730df:2010",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 94,
-    "bat": 36,
-    "bowl": 94,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2010,
-    "isLegacy": true,
-    "styles": [
-      "Death Specialist"
-    ]
-  },
-  {
-    "name": "Heinrich Klaasen",
-    "key": "235c2bb6:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 92,
-    "bat": 92,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": true,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Rajat Patidar",
-    "key": "c740ea83:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 91,
-    "bat": 91,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Pace Hitter",
-      "Six Machine"
-    ]
-  },
-  {
-    "name": "Rashid Khan",
-    "key": "5f547c8b:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 91,
-    "bat": 50,
-    "bowl": 91,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Sunil Narine",
-    "key": "9d430b40:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 90,
-    "bat": 64,
-    "bowl": 89,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke",
-      "Miser"
-    ]
-  },
-  {
-    "name": "Shubman Gill",
-    "key": "b4b99816:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 89,
-    "bat": 89,
-    "bowl": 0,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Virat Kohli",
-    "key": "ba607b88:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 89,
-    "bat": 89,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Anchor"
-    ]
-  },
-  {
-    "name": "Anshul Kamboj",
-    "key": "fcc21ace:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 88,
-    "bat": 56,
-    "bowl": 87,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Abhishek Sharma",
-    "key": "f29185a1:2026",
-    "category": "M1",
-    "set": "Marquee Set 1",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 88,
-    "bat": 88,
-    "bowl": 40,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Powerplay Enforcer",
-      "Spin Basher",
-      "Six Machine"
-    ]
-  },
-  {
-    "name": "Eshan Malinga",
-    "key": "5750bcb4:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 87,
-    "bat": 31,
-    "bowl": 87,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Jason Holder",
-    "key": "0f721006:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 87,
-    "bat": 33,
-    "bowl": 87,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke",
-      "Strike Bowler",
-      "Miser"
-    ]
-  },
-  {
-    "name": "Dinesh Karthik",
-    "key": "c03f1114:2024",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 87,
-    "bat": 87,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": true,
-    "year": 2024,
-    "isLegacy": false,
-    "styles": [
-      "Finisher"
-    ]
-  },
-  {
-    "name": "Mohammed Siraj",
-    "key": "2f49c897:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 87,
-    "bat": 27,
-    "bowl": 87,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Ravindra Jadeja",
-    "key": "fe93fd9d:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 87,
-    "bat": 73,
-    "bowl": 80,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Andre Russell",
-    "key": "bbd41817:2025",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 86,
-    "bat": 80,
-    "bowl": 71,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2025,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Ishan Kishan",
-    "key": "752f7486:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 86,
-    "bat": 86,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": true,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "KL Rahul",
-    "key": "b17e2f24:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 86,
-    "bat": 86,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": true,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Rasikh Salam",
-    "key": "b8527c3d:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 86,
-    "bat": 36,
-    "bowl": 86,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Shreyas Iyer",
-    "key": "85ec8e33:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 86,
-    "bat": 86,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "AB de Villiers",
-    "key": "c4487b84:2021",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 85,
-    "bat": 85,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": true,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": [
-      "Finisher"
-    ]
-  },
-  {
-    "name": "Chris Gayle",
-    "key": "db584dad:2021",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 85,
-    "bat": 85,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Jacques Kallis",
-    "key": "86dc8f2e:2014",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 85,
-    "bat": 80,
-    "bowl": 67,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Lasith Malinga",
-    "key": "a12e1d51:2019",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 85,
-    "bat": 0,
-    "bowl": 85,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "B Sai Sudharsan",
-    "key": "d5130a30:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 85,
-    "bat": 85,
-    "bowl": 0,
-    "prevTeam": "Gujarat Titans",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "David Warner",
-    "key": "dcce6f09:2024",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "batter",
-    "basePrice": 2,
-    "overseas": true,
-    "overall": 85,
-    "bat": 85,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2024,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Hardik Pandya",
-    "key": "dbe50b21:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 85,
-    "bat": 80,
-    "bowl": 66,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Jasprit Bumrah",
-    "key": "462411b3:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 85,
-    "bat": 35,
-    "bowl": 85,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Death Specialist",
-      "Miser"
-    ]
-  },
-  {
-    "name": "Yuzvendra Chahal",
-    "key": "57ee1fde:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "bowler",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 85,
-    "bat": 0,
-    "bowl": 85,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Axar Patel",
-    "key": "2e171977:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 84,
-    "bat": 64,
-    "bowl": 80,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Krunal Pandya",
-    "key": "5b8c830e:2026",
-    "category": "M2",
-    "set": "Marquee Set 2",
-    "role": "all-rounder",
-    "basePrice": 2,
-    "overseas": false,
-    "overall": 84,
-    "bat": 65,
-    "bowl": 79,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Kieron Pollard",
-    "key": "a757b0d8:2022",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 83,
-    "bat": 80,
-    "bowl": 63,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2022,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Suresh Raina",
-    "key": "1dc12ab9:2021",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 82,
-    "bat": 82,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Donovan Ferreira",
-    "key": "f0af99a7:2026",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 81,
-    "bat": 81,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Finisher"
-    ]
-  },
-  {
-    "name": "Gautam Gambhir",
-    "key": "bb345e0b:2018",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Shane Watson",
-    "key": "4329fbb5:2020",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2020,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Virender Sehwag",
-    "key": "8ba8195d:2015",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2015,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Yusuf Pathan",
-    "key": "3c6ffae8:2019",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Faf du Plessis",
-    "key": "3355b542:2025",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2025,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Shikhar Dhawan",
-    "key": "0a476045:2024",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2024,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Suryakumar Yadav",
-    "key": "271f83cd:2026",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Tim David",
-    "key": "f1f99156:2026",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Hashim Amla",
-    "key": "e798611a:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 79,
-    "bat": 79,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Rahul Dravid",
-    "key": "0184dc35:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": false,
-    "overall": 78,
-    "bat": 78,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Michael Hussey",
-    "key": "48fd7349:2015",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 76,
-    "bat": 76,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2015,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Matthew Hayden",
-    "key": "d8699ab7:2010",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 76,
-    "bat": 76,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2010,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Sachin Tendulkar",
-    "key": "d2c2b2d5:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": false,
-    "overall": 76,
-    "bat": 76,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Yuvraj Singh",
-    "key": "1c914163:2019",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": false,
-    "overall": 76,
-    "bat": 76,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Shaun Marsh",
-    "key": "508a1ea7:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 73,
-    "bat": 73,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Dwayne Smith",
-    "key": "35205dfc:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 72,
-    "bat": 72,
-    "bowl": 50,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Andrew Symonds",
-    "key": "bd77eb62:2011",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 68,
-    "bowl": 43,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2011,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Chris Lynn",
-    "key": "45eda7c8:2021",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 68,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "JP Duminy",
-    "key": "2e8994e7:2018",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 68,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Murali Vijay",
-    "key": "4b57e452:2020",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 68,
-    "bat": 68,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2020,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Mahela Jayawardene",
-    "key": "d18f9182:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 66,
-    "bat": 66,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Subramaniam Badrinath",
-    "key": "3576e47e:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 66,
-    "bat": 66,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Steve Smith",
-    "key": "30a45b23:2021",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 66,
-    "bat": 66,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Brad Hodge",
-    "key": "b57f8a9a:2014",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 65,
-    "bat": 65,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Lendl Simmons",
-    "key": "89f64c19:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 65,
-    "bat": 65,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Kevin Pietersen",
-    "key": "39f01cdb:2016",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 64,
-    "bat": 64,
-    "bowl": 0,
-    "prevTeam": "Rising Pune Supergiant",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Jesse Ryder",
-    "key": "91ffa6c6:2012",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 63,
-    "bat": 63,
-    "bowl": 40,
-    "prevTeam": "Pune Warriors",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Manoj Tiwary",
-    "key": "26e5cabf:2018",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 62,
-    "bat": 62,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Y Venugopal Rao",
-    "key": "fe763256:2014",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 61,
-    "bat": 61,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "David Hussey",
-    "key": "fd835ab3:2014",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 60,
-    "bat": 60,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Manpreet Gony",
-    "key": "ae78bc32:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 60,
-    "bat": 0,
-    "bowl": 0,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Pragyan Ojha",
-    "key": "6c6591ab:2015",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 60,
-    "bat": 0,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2015,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Saurabh Tiwary",
-    "key": "709b0bac:2021",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 60,
-    "bat": 60,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "LRPL Taylor",
-    "key": "b61a3e1a:2014",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 59,
-    "bat": 59,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Angelo Mathews",
-    "key": "896d78ad:2017",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 58,
-    "bat": 57,
-    "bowl": 57,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Eoin Morgan",
-    "key": "d2a6c0e6:2021",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 58,
-    "bat": 58,
-    "bowl": 0,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Sourav Ganguly",
-    "key": "725529bc:2012",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": false,
-    "overall": 58,
-    "bat": 58,
-    "bowl": 46,
-    "prevTeam": "Pune Warriors",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Cameron White",
-    "key": "d0513f63:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 57,
-    "bat": 57,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Herschelle Gibbs",
-    "key": "e1d1b294:2012",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 56,
-    "bat": 56,
-    "bowl": 0,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Stuart Binny",
-    "key": "bd17b45f:2019",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": false,
-    "overall": 54,
-    "bat": 54,
-    "bowl": 50,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Abhishek Nayar",
-    "key": "a45a5e8d:2014",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": false,
-    "overall": 53,
-    "bat": 53,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Owais Shah",
-    "key": "7bf96684:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.2,
-    "overseas": true,
-    "overall": 37,
-    "bat": 37,
-    "bowl": 0,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Tirumalasetti Suman",
-    "key": "aaa1b522:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.2,
-    "overseas": false,
-    "overall": 35,
-    "bat": 35,
-    "bowl": 0,
-    "prevTeam": "Pune Warriors",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Graeme Smith",
-    "key": "72861603:2011",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.2,
-    "overseas": true,
-    "overall": 33,
-    "bat": 33,
-    "bowl": 0,
-    "prevTeam": "Pune Warriors",
-    "isWK": false,
-    "year": 2011,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Daren Sammy",
-    "key": "c03c6200:2015",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.2,
-    "overseas": true,
-    "overall": 31,
-    "bat": 31,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2015,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Paul Valthaty",
-    "key": "25eeb281:2013",
-    "category": "BA1",
-    "set": "Capped Batters",
-    "role": "batter",
-    "basePrice": 0.2,
-    "overseas": false,
-    "overall": 30,
-    "bat": 30,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "MS Dhoni",
-    "key": "4a8a2e3b:2025",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": true,
-    "year": 2025,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Ruturaj Gaikwad",
-    "key": "45a43fe2:2026",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": true,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Rishabh Pant",
-    "key": "919a3be2:2026",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 80,
-    "bowl": 0,
-    "prevTeam": "Lucknow Super Giants",
-    "isWK": true,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Robin Uthappa",
-    "key": "1c17e270:2022",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 1,
-    "overseas": false,
-    "overall": 75,
-    "bat": 75,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": true,
-    "year": 2022,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Adam Gilchrist",
-    "key": "2b6e6dec:2013",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 74,
-    "bat": 74,
-    "bowl": 0,
-    "prevTeam": "Punjab Kings",
-    "isWK": true,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": [
-      "Powerplay Enforcer"
-    ]
-  },
-  {
-    "name": "Ambati Rayudu",
-    "key": "70d205c9:2023",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 71,
-    "bat": 71,
-    "bowl": 0,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": true,
-    "year": 2023,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Brendon McCullum",
-    "key": "b8a55852:2018",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 67,
-    "bat": 67,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": true,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Kumar Sangakkara",
-    "key": "6b71e6cf:2013",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 66,
-    "bat": 66,
-    "bowl": 0,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": true,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Tillakaratne Dilshan",
-    "key": "5bdcdb72:2013",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 62,
-    "bat": 62,
-    "bowl": 0,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": true,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Naman Ojha",
-    "key": "890946a0:2018",
-    "category": "WK1",
-    "set": "Capped WKs",
-    "role": "batter",
-    "basePrice": 0.3,
-    "overseas": false,
-    "overall": 57,
-    "bat": 57,
-    "bowl": 0,
-    "prevTeam": "Delhi Capitals",
-    "isWK": true,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Shaun Pollock",
-    "key": "88fccd6c:2008",
-    "category": "AL1",
-    "set": "Capped All-Rounders",
-    "role": "all-rounder",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 81,
-    "bat": 62,
-    "bowl": 77,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2008,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "James Hopes",
-    "key": "2498e163:2011",
-    "category": "AL1",
-    "set": "Capped All-Rounders",
-    "role": "all-rounder",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 76,
-    "bat": 72,
-    "bowl": 62,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2011,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Dwayne Bravo",
-    "key": "87e562a9:2022",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 82,
-    "bat": 61,
-    "bowl": 81,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2022,
-    "isLegacy": true,
-    "styles": [
-      "Death Specialist"
-    ]
-  },
-  {
-    "name": "Jamie Overton",
-    "key": "59559bc2:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 82,
-    "bat": 67,
-    "bowl": 78,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke"
-    ]
-  },
-  {
-    "name": "Kartik Tyagi",
-    "key": "5d2eea49:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 82,
-    "bat": 31,
-    "bowl": 82,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke"
-    ]
-  },
-  {
-    "name": "Prince Yadav",
-    "key": "80b2fb19:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 82,
-    "bat": 35,
-    "bowl": 82,
-    "prevTeam": "Lucknow Super Giants",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke"
-    ]
-  },
-  {
-    "name": "Shane Warne",
-    "key": "bb18be76:2011",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 81,
-    "bat": 30,
-    "bowl": 81,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2011,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Varun Chakravarthy",
-    "key": "5b7ab5a9:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 81,
-    "bat": 31,
-    "bowl": 81,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": [
-      "Middle-Overs Choke"
-    ]
-  },
-  {
-    "name": "Glenn Maxwell",
-    "key": "b681e71e:2025",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 81,
-    "bat": 80,
-    "bowl": 58,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2025,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Harshal Patel",
-    "key": "f986ca1a:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 81,
-    "bat": 33,
-    "bowl": 81,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Mohammed Shami",
-    "key": "8cf9814c:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 81,
-    "bat": 35,
-    "bowl": 81,
-    "prevTeam": "Lucknow Super Giants",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Dale Steyn",
-    "key": "8fd1a8f5:2020",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 35,
-    "bowl": 80,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2020,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Harbhajan Singh",
-    "key": "8b5b6769:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 56,
-    "bowl": 80,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Munaf Patel",
-    "key": "f0f628c7:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 32,
-    "bowl": 80,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Josh Hazlewood",
-    "key": "03806cf8:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 31,
-    "bowl": 80,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Mitchell Starc",
-    "key": "3fb19989:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 31,
-    "bowl": 80,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Mohit Sharma",
-    "key": "759ac88f:2025",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": false,
-    "overall": 80,
-    "bat": 32,
-    "bowl": 80,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2025,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Noor Ahmad",
-    "key": "efc04be7:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 27,
-    "bowl": 80,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Trent Boult",
-    "key": "a818c1be:2026",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1.5,
-    "overseas": true,
-    "overall": 80,
-    "bat": 36,
-    "bowl": 80,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2026,
-    "isLegacy": false,
-    "styles": []
-  },
-  {
-    "name": "Glenn McGrath",
-    "key": "ee7d0c82:2008",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 78,
-    "bat": 34,
-    "bowl": 78,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2008,
-    "isLegacy": true,
-    "styles": [
-      "Miser"
-    ]
-  },
-  {
-    "name": "Mitchell McClenaghan",
-    "key": "51a3c5ef:2019",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 76,
-    "bat": 34,
-    "bowl": 76,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Umar Gul",
-    "key": "16dfcc19:2008",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 76,
-    "bat": 49,
-    "bowl": 76,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2008,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Imran Tahir",
-    "key": "acee4cc4:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 1,
-    "overseas": true,
-    "overall": 75,
-    "bat": 0,
-    "bowl": 75,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Chris Morris",
-    "key": "fb66ce1f:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 74,
-    "bat": 51,
-    "bowl": 74,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Muttiah Muralitharan",
-    "key": "4ba44e19:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 74,
-    "bat": 0,
-    "bowl": 74,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "R. P. Singh",
-    "key": "c3d1402f:2016",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 74,
-    "bat": 0,
-    "bowl": 74,
-    "prevTeam": "Rising Pune Supergiant",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Siddharth Trivedi",
-    "key": "3d7e087f:2013",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 74,
-    "bat": 32,
-    "bowl": 74,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Lakshmipathy Balaji",
-    "key": "b2b50355:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 73,
-    "bat": 32,
-    "bowl": 73,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Zaheer Khan",
-    "key": "91a4a398:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 73,
-    "bat": 30,
-    "bowl": 73,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Ashish Nehra",
-    "key": "96fd40ae:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 72,
-    "bat": 0,
-    "bowl": 72,
-    "prevTeam": "Sunrisers Hyderabad",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Morné Morkel",
-    "key": "5bb5a915:2016",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": true,
-    "overall": 72,
-    "bat": 35,
-    "bowl": 72,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "R Vinay Kumar",
-    "key": "41eb4a4f:2018",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 72,
-    "bat": 38,
-    "bowl": 72,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Sreenath Aravind",
-    "key": "957532de:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.75,
-    "overseas": false,
-    "overall": 70,
-    "bat": 37,
-    "bowl": 70,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Doug Bollinger",
-    "key": "45c2196c:2012",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 69,
-    "bat": 33,
-    "bowl": 69,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Mitchell Johnson",
-    "key": "f5180fe6:2018",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 69,
-    "bat": 43,
-    "bowl": 69,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2018,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Albie Morkel",
-    "key": "c3d35165:2016",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 58,
-    "bowl": 68,
-    "prevTeam": "Rising Pune Supergiant",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Farveez Maharoof",
-    "key": "ab89348d:2010",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 39,
-    "bowl": 68,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2010,
-    "isLegacy": true,
-    "styles": [
-      "New-Ball Striker"
-    ]
-  },
-  {
-    "name": "Ryan Harris",
-    "key": "12eddf28:2013",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 68,
-    "bat": 32,
-    "bowl": 68,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Thisara Perera",
-    "key": "0f12f9df:2016",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 67,
-    "bat": 61,
-    "bowl": 64,
-    "prevTeam": "Rising Pune Supergiant",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Ben Hilfenhaus",
-    "key": "f3171936:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 66,
-    "bat": 0,
-    "bowl": 66,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Shadab Jakati",
-    "key": "c8179c68:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 66,
-    "bat": 0,
-    "bowl": 66,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Dhawal Kulkarni",
-    "key": "d2a989fc:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 65,
-    "bat": 0,
-    "bowl": 65,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Rajat Bhatia",
-    "key": "33a364a6:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 65,
-    "bat": 38,
-    "bowl": 65,
-    "prevTeam": "Rising Pune Supergiant",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Rahul Sharma",
-    "key": "5d9a1a73:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 65,
-    "bat": 0,
-    "bowl": 65,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Shakib Al Hasan",
-    "key": "7dc35884:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 65,
-    "bat": 50,
-    "bowl": 65,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Irfan Pathan",
-    "key": "5fa06777:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 64,
-    "bat": 64,
-    "bowl": 0,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "James Faulkner",
-    "key": "808f425a:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 64,
-    "bat": 41,
-    "bowl": 64,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Moises Henriques",
-    "key": "32198ae0:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 64,
-    "bat": 58,
-    "bowl": 63,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Parvinder Awana",
-    "key": "1a0c3177:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 64,
-    "bat": 0,
-    "bowl": 64,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Praveen Kumar",
-    "key": "e938e1bc:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 64,
-    "bat": 35,
-    "bowl": 64,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": [
-      "New-Ball Striker"
-    ]
-  },
-  {
-    "name": "Chris Woakes",
-    "key": "4c5d73db:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 63,
-    "bat": 42,
-    "bowl": 63,
-    "prevTeam": "Delhi Capitals",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "S. Sreesanth",
-    "key": "6b8eb6e5:2013",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 63,
-    "bat": 31,
-    "bowl": 63,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Daniel Vettori",
-    "key": "d7c6af50:2012",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 62,
-    "bat": 38,
-    "bowl": 62,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Kevon Cooper",
-    "key": "557153ca:2014",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 62,
-    "bat": 42,
-    "bowl": 62,
-    "prevTeam": "Rajasthan Royals",
-    "isWK": false,
-    "year": 2014,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Pawan Negi",
-    "key": "f62772e5:2019",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 62,
-    "bat": 24,
-    "bowl": 62,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2019,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Dan Christian",
-    "key": "2a2e6343:2021",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": true,
-    "overall": 61,
-    "bat": 24,
-    "bowl": 61,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2021,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Pravin Tambe",
-    "key": "6aed7e79:2016",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 61,
-    "bat": 31,
-    "bowl": 61,
-    "prevTeam": "Gujarat Lions",
-    "isWK": false,
-    "year": 2016,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Iqbal Abdulla",
-    "key": "85aae393:2017",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.5,
-    "overseas": false,
-    "overall": 60,
-    "bat": 36,
-    "bowl": 60,
-    "prevTeam": "Royal Challengers Bengaluru",
-    "isWK": false,
-    "year": 2017,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Dirk Nannes",
-    "key": "c404f58a:2013",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 59,
-    "bat": 0,
-    "bowl": 59,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2013,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "VY Mahesh",
-    "key": "93a17209:2012",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.3,
-    "overseas": false,
-    "overall": 51,
-    "bat": 0,
-    "bowl": 51,
-    "prevTeam": "Chennai Super Kings",
-    "isWK": false,
-    "year": 2012,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Sanath Jayasuriya",
-    "key": "f233bbb4:2010",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.3,
-    "overseas": true,
-    "overall": 50,
-    "bat": 33,
-    "bowl": 50,
-    "prevTeam": "Mumbai Indians",
-    "isWK": false,
-    "year": 2010,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Yusuf Abdulla",
-    "key": "4353bba5:2010",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.2,
-    "overseas": true,
-    "overall": 42,
-    "bat": 35,
-    "bowl": 42,
-    "prevTeam": "Punjab Kings",
-    "isWK": false,
-    "year": 2010,
-    "isLegacy": true,
-    "styles": []
-  },
-  {
-    "name": "Azhar Mahmood",
-    "key": "9a158001:2015",
-    "category": "FA1",
-    "set": "Capped Fast Bowlers",
-    "role": "bowler",
-    "basePrice": 0.2,
-    "overseas": true,
-    "overall": 34,
-    "bat": 34,
-    "bowl": 0,
-    "prevTeam": "Kolkata Knight Riders",
-    "isWK": false,
-    "year": 2015,
-    "isLegacy": true,
     "styles": []
   }
 ];
@@ -12764,7 +9641,6 @@ export const AUCTION_MODES = {
     "desc": "Replay the 2026 auction with real retained contracts and opening purses. Release players for a full contract refund before bidding.",
     "icon": "shield-check",
     "maxRetentions": 6,
-    "isLegacy": false,
     "allowCustomRetentions": true
   },
   "mega_2026": {
@@ -12773,27 +9649,17 @@ export const AUCTION_MODES = {
     "desc": "Classic mega auction format with the updated 2026 squads, including supplied replacements. Retain up to 6 players under official salary slabs (18/14/11/18/14/4).",
     "icon": "crown",
     "maxRetentions": 6,
-    "isLegacy": false,
     "allowCustomRetentions": true
   },
   "full_2026": {
     "name": "2026 Full Auction",
     "badge": "Clean Slate",
-    "desc": "Total clean slate! 0 retentions for all 10 franchises, ₹120.00 Cr purse each. All 380 real 2026 IPL players in the bidding war.",
+    "desc": "Total clean slate! 0 retentions for all 10 franchises, ₹120.00 Cr purse each. All eligible 2026 IPL players in the bidding war.",
     "icon": "lightning",
     "maxRetentions": 0,
-    "isLegacy": false,
     "allowCustomRetentions": false
   },
-  "legacy": {
-    "name": "Legacy Legends Auction",
-    "badge": "All-Time Greats",
-    "desc": "Draft cricket's greatest historic icons! Chris Gayle, AB de Villiers, Anil Kumble, Lasith Malinga, Jacques Kallis, Suresh Raina, and more.",
-    "icon": "trophy",
-    "maxRetentions": 0,
-    "isLegacy": true,
-    "allowCustomRetentions": false
-  }
+
 };
 
 export function getNextBid(current) {

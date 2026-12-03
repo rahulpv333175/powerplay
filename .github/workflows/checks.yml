@@ -15,6 +15,7 @@ jobs:
       - run: python -B -X utf8 tests/test_auction_http.py
       - run: python -B -X utf8 tests/test_online_http.py
       - run: python -B -X utf8 tests/test_online_service.py
+      - run: python -B -X utf8 tests/test_stabilization.py
       - run: python -B -X utf8 tests/test_ratings.py
       - run: python -B -X utf8 tools/audit_ratings.py
       - run: python -B -X utf8 tests/test_card_stats.py
@@ -24,6 +25,8 @@ jobs:
       - run: node tests/franchise-theme.mjs
       - run: node tests/simulation.mjs
       - run: node tests/season-statistics.mjs
+      - run: node tests/solo-save.mjs
+      - run: node tests/stabilization.mjs
       - run: node tests/simulation-calibration.mjs --check
       - run: pip install playwright
       - run: sudo apt-get update && python -m playwright install --with-deps chromium

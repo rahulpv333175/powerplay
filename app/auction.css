@@ -1431,15 +1431,18 @@ body:has(#auction-root) .dock,
   }
 }
 
-@media (max-width: 720px) {
-  .paddle-controls,
-  .bid-controls {
-    position: sticky;
-    bottom: 0;
-    z-index: 30;
+@media (max-width: 720px), (max-width: 1000px) and (max-height: 500px) {
+  .auction-stage .bidding-controls {
+    position: fixed;
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: 0;
+    right: 0;
+    z-index: 10;
     background: var(--bg, #0d1117);
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12));
     box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
   }
+  .auction-stage { padding-bottom: 310px; }
+  .auction-stage .bidding-controls { max-height: 45dvh; overflow-y: auto; }
 }

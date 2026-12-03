@@ -4,6 +4,7 @@ import { createSeason } from "../sim/league.mjs";
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const data = JSON.parse(fs.readFileSync(new URL("../sim/data.json", import.meta.url), "utf8"));
+Object.assign(data.cards, input.cards || {});
 const sim = createSim(data);
 
 const s = createSeason(sim, input.teams, {

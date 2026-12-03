@@ -35,8 +35,8 @@ assert.equal(progress.reduce((n,s)=>n+s.total,0),pool.length);
 assert.equal(progress.reduce((n,s)=>n+s.sold,0),1);
 assert.equal(progress.reduce((n,s)=>n+s.unsold,0),1);
 
-// Match the real server's classification for every modern/legacy identity.
-const server=JSON.parse(execFileSync('python',['-c',"import json;from auction_catalog import Catalog;c=Catalog();print(json.dumps({m:c.setup(m)[1] for m in ['retentions_2026','mega_2026','full_2026','legacy']}))"],{encoding:'utf8'}));
+// Match the real server's classification for every 2026 identity.
+const server=JSON.parse(execFileSync('python',['-c',"import json;from auction_catalog import Catalog;c=Catalog();print(json.dumps({m:c.setup(m)[1] for m in ['retentions_2026','mega_2026','full_2026']}))"],{encoding:'utf8'}));
 for(const [mode,players] of Object.entries(server)) {
   assert.deepEqual(players.map(rank),players.map(rank).toSorted((a,b)=>a-b),mode);
   for(const p of players)assert.equal(setId(p,cards[p.key],mode),p.set,`${mode}: ${p.name}`);

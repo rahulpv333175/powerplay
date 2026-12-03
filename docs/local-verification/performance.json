@@ -1,0 +1,36 @@
+{
+  "scope": "One local Windows process, no network or production load; view deep-copy/redaction and SQLite room creation only",
+  "catalogLoadMs": 110.271,
+  "createTenRooms": {
+    "samples": 10,
+    "meanMs": 14.235,
+    "medianMs": 14.063,
+    "p95Ms": 14.601
+  },
+  "view": {
+    "samples": 100,
+    "meanMs": 5.027,
+    "medianMs": 4.767,
+    "p95Ms": 5.574
+  },
+  "staticAssets": [
+    {
+      "path": "sim/data.json",
+      "rawBytes": 6624027,
+      "gzipBytes": 609977,
+      "compressionMs": 73.875
+    },
+    {
+      "path": "app/auction-2026.mjs",
+      "rawBytes": 1014390,
+      "gzipBytes": 105626,
+      "compressionMs": 10.388
+    },
+    {
+      "path": "app/auction.js",
+      "rawBytes": 184646,
+      "gzipBytes": 42634,
+      "compressionMs": 3.494
+    }
+  ]
+}

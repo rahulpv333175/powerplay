@@ -23,7 +23,20 @@ def open_slots(card,slots,cards):
   result.append(index)
  return result
 
-def legal_lineup(slots,cards):
+def legal_lineup(slots,cards,strict_positions=True):
  if len(slots)!=12 or any(k not in cards for k in slots):return False
  squad=[cards[k] for k in slots]
- return len({c['id'] for c in squad})==12 and sum(bool(c.get('overseas')) for c in squad)<=4 and any(c.get('wk') for c in squad) and sum(is_bowler(c) for c in squad)>=5 and all(i in positions(c) for i,c in enumerate(squad))
+ return len({c['id'] for c in squad})==12 and sum(bool(c.get('overseas')) for c in squad)<=4 and any(c.get('wk') for c in squad) and sum(is_bowler(c) for c in squad)>=5 and (not strict_positions or all(i in positions(c) for i,c in enumerate(squad)))
+
+def auction_lineup(squad,cards):
+ states={(0,0,0,False):(0,[])}
+ for key in dict.fromkeys(p['key'] for p in squad):
+  c=cards[key];updated=dict(states)
+  for (n,o,b,w),(score,keys) in states.items():
+   if n>=12 or o+bool(c.get('overseas'))>4:continue
+   state=(n+1,o+bool(c.get('overseas')),min(5,b+is_bowler(c)),w or bool(c.get('wk')))
+   value=(score+(c.get('overall') or 0),keys+[key])
+   if state not in updated or value[0]>updated[state][0]:updated[state]=value
+  states=updated
+ options=[v for k,v in states.items() if k[0]==12 and k[2:]==(5,True)]
+ return sorted(max(options,key=lambda v:v[0])[1],key=lambda k:-(cards[k].get('bat') or 0)) if options else []

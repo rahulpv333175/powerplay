@@ -96,6 +96,11 @@ class SqliteOnlineStore:
         with self.lock, self.db:
             self.db.execute("INSERT OR REPLACE INTO rooms VALUES(?,?)", (code, body))
 
+    def save_batch(self, rooms, sessions):
+        with self.lock, self.db:
+            self.db.executemany('INSERT OR REPLACE INTO rooms VALUES(?,?)',rooms.items())
+            self.db.executemany('INSERT OR REPLACE INTO sessions VALUES(?,?)',sessions.items())
+
     def close(self):
         self.db.close()
 
@@ -140,6 +145,14 @@ class PostgresOnlineStore:
                 "ON CONFLICT (code) DO UPDATE SET body = EXCLUDED.body, updated_at = NOW()",
                 (code, body),
             )
+            conn.commit()
+
+    def save_batch(self, rooms, sessions):
+        with self.pool.connection() as conn:
+            for table,values in (('online_rooms',rooms),('online_sessions',sessions)):
+                column='code' if table=='online_rooms' else 'token'
+                for key,body in values.items():
+                    conn.execute(f'INSERT INTO {table} ({column},body,updated_at) VALUES (%s,%s::jsonb,NOW()) ON CONFLICT ({column}) DO UPDATE SET body=EXCLUDED.body,updated_at=NOW()',(key,body))
             conn.commit()
 
     def close(self):

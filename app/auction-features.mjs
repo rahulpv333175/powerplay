@@ -18,7 +18,7 @@ export function createAuctionFeatures(ctx) {
       <div class="row">${button('tools-best','Pick strongest legal XII')}${button('tools-save-lineup','Save XII')}</div>
       <p role="status">${issues.map(esc).join(' ')||'Legal XII: keeper, five bowlers and at most four overseas players.'}</p>
       <ol class="planner-order">${planned.map((k,i)=>`<li><span class="planner-name">${esc(data.cards[k]?.name||k)}</span><span class="planner-actions">${button('tools-up','↑',`data-index="${i}" aria-label="Move player up"`)}${button('tools-down','↓',`data-index="${i}" aria-label="Move player down"`)}</span></li>`).join('')}</ol>
-      <div class="feature-list">${f.squad.map(p=>`<div class="feature-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · ${p.overall??'Unrated'}</small></span>${button('tools-pick',planned.includes(p.key)?'Remove':'Select',`data-key="${esc(p.key)}" aria-pressed="${planned.includes(p.key)}"`)}</div>`).join('')}</div>`);
+      <div class="feature-list">${f.squad.map(p=>`<div class="feature-row"><span><b>${esc(p.name)}</b><small>${esc(p.role)} · ${p.overseas?'Overseas':'India'} · ${['room','lobby'].includes(room().phase)?'Rating hidden':p.overall??'Unrated'}</small></span>${button('tools-pick',planned.includes(p.key)?'Remove':'Select',`data-key="${esc(p.key)}" aria-pressed="${planned.includes(p.key)}"`)}</div>`).join('')}</div>`);
   }
   function shortlist(){
     sheet('Auction shortlist',`<p>Keep personal targets and maximum budgets. These notes never place bids or get shared with other managers.</p>
@@ -26,6 +26,7 @@ export function createAuctionFeatures(ctx) {
       <div class="feature-list">${targets().map(t=>`<div class="feature-row"><span><b>${esc(data.cards[t.key]?.name||t.key)}</b><small>Budget ${money(t.budget)}</small></span>${button('tools-remove-target','Remove',`data-key="${esc(t.key)}"`)}</div>`).join('')||'<p>Your shortlist is empty.</p>'}</div>`);
   }
   function comparison(){
+    if(['room','lobby'].includes(room().phase)){sheet('Compare players','<p>Ratings are revealed when this auction is complete. Player records remain available in the public player database.</p>');return;}
     sheet('Compare players',`<p>Compare the exact card seasons and their common-scale ratings. Missing records stay unrated.</p>
       <div class="feature-grid">
         <label>Search player<input id="tools-compare-search" type="search" placeholder="Type player name..." autocomplete="off"></label>
@@ -55,7 +56,7 @@ export function createAuctionFeatures(ctx) {
   }
   function report(){
     const f=userFranchise(), r=squadReport(f,data.cards,room().soldList);
-    sheet('Auction report',`<h3>${esc(f.name)}</h3><div class="feature-grid"><p><b>${money(r.spent)}</b><br>Contracted spending</p><p><b>${money(f.purse)}</b><br>Remaining purse</p><p><b>${f.squad.length} / 25</b><br>Contracts · ${r.overseas}/8 overseas</p></div>
+    sheet('Auction report',`<h3>${esc(f.name)}</h3><div class="feature-grid"><p><b>${money(r.spent)}</b><br>Contracted spending</p><p><b>${money(f.purse)}</b><br>Remaining purse</p><p><b>${f.squad.length} / 25</b><br>Contracts · ${r.overseas}/${room().maxOverseas||8} overseas</p></div>
       <h3>Squad needs</h3><p>${r.weaknesses.map(esc).join(' ')||'A legal playing XII and an 18-player squad are available.'}</p>
       <h3>Value against comparable purchases</h3><p class="muted">Compared with at least three purchases in the same role, within three rating points. This is an auction-price comparison, not a performance guarantee.</p>
       <div class="feature-list">${r.buys.map(p=>`<div class="feature-row"><span>${esc(p.name)}<small>${p.peerAverage==null?'Not enough comparable purchases':`${p.price<=p.peerAverage?'Below':'Above'} comparable average ${money(p.peerAverage)}`}</small></span><b>${money(p.price)}</b></div>`).join('')||'<p>No auction purchases yet.</p>'}</div>`);

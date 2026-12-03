@@ -1,5 +1,5 @@
 """Auction integration: identity, finance, lifecycle and durable recovery."""
-import json,sys,tempfile,unittest,sqlite3
+import json,sys,tempfile,unittest,sqlite3,os
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,6 +11,7 @@ class AuctionTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):cls.catalog=Catalog()
  def setUp(self):
+  os.environ["DATABASE_URL"]=""
   self.temp=tempfile.TemporaryDirectory();self.now=1000.;self.path=Path(self.temp.name)/'rooms.sqlite3'
   self.service=AuctionService(self.path,lambda f,p:0,lambda:self.now,self.catalog)
  def tearDown(self):self.service.close();self.temp.cleanup()
@@ -22,10 +23,10 @@ class AuctionTests(unittest.TestCase):
   return self.service.act(dict(code=self.host['code'],playerId=identity['playerId'],action=action,lotKey=self.service.lot(self.room)['key'] if self.service.lot(self.room) else None,**values),identity['sessionToken'])['room']
  def start(self):self.act('start');return self.service.lot(self.room)
  def test_canonical_modes(self):
-  for mode in ('full_2026','legacy'):
-   self.create(mode);self.start()
-   self.assertTrue(all(not f['squad'] and f['purse']==120 for f in self.room['franchises'].values()))
-   self.assertFalse(any(p['key']=='fake' for p in self.room['pool']))
+  self.create('full_2026');self.start()
+  self.assertTrue(all(not f['squad'] and f['purse']==120 for f in self.room['franchises'].values()))
+  self.assertFalse(any(p['key']=='fake' for p in self.room['pool']))
+  with self.assertRaises(AuctionError):self.create('legacy')
   self.assertGreater(len(self.catalog.setup('full_2026')[1]),272)
  def test_contract_refund_once_and_before_start(self):
   self.create('retentions_2026');p=self.room['franchises']['MI']['squad'][0];price=p['price']
@@ -70,6 +71,16 @@ class AuctionTests(unittest.TestCase):
   f['purse']=100;f['squad']=[dict(key=str(i),overseas=True) for i in range(8)]
   self.assertFalse(self.service.can_buy(f,dict(p,overseas=True),1))
   f['squad']=[dict(key=str(i)) for i in range(25)];self.assertFalse(self.service.can_buy(f,p,1))
+ def test_custom_overseas_limit_applies_to_bids_and_sales(self):
+  for limit,count,allowed in ((6,6,False),(10,8,True)):
+   self.create();self.start();self.room['maxOverseas']=limit
+   lot=dict(self.service.lot(self.room),overseas=True);self.room['pool'][self.room['lotIndex']]=lot
+   self.room['franchises']['MI']['squad']=[dict(key=f'owned-{i}',overseas=True) for i in range(count)]
+   if allowed:
+    self.act('bid',amount=lot['basePrice']);self.now+=11;self.service.tick(self.room)
+    self.assertEqual(self.room['soldList'][-1]['key'],lot['key'])
+   else:
+    with self.assertRaises(AuctionError):self.act('bid',amount=lot['basePrice'])
  def test_expired_lot_rejects_late_bid(self):
   self.create();lot=self.start();self.now+=11
   with self.assertRaises(AuctionError):self.act('bid',amount=lot['basePrice'])
@@ -234,7 +245,8 @@ class AuctionLiveRegressionTests(AuctionTests):
   while self.service.lot(self.room):
    p=self.service.lot(self.room);seen.append(ORDER[p['set']]);keys.append(p['key']);self.service._finish(self.room);self.service._next(self.room)
   self.assertEqual(seen,sorted(seen));self.assertEqual(len(keys),len(set(keys)));self.assertEqual(self.room['phase'],'summary')
-  self.assertEqual(len(self.room['unsoldList']),len(keys))
+  resolved=[p['key'] for p in self.room['unsoldList']+self.room['soldList']]
+  self.assertEqual(set(resolved),set(keys));self.assertEqual(len(resolved),len(keys))
  def test_end_preserves_live_bid_and_history_after_next_player(self):
   self.create('full_2026');p=self.start();self.act('bid',amount=p['basePrice']);self.now+=11;self.service.tick(self.room);self.act('next-lot')
   self.assertTrue(any(e['type']=='sold' and e['key']==p['key'] for e in self.room['history']))

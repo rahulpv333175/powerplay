@@ -1,0 +1,39 @@
+"""Run Powerplay checks against disposable local data, without deployment or sign-in."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+OUTPUT=ROOT/'docs'/'local-verification'
+OUTPUT.mkdir(parents=True,exist_ok=True)
+python_tests=['auction_2026_server.py','test_auction_http.py','test_online_http.py','test_online_service.py','test_ratings.py','test_card_stats.py','test_stabilization.py']
+node_tests=['auction-2026.mjs','auction-sets.mjs','card-stats.mjs','franchise-theme.mjs','simulation.mjs','season-statistics.mjs','solo-save.mjs','simulation-calibration.mjs','stabilization.mjs']
+checks=[(name,[sys.executable,'-B','-X','utf8','tests/'+name],{}) for name in python_tests]
+checks.append(('rating-audit',[sys.executable,'-B','-X','utf8','tools/audit_ratings.py'],{}))
+checks.extend((name,['node','tests/'+name]+(['--check'] if name=='simulation-calibration.mjs' else []),{}) for name in node_tests)
+checks.extend(('browser-'+name,[sys.executable,'-B','-X','utf8','tests/browser_flows.py'],{'POWERPLAY_BROWSER':name}) for name in ('chromium','firefox','webkit'))
+results=[]
+for name,command,extra in checks:
+    with tempfile.TemporaryDirectory() as folder:
+        env=os.environ|{'DATABASE_URL':'','SUPABASE_URL':'','SUPABASE_ANON_KEY':'','EMAIL_SIGNIN':'','POWERPLAY_DB_PATH':str(Path(folder)/'auction.db'),'POWERPLAY_ONLINE_DB_PATH':str(Path(folder)/'online.db')}|extra
+        started=time.perf_counter()
+        try:
+            run=subprocess.run(command,cwd=ROOT,env=env,text=True,encoding='utf-8',errors='replace',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600)
+            code,output=run.returncode,run.stdout
+        except subprocess.TimeoutExpired as error:
+            code,output=124,str(error)
+        output=re.sub(r'([?&]token=)[^&\s"]+',r'\1[redacted]',output)
+        (OUTPUT/(name+'.log')).write_text(output,encoding='utf-8')
+        count=re.search(r'Ran (\d+) tests? in',output)
+        result=dict(name=name,command=command[1:] if command[0]==sys.executable else command,exitCode=code,seconds=round(time.perf_counter()-started,3),tests=int(count[1]) if count else None,log=name+'.log')
+        results.append(result)
+        (OUTPUT/'results.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
+        print(f"{'PASS' if code==0 else 'FAIL'} {name}: {result['seconds']}s",flush=True)
+        if code:print(output[-3500:],flush=True)
+print(f"{sum(r['exitCode']==0 for r in results)}/{len(results)} local checks passed",flush=True)
+sys.exit(any(r['exitCode'] for r in results))
