@@ -151,21 +151,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
             self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
         self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.send_header('Connection','keep-alive');self.end_headers()
+        self.connection.settimeout(20)
         cond=ONLINE_SERVICE.conds[r['code']];last_ver=-1
         try:
             while True:
+                refused=False
                 with cond:
                     if r.get('version',0)==last_ver:cond.wait(timeout=15)
                     try:p,s=ONLINE_SERVICE._player(r,token)
                     except OnlineError as e:
-                        self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();break
-                    ver=r.get('version',0)
-                    if ver!=last_ver:
-                        last_ver=ver;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
-                        self.wfile.write(f"data: {payload}\n\n".encode());self.wfile.flush()
+                        message=f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode();refused=True
                     else:
-                        self.wfile.write(b": ping\n\n");self.wfile.flush()
-                    if r.get('closed'):break
+                        ver=r.get('version',0)
+                        if ver!=last_ver:
+                            last_ver=ver;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
+                            message=f"data: {payload}\n\n".encode()
+                        else:message=b": ping\n\n"
+                    closed=r.get('closed')
+                # A slow phone must not hold the simulation lock while data is sent.
+                self.wfile.write(message);self.wfile.flush()
+                if refused or closed:break
         except (BrokenPipeError,ConnectionResetError,OSError):pass
         self.close_connection=True
     def do_GET(self):

@@ -35,3 +35,15 @@ assert.equal(vm.runInContext('state.screen',context),'season');
 assert.equal(JSON.parse(storage.get('floodlit-v3-cabinet')).seasons,1,'Reloading a watched final must not count the season twice');
 assert.equal(JSON.parse(storage.get('floodlit-v3-cabinet')).titles,1);
 console.log('PASS: watched matches persist progress and final-season awards survive refresh without duplicate trophies');
+
+let calls=0;
+const neutral={home:'Other XI',away:'Third XI'};
+context.state={screen:'season',name:'My XI',played:0,logged:false};
+context.alive=()=>false;context.isMine=()=>false;
+context.live={done:false,playNext(){calls++;this.done=calls===4;return [neutral];},standings:()=>[{team:'Other XI'},{team:'My XI'}]};
+vm.runInContext('actions.play();',context);
+assert.equal(calls,1,'Elimination must not silently simulate the remaining rounds');
+assert.equal(context.state.played,1);
+assert.equal(context.state.screen,'match','A manager can watch the next fixture even after elimination or during a bye');
+assert.equal(context.state.watch,neutral);
+console.log('PASS: elimination never auto-skips rounds; Play can watch a fixture without your own team');

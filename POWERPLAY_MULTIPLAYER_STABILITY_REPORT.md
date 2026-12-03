@@ -1,5 +1,7 @@
 # Powerplay multiplayer stability report
 
+Later correction: shared `next` requests could advance multiple matchdays and replace slower phones' playback. See [the parallel simulation fix](docs/local-verification/PARALLEL_SIMULATION_FIX.md) for the persisted per-manager progress model and regression evidence. Earlier checks below did not cover that concurrency failure.
+
 Report finalized: **2026-12-03**. Scope: local servers and disposable SQLite rooms only. No production participants, sign-in or deployment.
 
 ## Authority, bidding and synchronization

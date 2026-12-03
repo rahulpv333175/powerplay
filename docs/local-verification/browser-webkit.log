@@ -1,12 +1,75 @@
-Browser test server: http://127.0.0.1:54264
+Browser test server: http://127.0.0.1:51693
 Browser: webkit 27.2
 Checking solo auction and career
 Checking complete single-player draft and season
-PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
-Checking player pool and sets
-Checking multiplayer auction
-Checking profiles, squads, players and full multiplayer draft/series
-Checking stabilization journey
-PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
-Browser console/network checks: 0 unexpected errors; 1 expected unauthorized/favicon responses
-PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history
+Traceback (most recent call last):
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 277, in <module>
+    print('Checking complete single-player draft and season',flush=True);single_player_draft(browser)
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 88, in single_player_draft
+    click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible();page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet');click(page,'after-match')
+                                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 11045, in click
+    self._sync(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\locator.py", line 222, in click
+    return await self._frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\frame.py", line 587, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("[data-action=\"scorecard\"][data-watch=\"1\"]")
+    - locator resolved to <button class="btn" data-watch="1" data-action="scorecard">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+      - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  13 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div id="sheet" class="sheet">…</div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
+  - retrying click action
+    - waiting 500ms

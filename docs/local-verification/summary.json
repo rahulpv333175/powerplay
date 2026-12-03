@@ -3,9 +3,9 @@
   "regressionItems": 39,
   "matrixRows": 149,
   "sourceActions": 176,
-  "passedGroups": 20,
-  "commandGroups": 20,
-  "pythonTestCases": 92,
+  "passedGroups": 19,
+  "commandGroups": 21,
+  "pythonTestCases": 101,
   "featureStatuses": {
     "Blocked by External Dependency": 2,
     "Fixed and Verified": 12,
@@ -13,5 +13,9 @@
     "Incomplete": 2,
     "Partially Working": 39,
     "Unverified": 6
-  }
+  },
+  "finalSimulationBrowserGroups": 3,
+  "finalSimulationBrowsersPassed": 3,
+  "latestFollowUp": "PARALLEL_SIMULATION_FIX.md",
+  "inventoryScope": "Feature and source action counts refer to the original full audit."
 }

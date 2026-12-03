@@ -11,7 +11,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'docs'/'local-verification'
 OUTPUT.mkdir(parents=True,exist_ok=True)
-python_tests=['auction_2026_server.py','test_auction_http.py','test_online_http.py','test_online_service.py','test_ratings.py','test_card_stats.py','test_stabilization.py']
+python_tests=['auction_2026_server.py','test_auction_http.py','test_online_http.py','test_online_service.py','test_parallel_simulation.py','test_ratings.py','test_card_stats.py','test_stabilization.py']
 node_tests=['auction-2026.mjs','auction-sets.mjs','card-stats.mjs','franchise-theme.mjs','simulation.mjs','season-statistics.mjs','solo-save.mjs','simulation-calibration.mjs','stabilization.mjs']
 checks=[(name,[sys.executable,'-B','-X','utf8','tests/'+name],{}) for name in python_tests]
 checks.append(('rating-audit',[sys.executable,'-B','-X','utf8','tools/audit_ratings.py'],{}))

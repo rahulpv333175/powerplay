@@ -1,0 +1,10 @@
+Browser test server: http://127.0.0.1:59034
+Browser: chromium 159.0.8154.6
+Checking complete single-player draft and season
+PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
+Checking profiles, squads, players and full multiplayer draft/series
+PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history
+Checking stabilization journey
+PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
+Browser console/network checks: 0 unexpected errors; 1 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

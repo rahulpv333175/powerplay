@@ -32,7 +32,9 @@ class Stabilization(unittest.TestCase):
    if not hasattr(self,'sessions'):self.sessions=[]
    self.sessions.append(self.online.create_session(dict(name=f'League manager {len(self.sessions)}')))
   return self.online.create_room_from_auction(dict(token=self.sessions[index]['token'],auctionCode=self.room['code'],franchises={'FAKE':{}}),self.auctions,self.ids[index]['sessionToken'])['code']
- def online_act(self,code,index,kind,**kw):return self.online.act(code,dict(token=self.sessions[index]['token'],action=dict(type=kind,**kw)))
+ def online_act(self,code,index,kind,**kw):
+  if kind=='next':kw.setdefault('expectedStep',self.online.view(self.online.rooms[code],self.online.sessions[self.sessions[index]['token']]['id'])['seasonStep'])
+  return self.online.act(code,dict(token=self.sessions[index]['token'],action=dict(type=kind,**kw)))
  def test_presets_validate_every_format_and_conserve_custom_purses(self):
   accepted=rejected=0
   for mode in ('full_2026','mega_2026','retentions_2026'):
@@ -111,6 +113,7 @@ class Stabilization(unittest.TestCase):
   for i in range(3):self.online_act(code,i,'ready')
   self.online_act(code,0,'next',all=True);self.assertTrue(r['season']['leagueDone']);self.assertEqual(len(r['season']['standings']),3)
   path=self.online.db_path;self.online.store.close();self.online=OnlineService(path)
+  self.online_act(code,1,'next',all=True);self.assertTrue(self.online.view(self.online.rooms[code],self.online.sessions[self.sessions[1]['token']]['id'])['season']['leagueDone'])
   self.online_act(code,1,'next',all=True);r=self.online.rooms[code];self.assertEqual(r['phase'],'done');self.assertIn(r['season']['champion'],r['auctionTeams'])
   self.assertTrue(all(m['home']!=m['away'] and m['home'] in r['auctionTeams'] and m['away'] in r['auctionTeams'] for m in r['matches']))
   self.assertEqual(self.online.profile(self.sessions[0])['rooms'],1)

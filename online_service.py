@@ -174,12 +174,12 @@ class OnlineService:
             if not me or r.get("closed"):
                 continue
             others = [p["name"] for p in r["players"] if p["id"] != pid]
-            season = r.get("season") or {}
+            season = self._player_season(r, me)[1] if r.get('season') else {}
             out.append({
                 "code": r["code"],
                 "mode": r["mode"],
                 "modeName": MODES[r["mode"]]["name"],
-                "phase": r["phase"],
+                "phase": ('done' if season['done'] else 'season') if season and r['phase'] in ('season', 'done') else r['phase'],
                 "with": others,
                 "turn": r["phase"] == "draft" and r["draft"]["turn"] == pid,
                 "ready": me.get("ready", False),
@@ -431,6 +431,56 @@ class OnlineService:
         }
         if res["done"]:
             r["phase"] = "done"
+        if action == 'init':
+            r['seasonSteps'] = []
+            for p in r['players']:p['seasonStep'] = 0
+        self._remember_season_step(r)
+
+    def _remember_season_step(self, r):
+        # Store scores once; snapshots reference the immutable match range.
+        season = r['season']
+        end = len(r.get('matches', []))
+        snapshot = copy.deepcopy({k: v for k, v in season.items() if k not in ('restore', 'last')})
+        snapshot.update(matchStart=end-len(season['last']), matchEnd=end)
+        r.setdefault('seasonSteps', []).append(snapshot)
+
+    def _player_season(self, r, p):
+        steps = r.get('seasonSteps')
+        if steps:
+            step = min(p.get('seasonStep', 0), len(steps)-1)
+            saved = steps[step]
+            season = {k: v for k, v in saved.items() if k not in ('matchStart', 'matchEnd')}
+            season['last'] = r.get('matches', [])[saved['matchStart']:saved['matchEnd']]
+            return step, season
+        # Existing rooms keep their current position; earlier scorecards stay intact.
+        return 0, {k: v for k, v in r['season'].items() if k != 'restore'}
+
+    def _next_season(self, r, p, action):
+        if type(action.get('all', False)) is not bool:
+            raise OnlineError('Choose whether to play one matchday or simulate results.')
+        expected = action.get('expectedStep')
+        if type(expected) is not int or expected < 0:
+            raise OnlineError('Refresh the room before playing the next match.', 409)
+        step, current = self._player_season(r, p)
+        if expected > step:
+            raise OnlineError('Your match progress is out of date. Reconnect to the room.', 409)
+        if expected < step:
+            return  # A retry or second tab must not play another matchday.
+        if current['done']:
+            raise OnlineError('You have finished this season.')
+        if not r.get('seasonSteps'):
+            self._remember_season_step(r)
+        start_league_done = current['leagueDone']
+        while True:
+            if step + 1 == len(r['seasonSteps']):
+                self._sim_season(r, action='play')
+            step += 1
+            p['seasonStep'] = step
+            current = r['seasonSteps'][step]
+            if not action.get('all') or current['done']:
+                break
+            if not start_league_done and current['leagueDone'] and len(current['standings']) > 2:
+                break
 
     def _record_results(self,r,persist=True):
         if r.get("resultsRecorded"):return
@@ -717,9 +767,9 @@ class OnlineService:
                     r["phase"] = "season"
                     session_updates=self._sim_season(r, action="init")
             elif atype == "next":
-                if r["phase"] != "season":
+                if r["phase"] not in ("season", "done"):
                     raise OnlineError("Season has not started.")
-                session_updates=self._sim_season(r, action="play", play_all=bool(action.get("all")))
+                self._next_season(r, p, action)
             elif atype == "rematch":
                 if r["phase"] != "done":raise OnlineError("Finish this room before starting a rematch.")
                 if r.get("rematch"):return {"ok": True, "code": r["rematch"]}
@@ -748,14 +798,16 @@ class OnlineService:
                     session_updates=self._record_results(r,persist=False)
                     self._save_room(r,session_updates=session_updates)
             else:self._save_room(r,session_updates=session_updates)
-        return {"ok": True}
+            return {"ok": True, "room": self.view(r, p['id'])} if atype == 'next' else {"ok": True}
 
     def matches(self, code, body):
         r = self._room(code)
-        p, _ = self._player(r, body.get("token"))
-        team = p["team"]
-        mine = [m for m in r.get("matches", []) if m.get("home") == team or m.get("away") == team]
-        return {"matches": mine}
+        with self.conds[r['code']]:
+            p, _ = self._player(r, body.get("token"))
+            step, _ = self._player_season(r, p) if r.get('season') else (0, None)
+            end = r['seasonSteps'][step]['matchEnd'] if r.get('seasonSteps') else len(r.get('matches', []))
+            mine = [m for m in r.get('matches', [])[:end] if p['team'] in (m.get('home'), m.get('away'))]
+            return {"matches": mine}
 
     def view(self, r, pid):
         now = time.time()
@@ -776,8 +828,9 @@ class OnlineService:
             for p in r["players"]
         ]
         season_view = None
+        season_step = 0
         if r.get("season"):
-            season_view = {k: v for k, v in r["season"].items() if k != "restore"}
+            season_step, season_view = self._player_season(r, me)
         return {
             "code": r["code"],
             "version": r.get('version',0),
@@ -786,7 +839,7 @@ class OnlineService:
             "max": r["max"],
             "host": r["host"],
             "you": pid,
-            "phase": r["phase"],
+            "phase": ('done' if season_view['done'] else 'season') if season_view and r['phase'] in ('season', 'done') else r['phase'],
             "players": players_view,
             "me": me,
             "chat": r.get("chat", []),
@@ -796,7 +849,8 @@ class OnlineService:
             "rematch": r.get("rematch"),
             "closed": r.get("closed", False),
             "by": r.get("by"),
-            "matchday": len(r.get("matches", [])),
+            "matchday": (r['seasonSteps'][season_step]['matchEnd'] if r.get('seasonSteps') else len(r.get('matches', []))),
+            "seasonStep": season_step,
             "auctionCode": r.get('auctionCode'),
             "auctionTeams": r.get('auctionTeams',{}),
             "cards": r.get('auctionCards',{}),

@@ -41,6 +41,10 @@ python server.py
 
 ## Running Tests
 
+Multiplayer seasons generate each matchday once on the server. Each manager has a saved progress position and receives the same cached scores when they reach that matchday. Other managers can play in parallel without advancing your phone or replacing your current playback. Use **Watch last match again** after a refresh, or **Your played matches** to replay an earlier game. Existing rooms retain their current position and scorecards. Refresh any already-open tabs after updating the server; older clients cannot safely advance matches without the new progress check.
+
+Solo Play and Quick result also advance one matchday at a time after elimination; use the explicit simulation buttons to fast-forward. Summary and Post open when selected, rather than interrupting match controls automatically.
+
 Run the entire isolated local matrix (Python, Node, Chromium, Firefox and WebKit) with `python -B -X utf8 tools/verify_local.py`. Install browser binaries first with `python -m playwright install chromium firefox webkit`. Results and logs are written to `docs/local-verification/`. The runner disables external database and sign-in configuration and never deploys.
 
 ```bash
@@ -48,6 +52,7 @@ python -B -X utf8 tests/auction_2026_server.py
 python -B -X utf8 tests/test_auction_http.py
 python -B -X utf8 tests/test_online_http.py
 python -B -X utf8 tests/test_online_service.py
+python -B -X utf8 tests/test_parallel_simulation.py
 python -B -X utf8 tests/test_ratings.py
 python -B -X utf8 tools/audit_ratings.py
 node tests/auction-2026.mjs

@@ -41,7 +41,7 @@
   - `auction_service.py` — Authoritative multiplayer auction engine with SQLite persistence (`RoomStore`), SHA-256 hashed bearer tokens, server-owned bid clock thread (`tick()` every `0.25s`), AI bidding (`_ai()`), frozen `ratingSnapshot`, and backend rating stripping.
   - `auction_catalog.py` — Canonical server-side setup (`Catalog.setup()`) and squad completion (`Catalog.completion()`).
   - `auction_sets.py` — Python mirror of `app/auction-sets.mjs` (`SETS`, `ORDER`, `set_id()`, `prepare_pool()`).
-  - `online_service.py` — Draft/League multiplayer backend with SQLite persistence and SSE streaming (`/api/rooms/<code>/events`), using `tools/online_sim.mjs` (or Python fallback).
+  - `online_service.py` — Draft/League multiplayer backend with SQLite persistence and SSE streaming (`/api/rooms/<code>/events`), using `tools/online_sim.mjs` (Node is required). Shared matchday results are cached in `seasonSteps`; each manager's persisted `seasonStep` controls their own season view. `next` requires `expectedStep`; stale retries are idempotent. SSE never initiates or replaces client playback, and socket writes occur outside the room lock.
 - **Database & Storage**:
   - Server: SQLite WAL databases in `.data/auctions.sqlite3` and `.data/online.sqlite3`.
   - Client: `localStorage` (`powerplay_auction_v9` for auction state, `powerplay-private-rooms-v1` for saved multiplayer room tokens/codes).

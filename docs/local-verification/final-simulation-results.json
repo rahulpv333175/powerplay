@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-03",
+  "initialFullMatrix": {
+    "passed": 19,
+    "groups": 21,
+    "pythonCases": 101,
+    "note": "Before final solo corrections; original failures retained in results.json"
+  },
+  "finalTargetedBrowsers": [
+    {
+      "browser": "chromium",
+      "exitCode": 0,
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py",
+        "--draft",
+        "--online",
+        "--stability"
+      ],
+      "environment": {
+        "POWERPLAY_BROWSER": "chromium"
+      },
+      "log": "browser-chromium-final-simulation.log"
+    },
+    {
+      "browser": "firefox",
+      "exitCode": 0,
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py",
+        "--draft",
+        "--online",
+        "--stability"
+      ],
+      "environment": {
+        "POWERPLAY_BROWSER": "firefox"
+      },
+      "log": "browser-firefox-final-simulation.log"
+    },
+    {
+      "browser": "webkit",
+      "exitCode": 0,
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py",
+        "--draft",
+        "--online",
+        "--stability"
+      ],
+      "environment": {
+        "POWERPLAY_BROWSER": "webkit"
+      },
+      "log": "browser-webkit-final-simulation.log"
+    }
+  ],
+  "soloRegression": {
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "log": "solo-save-final.log"
+  },
+  "remainingIssue": "Separate intermittent auction invite startup timeout remains unresolved; physical devices, live networks and real PostgreSQL were not tested."
+}

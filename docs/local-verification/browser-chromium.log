@@ -1,19 +1,16 @@
-Browser test server: http://127.0.0.1:63649
+Browser test server: http://127.0.0.1:53165
 Browser: chromium 159.0.8154.6
 Checking solo auction and career
 Checking complete single-player draft and season
 PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
 Checking player pool and sets
 Checking multiplayer auction
-Checking profiles, squads, players and full multiplayer draft/series
-Checking stabilization journey
 Traceback (most recent call last):
-  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 254, in <module>
-    print('Checking stabilization journey',flush=True);stabilization(browser)
-                                                       ^^^^^^^^^^^^^^^^^^^^^^
-  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 172, in stabilization
-    page.goto(BASE+'/app/#auction-room='+code);page.locator('#mp-join-name').fill(name);page.locator(f'[data-action="auc-join-pick-team"][data-code="{team}"]').click();click(page,'auc-join-submit');expect(page.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
-                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 272, in <module>
+    print('Checking multiplayer auction',flush=True);multiplayer(browser)
+                                                     ^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 158, in multiplayer
+    guest.locator('#mp-join-name').fill('Guest')
   File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 11664, in fill
     self._sync(
   File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync

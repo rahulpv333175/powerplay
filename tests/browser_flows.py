@@ -24,6 +24,15 @@ def page_for(context):
  return page
 
 def click(page,action):page.locator(f'[data-action="{action}"]').click()
+
+def join_name(page,name):
+ try:page.locator('#mp-join-name').fill(name)
+ except Exception:
+  print('INVITE FAILURE URL:',page.url,flush=True)
+  print('INVITE FAILURE SCREEN:',page.locator('body').inner_text(),flush=True)
+  print('INVITE FAILURE ERRORS:',OBSERVED_ERRORS,flush=True)
+  page.screenshot(path=str(ROOT/'scratch'/'auction-invite-failure.png'))
+  raise
 def auction(page):
  page.goto(BASE+'/app/')
  page.get_by_role('button',name='IPL Auction',exact=True).click()
@@ -76,7 +85,12 @@ def single_player_draft(browser):
   page.locator('[data-action="inspect"]:not(.blocked)').first.click();page.locator('[data-action="pick"]:not([disabled])').first.click()
  expect(page.locator('[data-action="start-season"]')).to_be_visible();page.wait_for_timeout(500)
  if page.locator('#sheet').is_visible():page.locator('#sheet [data-action="close-sheet"]').first.click()
- click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible();page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet');click(page,'after-match')
+ click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible()
+ page.wait_for_timeout(1500);expect(page.locator('#sheet')).to_be_hidden()
+ page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet')
+ click(page,'view-summary');summary_dialog=page.get_by_role('dialog',name='Match summary',exact=True);expect(summary_dialog).to_be_visible()
+ summary_dialog.get_by_role('button',name='Continue',exact=True).click()
+ page.get_by_role('dialog',name='Match post',exact=True).get_by_role('button',name='Close',exact=True).click();click(page,'after-match')
  click(page,'sim-all');click(page,'sim-all');expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
  page.reload();click(page,'resume');expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
  assert not errors,errors
@@ -122,7 +136,28 @@ def draft_multiplayer_and_reference_pages(browser):
   if turn<23:expect(row.locator('.pos')).to_have_text(str(before+1))
   else:expect(actor.locator('[data-action="o-ready"]')).to_be_visible()
  for page in [host,guest]:expect(page.locator('[data-action="o-ready"]')).to_be_visible();click(page,'o-ready')
- expect(host.locator('[data-action="o-sim-all"]')).to_be_visible();click(host,'o-sim-all');expect(host.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
+ for page in (host,guest):expect(page.locator('[data-action="o-next"]')).to_be_visible()
+ host.set_viewport_size({'width':390,'height':844});guest.set_viewport_size({'width':412,'height':915})
+ # Parallel phones and a rapid duplicate tap must request only one round per manager.
+ requests=[];host.on('request',lambda r:requests.append(r.post_data_json) if r.method=='POST' and r.url.endswith('/act') else None)
+ host.evaluate("()=>{const b=document.querySelector('[data-action=\"o-next\"]');b.click();b.click();}")
+ click(guest,'o-next')
+ for page in (host,guest):expect(page.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ assert len([r for r in requests if r.get('action',{}).get('type')=='next'])==1,'Duplicate tap sent another simulation'
+ # Let one phone finish while the other is still watching its first match.
+ click(guest,'skip');guest.locator('#verdict [data-action="after-match"]').click()
+ click(guest,'o-sim-all');expect(guest.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
+ expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ host.reload();expect(host.locator('[data-action="o-replay"]')).to_be_visible(timeout=20000)
+ click(host,'o-replay');expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
+ click(host,'o-next');expect(host.locator('.mc-top')).to_contain_text('Match 2 of 5')
+ click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
+ click(host,'o-sim-all');expect(host.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
+ click(host,'o-match-history')
+ expect(host.locator('[data-action="o-history-watch"]').first).to_be_visible();host.locator('[data-action="o-history-watch"]').first.click();expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
+ print('PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history',flush=True)
  click(host,'menu');host.locator('#sheet [data-action="records"]').click();expect(host.get_by_role('heading',name='Recent rooms',exact=True)).to_be_visible();expect(host.locator('body')).to_contain_text('Browser Bob')
  assert not errors,errors
  for context in contexts:context.close()
@@ -134,7 +169,7 @@ def multiplayer(browser):
  expect(host.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  code=re.search(r'Room ([A-Z0-9]{6})',host.locator('body').inner_text()).group(1)
  guest.goto(BASE+'/app/#auction-room='+code)
- guest.locator('#mp-join-name').fill('Guest')
+ join_name(guest,'Guest')
  guest.locator('[data-action="auc-join-pick-team"][data-code="MI"]').click()
  click(guest,'auc-join-submit');expect(guest.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  click(guest,'auc-mp-toggle-ready');expect(host.get_by_text('2 Ready')).to_be_visible();click(host,'auc-mp-start-auction')
@@ -169,7 +204,7 @@ def stabilization(browser):
  click(host,'auc-create-room');expect(host.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  code=re.search(r'Room ([A-Z0-9]{6})',host.locator('body').inner_text()).group(1)
  for page,name,team in ((guest,'Stability Guest','MI'),(kicked,'Removed Guest','RCB')):
-  page.goto(BASE+'/app/#auction-room='+code);page.locator('#mp-join-name').fill(name);page.locator(f'[data-action="auc-join-pick-team"][data-code="{team}"]').click();click(page,'auc-join-submit');expect(page.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
+  page.goto(BASE+'/app/#auction-room='+code);join_name(page,name);page.locator(f'[data-action="auc-join-pick-team"][data-code="{team}"]').click();click(page,'auc-join-submit');expect(page.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  expect(host.locator('body')).to_contain_text('No AI Bots')
  host.locator('#mp-lobby-rename-input').fill('Renamed Host');click(host,'auc-mp-rename');expect(guest.locator('body')).to_contain_text('Renamed Host')
  host.locator('#mp-chat-input').fill('<img src=x onerror=alert(1)>');click(host,'auc-send-chat');expect(guest.locator('#mp-lobby-chat-list')).to_contain_text('<img src=x onerror=alert(1)>')
@@ -213,7 +248,8 @@ def stabilization(browser):
  click(host,'o-ready');expect(host.locator('[data-action="o-unready"]')).to_be_visible();click(host,'o-unready');click(host,'o-ready');click(guest,'o-ready')
  expect(host.locator('[data-action="o-sim-all"]')).to_be_visible(timeout=20000)
  click(host,'o-sim-all');expect(host.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
- guest.reload();expect(guest.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
+ guest.reload();expect(guest.locator('[data-action="o-next"]')).to_be_visible(timeout=20000)
+ click(guest,'o-sim-all');expect(guest.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
  assert not errors,errors
  print('PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh',flush=True)
  for context in contexts:context.close()

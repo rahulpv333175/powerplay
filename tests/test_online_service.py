@@ -15,7 +15,9 @@ class OnlineLifecycle(unittest.TestCase):
   self.code=self.service.create_room({'token':self.identities[0]['token'],'mode':mode})['code']
   for identity in self.identities[1:]:self.service.join_room(self.code,identity)
   self.room=self.service.rooms[self.code]
- def act(self,identity,kind,**values):return self.service.act(self.code,{'token':identity['token'],'action':{'type':kind,**values}})
+ def act(self,identity,kind,**values):
+  if kind=='next':values.setdefault('expectedStep',self.service.view(self.room,self.service.sessions[identity['token']]['id'])['seasonStep'])
+  return self.service.act(self.code,{'token':identity['token'],'action':{'type':kind,**values}})
  def draft(self):
   self.act(self.identities[0],'start')
   while self.room['phase']=='draft':

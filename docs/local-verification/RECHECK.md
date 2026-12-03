@@ -1,5 +1,7 @@
 # Local verification recheck — 2026-12-03
 
+This was an earlier recheck. See [the subsequent simulation corrections and final targeted results](PARALLEL_SIMULATION_FIX.md) for the latest work.
+
 Verified product commit: `29cae3e`. No product code was changed. No sign-in, push, Render operation or production database was used.
 
 `python -B -X utf8 tools/verify_local.py` completed with **19/20 groups passing**. All 92 Python test cases, the rating audit and nine Node suites passed. Full Firefox (203.992 s) and WebKit (145.643 s) browser journeys passed.

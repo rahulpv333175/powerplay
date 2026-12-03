@@ -699,10 +699,7 @@ function playback() {
     v.innerHTML = `<p class="muted">Player of the match: ${esc(m.playerOfMatch.name)}</p>
       <div class="row" style="justify-content:center"><button class="btn primary big" data-action="after-match">Continue</button><button class="btn" data-action="why" data-watch="1">${icon("question")} ${whyLabel(state.watch)}</button><button class="btn" data-action="scorecard" data-watch="1">${icon("list-numbers")} Scorecard</button>
         <button class="btn ghost" data-action="view-summary">${icon("television-simple")} Summary</button><button class="btn ghost" data-action="view-post">${icon("chat-circle-text")} Post</button></div>`;
-    if (!m.posted) {   // once per match: the summary comes up on its own
-      m.posted = true;
-      ticker = setTimeout(() => actions["view-summary"](), 1100);   // the summary first; Continue on it brings up the post
-    }
+    // Summary and Post are explicit actions; a timed modal can steal a slow tap.
   }
   if (state.watchDone || reduced) return finish();
   paint();
@@ -733,11 +730,8 @@ function buildSeason() {
   live = createSeason(sim, [me, ...others], { seed: state.seasonSeed });
   for (let i = 0; i < state.played; i++) live.playNext();   // the same seed replays the same season
 }
-// still in the hunt: the league is on, or you made the top four and have not been knocked out
-const alive = () => !live.leagueDone || (live.standings().findIndex(r => r.team === state.name) < 4 && !live.playoffs.some(m => m.loser === state.name && m.stage !== "Qualifier 1"));
 function playOne() {
   state.last = live.playNext(); state.played++;
-  while (!live.done && !alive()) { live.playNext(); state.played++; }   // out of it: the rest is played without you, straight to the season's end (state.last stays on your own last round)
   if (live.done && !state.logged) {   // the trophy cabinet on the home screen
     const c = cabinet(), pos = live.standings().findIndex(r => r.team === state.name) + 1;
     state.logged = true;
@@ -801,7 +795,7 @@ const actions = {
     shareImage(ctx => drawSquad(ctx, { name: state.name, cards: cs, g: grade(cs), brand: BRAND, league: league() }), "squad.png", `${state.name}: my ${BRAND} draft`).then(() => { el.innerHTML = `${icon("check")} Done`; }, () => {});
     return false;
   },
-  play() { const mine = playOne().find(isMine); if (mine) Object.assign(state, { screen: "match", watch: mine, watchDone: false }); },
+  play() { const matches = playOne(), match = matches.find(isMine) ?? matches[0]; if (match) Object.assign(state, { screen: "match", watch: match, watchDone: false }); },
   quick() { playOne(); },
   "statistics-toggle"(el) {
     const key=el.dataset.stat;if(!STATISTIC_TABLES.some(t=>t.id===key))return false;

@@ -8,7 +8,7 @@ export function createOnline(ctx) {
   const { data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post: matchPost, chemLine, badge, traits, cabinet, tray, slotRow, placed, clubCrest, balanceReport, styleNudge } = ctx;
   const club = () => ctx.club();
   const GOOGLE = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;   // Google's own mark, as its sign-in branding asks
-  let room = null, stream = null, error = "", seenDay = -1, copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", quiet = false, chatOpen = false, chatRead = 0;
+  let room = null, stream = null, error = "", copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", simulation = null, connection = "", chatOpen = false, chatRead = 0;
   // the ways to play; the server (MODES in server/rooms.mjs) enforces the sizes
   const MODES = [["h2h", "sword", "Head to head", "1 v 1", "Two of you, one draft, best of five. No excuses and no net run rate."],
     ["mini", "users-three", "Mini league", "2 to 4 players", "Four teams, home and away, then a final. All-time XIs fill any empty chairs."],
@@ -20,11 +20,11 @@ export function createOnline(ctx) {
   const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   // another host's address, or "" for this one
   const auth = createAuth(API);
   let profile = null, retried = false, loaded = false;
-  async function post(path, body, retry = true) {
-    const r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  async function post(path, body, retry = true, signal) {
+    const r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     const j = await r.json().catch(() => ({}));
     // the server forgets sessions when it restarts: quietly sign in again and repeat the request once
-    if (!r.ok && retry && body.token && /session has ended/.test(j.error ?? "") && o()?.name) { await session(o().name); return post(path, { ...body, token: o().token }, false); }
+    if (!r.ok && retry && body.token && /session has ended/.test(j.error ?? "") && o()?.name) { await session(o().name); return post(path, { ...body, token: o().token }, false, signal); }
     if (!r.ok) throw new Error(j.error || "The server did not answer. Try again.");
     return j;
   }
@@ -74,22 +74,27 @@ export function createOnline(ctx) {
 
   function connect() {
     stream?.close();
+    const code = o().code;
     // shortcut: the session token travels in the stream's address because EventSource cannot send headers; move to a cookie with a real sign-in
-    stream = new EventSource(`${API}/api/rooms/${o().code}/events?token=${o().token}`);
-    stream.onmessage = e => { retried = false; update(JSON.parse(e.data)); };
-    stream.addEventListener("refused", e => {
+    const source = stream = new EventSource(`${API}/api/rooms/${code}/events?token=${o().token}`);
+    const current = () => stream === source && o()?.code === code;
+    source.onopen = () => { if(current() && connection) { connection = ''; if(st().screen === 'online') render(); } };
+    source.onmessage = e => { if (!current()) return; retried = false; connection = ""; update(JSON.parse(e.data)); };
+    source.onerror = () => { if (!current()) return; connection = "Reconnecting… Your match progress is saved."; if(st().screen === 'online') render(); };
+    source.addEventListener("refused", e => {
+      if (!current()) return;
       const why = JSON.parse(e.data).error;
-      stream.close();
+      source.close();
       if (/session has ended/.test(why) && !retried && o()?.name) { retried = true; return session(o().name).then(connect, () => { error = why; leave(); render(); }); }   // the server restarted
       error = why; leave(); render();
     });
   }
   const unhash = () => { if (/^#room-/.test(location.hash)) history.replaceState(null, "", location.pathname); };   // the invite is used up
-  function leave() { stream?.close(); stream = null; room = null; seenDay = -1; if (o()) delete o().code; chat(); }
+  function leave() { stream?.close(); stream = null; room = null; simulation = null; connection = ""; historyMatches = []; if (o()) delete o().code; chat(); }
   function update(next) {
+    if (next.code !== o()?.code) return;
     Object.assign(data.cards,next.cards||{});
     if(room?.version!=null&&next.version!=null&&next.version<=room.version)return;
-    const first = !room;
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
     if (next.closed) {   // the host called the room off
@@ -99,15 +104,31 @@ export function createOnline(ctx) {
     }
     room = next;
     if (room.me?.team) st().name = room.me.team;   // so results are drawn from this player's side
-    if (first) seenDay = room.matchday;
-    if (room.matchday > seenDay) {                 // a matchday was just played: watch your own match
-      seenDay = room.matchday;
-      const mine = !quiet && room.season.last.find(m => m.home === room.me.team || m.away === room.me.team);   // quiet: he asked for the results only
-      quiet = false;
-      if (mine) { closeSheet(); Object.assign(st(), { screen: "match", watch: mine, watchDone: false }); return render(); }
-    }
+    // Broadcasts update the room, never replace a match being watched on this phone.
     chat();
     if (st().screen === "online") render();        // never redraw under someone watching a match
+  }
+
+  async function playNext(all = false) {
+    if (simulation || !room || st().screen !== 'online') return;
+    const request = simulation = { code: room.code, step: room.seasonStep, all };
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 120000);
+    error = ''; render();
+    try {
+      const result = await post(`/api/rooms/${request.code}/act`, { token: o().token, action: { type: 'next', expectedStep: request.step, all } }, true, controller.signal);
+      if (simulation !== request || o()?.code !== request.code) return;
+      simulation = null;
+      update(result.room);
+      const mine = !all && result.room.seasonStep > request.step && result.room.season.last.find(m => m.home === result.room.me.team || m.away === result.room.me.team);
+      if (mine && st().screen === 'online') { closeSheet(); Object.assign(st(), { screen: 'match', watch: mine, watchDone: false }); render(); }
+      else if(st().screen === 'online') render();
+    } catch (e) {
+      if (simulation !== request || o()?.code !== request.code) return;
+      simulation = null; error = e.name === 'AbortError' ? 'The connection timed out. Reconnecting to your saved progress; retry or watch your last match.' : e.message;
+      connect(); if(st().screen === 'online') render();
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   // ---------- room chat: lives outside the redrawn page, so a message arriving never takes the keyboard or the half-typed line away ----------
@@ -354,11 +375,13 @@ export function createOnline(ctx) {
           : `<div class="fixture"><div class="row between"><h3>${esc(fx.stage ?? s.upcoming.stage)}</h3><span class="muted" style="font-size:13px">${icon("map-pin")} ${esc(fx.venue)}</span></div>
             <div class="versus"><div class="side">${badge(fx.home, true)}<b>${esc(show(fx.home))}</b></div><span class="v">v</span><div class="side">${badge(fx.away, true)}<b>${esc(show(fx.away))}</b></div></div>
             ${traits(data.venues[fx.venue])}
-            <div class="row"><button class="btn primary big" data-action="o-next">${icon("play")} ${opp ? "Play match" : "Play on"}</button>
-              <button class="btn ghost" data-action="o-sim-all">${icon("fast-forward")} ${series ? "Sim the series" : !s.leagueDone ? "Sim the league" : s.upcoming.stage === "Final" ? "Sim the final" : "Sim the playoffs"}</button>
-              <span class="muted" style="font-size:13px">No waiting: everyone plays through at their own pace.</span>
+            <div class="row"><button class="btn primary big" data-action="o-next" ${simulation ? 'disabled' : ''}>${icon("play")} ${simulation ? 'Preparing matches…' : opp ? "Play match" : "Play on"}</button>
+              <button class="btn ghost" data-action="o-sim-all" ${simulation ? 'disabled' : ''}>${icon("fast-forward")} ${series ? "Sim the series" : !s.leagueDone ? "Sim the league" : s.upcoming.stage === "Final" ? "Sim the final" : "Sim the playoffs"}</button>
+              <span class="muted" style="font-size:13px">Play at your pace. Shared results are saved; other managers cannot skip your matches.</span>
               ${opp ? `<button class="btn ghost" data-action="o-roster" data-team="${esc(opp)}">${icon("binoculars")} Scout ${esc(show(opp))}</button>` : ""}</div></div>`}
         ${banner()}
+        ${s.last.some(m => m.home === team || m.away === team) ? `<button class="btn" data-action="o-replay">${icon('play')} Watch last match again</button>` : ''}
+        <button class="btn ghost" data-action="o-match-history">Your played matches</button>
         <div class="dash"><div class="stack">
         ${s.last.length ? `<h3>${esc(/^Match/.test(s.last[0].stage) ? s.last[0].stage : "Playoffs")} results</h3>
           <div class="stack">${s.last.map((m, i) => [m, i]).sort((a, b) => (b[0].home === team || b[0].away === team) - (a[0].home === team || a[0].away === team)).map(([m, i]) => resultRow(m, i, "o-card")).join("")}</div>` : ""}
@@ -379,7 +402,7 @@ export function createOnline(ctx) {
     if (!o()?.code) return views.entry();
     if (!room) return `<p class="loading">Joining room ${esc(o().code)}…</p>`;
     const early = ["lobby", "draft", "lineup"].includes(room.phase);
-    return `<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
+    return `${connection ? `<p class="chip warn" role="status">${esc(connection)}</p>` : ''}<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
       ${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}</div>${views[room.phase]()}`;
   }
 
@@ -423,7 +446,7 @@ export function createOnline(ctx) {
     },
     // step out to the list without leaving the room: it carries on, and is there to open again
     "o-out"() { leave(); unhash(); error = ""; loadProfile(); },
-    "o-switch"(el) { note = error = ""; o().code = el.dataset.code; room = null; connect(); },
+    "o-switch"(el) { note = error = ""; leave(); o().code = el.dataset.code; connect(); },
     "o-close"() { if (confirm(`Close room ${room.code} for everyone in it? ${room.phase === "lobby" ? "It cannot be reopened." : "The draft so far is thrown away."}`)) act({ type: "close" }); return false; },
     "o-plan-tab"(el) { planTab = el.dataset.t; swapFrom = null; },
     "o-toss"(el) { act({ type: "toss", where: planTab, call: el.dataset.c || null }); return false; },
@@ -431,8 +454,27 @@ export function createOnline(ctx) {
     "o-scout"(el) { scoutOpp = bowlTab = el.dataset.id; },   // the attack below opens on the same opponent
     "o-bowl-tab"(el) { bowlTab = el.dataset.id; },
     "o-bowl"(el) { act({ type: "bowl", key: el.dataset.key, role: el.dataset.r || null, vs: el.dataset.vs || undefined, reset: !!el.dataset.reset }); return false; },
-    "o-next"() { act({ type: "next" }); return false; },
-    "o-sim-all"() { quiet = true; act({ type: "next", all: true }); return false; },   // the rest of the league (or the series, or the playoffs) as results only
+    "o-next"() { playNext(); return false; },
+    "o-sim-all"() { playNext(true); return false; },
+    "o-replay"() {
+      const mine = room.season.last.find(m => m.home === room.me.team || m.away === room.me.team);
+      if (mine) Object.assign(st(), { screen: 'match', watch: mine, watchDone: false });
+    },
+    "o-match-history"() {
+      const code = room.code;
+      openSheet('<p class="muted">Fetching your played matches…</p>', 'Your played matches');
+      post(`/api/rooms/${code}/matches`, {token:o().token}).then(result => {
+        if (o()?.code !== code) return;
+        const matches = result.matches;
+        openSheet(matches.length ? matches.map((m,i) => `<div class="panel"><b>${esc(m.stage)}</b> · ${esc(m.result)}<button class="btn" data-action="o-history-watch" data-i="${i}">Watch match</button></div>`).join('') : '<p>No matches played yet.</p>', 'Your played matches');
+        historyMatches = matches;
+      }, e => { if(o()?.code === code) openSheet(`<p role="alert">${esc(e.message)}</p>`, 'Your played matches'); });
+      return false;
+    },
+    "o-history-watch"(el) {
+      const match = historyMatches[+el.dataset.i];
+      if (match) { closeSheet(); Object.assign(st(), {screen:'match',watch:match,watchDone:false}); }
+    },
     "o-chat"() { chatOpen = !chatOpen; chat(); if (chatOpen) { $log.scrollTop = $log.scrollHeight; $say.focus(); } return false; },
     "o-review"() {   // the server sends every match your side played; the review is worked out here
       openSheet(`<p class="muted">Going back through the scorecards…</p>`, "Review");
@@ -465,6 +507,9 @@ export function createOnline(ctx) {
     "o-card"(el) { openSheet(scorecard(room.season.last[+el.dataset.i]), "Scorecard"); return false; },
   };
   document.addEventListener("change", e => { if (e.target.id === "o-team" && room) act({ type: "team", name: e.target.value }); });
+  let historyMatches = [];
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && o()?.code) connect(); });
+  window.addEventListener('online', () => { if(o()?.code) connect(); });
   setInterval(() => {   // countdowns
     for (const el of document.querySelectorAll("[data-deadline]")) { const s = Math.max(0, Math.round((+el.dataset.deadline - Date.now()) / 1000)); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; el.classList.toggle("low", s <= 10); }
   }, 500);
