@@ -1,0 +1,14 @@
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/profile HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/rooms/JZNJM/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/rooms/mine HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "GET /api/rooms/JZNJM/events?token=[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/rooms/JZNJM/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:07] "POST /api/rooms/JZNJM/act HTTP/1.1" 200 -
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.964s
+
+OK

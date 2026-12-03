@@ -14,8 +14,8 @@
   - Waiting Lobby with required display names, live name editing, franchise switching, retention management, Ready/Not Ready status, Room Live Chat, **5-minute server-authoritative auto-launch countdown**, and **Host Force-Start** (`Start Auction Anyway?`).
   - Sequential auction sets (`Marquee Set 1` -> `Marquee Set 2` -> Capped -> Uncapped -> Accelerated), 5s Blitz / 10s Standard shot clocks, Quick Bid, Auto-Bid Ceiling, AI bots for unclaimed franchises, and automatic host migration.
   - Hidden player ratings during active auctions (`Scouted Talent · Rating Hidden` + backend API stripping + frozen `ratingSnapshot`), revealed upon completion.
-- **4 Auction Formats**:
-  - `IPL 2026 Retentions`, `2026 Mega Auction (Max 6)`, `2026 Full Auction`, and `Legacy Legends Auction`.
+- **3 Auction Formats**:
+  - `IPL 2026 Retentions`, `2026 Mega Auction (Max 6)`, `2026 Full Auction`.
 - **Single-Player Draft & Season Mode**:
   - 12-pick historical franchise pack draft, Playing XII & bowling attack planner, 14-match league against All-Time Franchise XIs, playoffs, ball-by-ball playback, and Career progression.
 - **Draft & League Multiplayer**:
@@ -33,12 +33,15 @@
 # 1. Install dependencies (optional for local SQLite; required for Postgres)
 pip install -r requirements.txt
 
+# Node.js 22+ is required for complete multiplayer match simulation.
 # 2. Start the local server
 python server.py
 # Open http://localhost:3000/app/
 ```
 
 ## Running Tests
+
+Run the entire isolated local matrix (Python, Node, Chromium, Firefox and WebKit) with `python -B -X utf8 tools/verify_local.py`. Install browser binaries first with `python -m playwright install chromium firefox webkit`. Results and logs are written to `docs/local-verification/`. The runner disables external database and sign-in configuration and never deploys.
 
 ```bash
 python -B -X utf8 tests/auction_2026_server.py

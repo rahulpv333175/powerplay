@@ -54,8 +54,6 @@ def calculate_ai_valuation(f, lot):
     squad = f.get("squad", [])
     if len(squad) >= 25:
         return 0.0
-    if lot.get("overseas") and len([p for p in squad if p.get("overseas")]) >= 8:
-        return 0.0
 
     slots_needed = max(0, 18 - len(squad) - 1)
     min_reserve = slots_needed * 0.30
@@ -85,7 +83,9 @@ def calculate_ai_valuation(f, lot):
     keepers = len([p for p in squad if any(k in p.get("name", "") for k in ("Dhoni", "Samson", "Pant", "Rahul", "Pooran", "Klaasen")) or p.get("isWK")])
 
     need_mul = 1.0
-    cat = lot.get("category", "")
+    cat = str(lot.get("category", "")).removeprefix('U').removesuffix('1')
+    if cat not in ('WK','AL','BA','FA','SP'):
+        cat='WK' if lot.get('isWK') else 'AL' if lot.get('role')=='all-rounder' else 'BA' if lot.get('role')=='batter' else 'SP' if lot.get('kind')=='spin' else 'FA'
     if cat == "WK" and keepers == 0:
         need_mul *= 1.45
     if cat in ("FA", "SP") and bowlers < 5:
@@ -100,15 +100,22 @@ def calculate_ai_valuation(f, lot):
         need_mul *= 1.2
     if code == "MI" and (cat == "FA" or (lot.get("styles") and "Hard Hitter" in lot.get("styles"))):
         need_mul *= 1.2
-    if code == "SRH" and ((lot.get("bat") or 0) >= 85):
+    if code == "SRH" and ("Aggressive" in (lot.get("styles") or []) or (lot.get("bat") or 0) >= 85):
         need_mul *= 1.2
     if code == "RCB" and ovr >= 85:
         need_mul *= 1.2
+    if code == "KKR" and cat in ("AL", "SP"):need_mul *= 1.18
+    if code == "RR" and (lot.get("uncapped") or cat == "BA"):need_mul *= 1.15
+    if code == "DC" and cat in ("WK", "FA"):need_mul *= 1.15
+    if code == "GT" and cat in ("FA", "AL"):need_mul *= 1.18
+    if code == "LSG" and (cat == "AL" or ovr >= 82):need_mul *= 1.15
 
     purse_scale = min(1.35, max(0.65, f.get("purse", 0) / 50.0))
     final_val = base_val * need_mul * purse_scale
-    final_val = min(final_val, max_available)
-    return max(base_price, round(final_val, 2))
+    avg_per_slot = f.get("purse", 0) / (slots_needed + 1)
+    budget_cap = avg_per_slot * 2.2 if slots_needed >= 4 and avg_per_slot < 1.8 else max_available
+    final_val = min(final_val, max_available, budget_cap)
+    return min(max_available, max(base_price, round(final_val, 2)))
 
 
 from pathlib import Path
@@ -122,6 +129,8 @@ AUCTION_ROOMS = AUCTION_SERVICE.rooms
 ONLINE_SERVICE = OnlineService(os.environ.get("POWERPLAY_ONLINE_DB_PATH", str(ROOT / ".data" / "online.sqlite3")))
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
+    def log_message(self,format,*args):
+        super().log_message('%s',re.sub(r'([?&]token=)[^&\s"]+',r'\1[redacted]',format%args))
     def end_headers(self):
         self.send_header('X-Content-Type-Options','nosniff')
         # Revalidate application assets so a reload cannot mix old cards with a new build.
@@ -147,6 +156,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             while True:
                 with cond:
                     if r.get('version',0)==last_ver:cond.wait(timeout=15)
+                    try:p,s=ONLINE_SERVICE._player(r,token)
+                    except OnlineError as e:
+                        self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();break
                     ver=r.get('version',0)
                     if ver!=last_ver:
                         last_ver=ver;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
@@ -155,6 +167,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         self.wfile.write(b": ping\n\n");self.wfile.flush()
                     if r.get('closed'):break
         except (BrokenPipeError,ConnectionResetError,OSError):pass
+        self.close_connection=True
     def do_GET(self):
         parsed=urlparse(self.path);path=parsed.path;query=parse_qs(parsed.query)
         try:
@@ -201,7 +214,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path=='/api/session':return self.reply(ONLINE_SERVICE.create_session(body))
             if path=='/api/profile':return self.reply(ONLINE_SERVICE.profile(body))
             if path=='/api/rooms':return self.reply(ONLINE_SERVICE.create_room(body))
-            if path=='/api/rooms/from-auction':return self.reply(ONLINE_SERVICE.create_room_from_auction(body))
+            if path=='/api/rooms/from-auction':return self.reply(ONLINE_SERVICE.create_room_from_auction(body,AUCTION_SERVICE,self.token()))
             if path=='/api/rooms/mine':return self.reply(ONLINE_SERVICE.my_rooms(body))
             if path=='/api/merge':return self.reply(dict(games=0))
             m_room=re.fullmatch(r'/api/rooms/([A-Za-z0-9]+)/(join|act|matches)',path)

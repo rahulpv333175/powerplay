@@ -1,3 +1,4 @@
+import {playerOfMatch} from '../sim/match-awards.mjs';
 import { renderSeasonStatistics, STATISTIC_TABLES } from './season-statistics.mjs';
 import { cardMetrics, cardStatRows, cardStatsLabel } from "./card-stats.mjs?v=season-stats-2";
 import { applyFranchiseTheme, rememberedFranchise, franchiseCode, TEAM_THEMES } from "./franchise-theme.mjs?v=stats-1";
@@ -529,22 +530,7 @@ function reviewSheet(matches) {
 }
 function scorecard(m) {
   whyMatch = m;
-  const scores = new Map();
-  for (const inn of m.innings || []) {
-    for (const b of inn.batting || []) {
-      const nm = b.player?.name ?? b.name;
-      if (!nm) continue;
-      const pts = (b.runs || 0) + (b.sixes || 0) * 2 + (b.runs >= 50 ? 15 : 0);
-      scores.set(nm, (scores.get(nm) || 0) + pts);
-    }
-    for (const w of inn.bowling || []) {
-      const nm = w.player?.name ?? w.name;
-      if (!nm) continue;
-      const pts = (w.wickets || 0) * 25 - (w.runs || 0) * 0.2;
-      scores.set(nm, (scores.get(nm) || 0) + pts);
-    }
-  }
-  const motm = [...scores.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const motm = m.playerOfMatch?.name || playerOfMatch(m)?.name;
   const tableFor = inn => `<div class="stack"><div class="scroll"><table><thead><tr><th class="l">${esc(label(inn.team))} ${inn.score}/${inn.wickets} (${inn.overs})</th><th class="l"></th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
       ${inn.batting.map(x => `<tr><td class="l">${esc(x.player?.name ?? x.name)}</td><td class="l muted">${esc(x.out ?? "not out")}</td><td><b>${x.runs}</b></td><td>${x.balls}</td><td>${x.fours}</td><td>${x.sixes}</td></tr>`).join("")}</tbody></table></div>
     <div class="scroll"><table><thead><tr><th class="l">Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
@@ -825,7 +811,7 @@ const actions = {
   skip() { state.watchDone = true; },
   go(el) { state.screen = el.dataset.s; },
   review() { reviewSheet([...live.played.flat(), ...live.playoffs].filter(isMine)); return false; },
-  why(el) { whySheet(el.dataset.watch ? state.watch : whyMatch, !!el.dataset.watch); return false; },
+  why(el) { clearTimeout(ticker);whySheet(el.dataset.watch ? state.watch : whyMatch, !!el.dataset.watch); return false; },
   swap(el) {   // team sheet: first tap chooses a player, a second tap on a lit player trades their places
     const away = state.planTab === "away", n = +el.dataset.n, from = state.swapFrom ?? null;
     const next = from != null && swap(away ? (state.awaySlots ?? state.slots).map(card) : lineup(), from, n);
@@ -887,6 +873,7 @@ const actions = {
   speed(el) { state.speed = ((state.speed ?? 1) + 1) % SPEEDS.length; el.textContent = SPEEDS[state.speed][0]; return false; },
   "after-match"() { closeSheet(); Object.assign(state, { screen: online.active ? "online" : "season", tab: "match", watch: null }); },
   scorecard(el) {
+    clearTimeout(ticker);
     const m = el.dataset.watch ? state.watch : [...live.played.flat(), ...live.playoffs][+el.dataset.i];
     openSheet(scorecard(m), "Scorecard"); return false;
   },
@@ -926,6 +913,9 @@ function render() {
   const view = state.screen === "online" ? "o-" + online.phase : state.screen + (state.screen === "season" ? state.tab : "");
   // a sideways list keeps its place when the same screen is redrawn (choosing a ground no longer jumps back to the first one)
   const kept = view === shown ? [...$app.querySelectorAll("[data-keep]")].map(e => [e.dataset.keep, e.scrollLeft]) : [];
+  const oldChat=$app.querySelector('#mp-room-chat-list, #mp-lobby-chat-list');
+  const chatScroll=oldChat?{id:oldChat.id,top:oldChat.scrollTop,bottom:oldChat.scrollHeight-oldChat.scrollTop-oldChat.clientHeight<80}:null;
+  const chatInput=$app.querySelector('#mp-chat-input'),chatDraft=chatInput?.value,chatFocused=chatInput===document.activeElement;
   $app.classList.toggle("enter", view !== shown); shown = view;
   document.body.classList.toggle("matchday", state.screen === "match");
   document.body.classList.toggle("inroom", state.screen === "online");   // the room chat button shows only on the room's own screens
@@ -946,6 +936,10 @@ function render() {
   for (const b of document.querySelectorAll(".dock button")) b.toggleAttribute("aria-current", b.dataset.on === state.screen);   // the match centre is its own zone   // entrance motion only when the view changes
   $app.innerHTML = state.screen === "online" ? online.screen() : state.screen === "records" ? online.records() : state.screen === "admin" ? admin.screen() : state.screen === "auction" ? auction.screen() : screens[state.screen]();
   for (const [k, x] of kept) { const el = $app.querySelector(`[data-keep="${k}"]`); if (el) el.scrollLeft = x; }
+  const newChat=$app.querySelector('#mp-room-chat-list, #mp-lobby-chat-list');
+  if(newChat)newChat.scrollTop=chatScroll?.id===newChat.id&&!chatScroll.bottom?chatScroll.top:newChat.scrollHeight;
+  const newInput=$app.querySelector('#mp-chat-input');
+  if(newInput&&chatDraft!=null){newInput.value=chatDraft;if(chatFocused)newInput.focus({preventScroll:true});}
   $where.textContent = { home: "", draft: "Single player", squad: "Single player", season: live?.done ? "Single player · over" : "Single player", match: "Match centre", online: online.where, admin: "Admin", teams: "Teams", players: "Players", rules: "Rules", records: "Records", auction: auction?.where || "IPL Mega Auction" }[state.screen];
   document.title = `${BRAND} · IPL Mega Auction & Franchise Cricket`;
   if (state.screen === "draft") { rollPack(state.pack); state.reveal = false; }
@@ -996,7 +990,7 @@ try {
   allPacks = packs(data.cards);
   auction = createAuction({
     data, sim, card, playerCard, icon, esc, place, side, nameParts, openSheet, closeSheet, inspect,
-    render, state: () => state, createSeason, startSeason:buildSeason, seasonResult:()=>live?.done?{champion:live.champion}:null
+    render, state: () => state, createSeason, startSeason:buildSeason, seasonResult:()=>live?.done?{champion:live.champion}:null, launchAuctionLeague:room=>online.enterAuctionLeague(room)
   });
   online = createOnline({ state: () => state, data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post, chemLine, badge, traits, cabinet, tray, slotRow, placed,
     balanceReport, styleNudge, club: () => club, clubCrest, openClub(note) { clubDraft = null; clubSheet(note); }, adoptClub(c) { if (!club && c?.team) { saveClub(c); render(); } } });

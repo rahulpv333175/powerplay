@@ -11,6 +11,7 @@ import { rng } from "./engine.mjs";
 export const versus = (team, other) => (team.bowlVs?.[other] ? { ...team, bowl: team.bowlVs[other] } : team);
 
 export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmedabad", restore = null } = {}) {
+  if (teams.length < 2 || teams.length > 10 || new Set(teams.map(t=>t.name)).size !== teams.length) throw new Error("a league needs 2 to 10 distinct teams");
   const rand = rng(seed);
   let drawn = 0;   // match seeds handed out so far
   const nextSeed = () => (drawn++, Math.floor(rand() * 2 ** 31));
@@ -21,9 +22,10 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
   // every side plays once per matchday: circle method for the first half, reversed venues for the second
   const order = [...teams];
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  if (order.length % 2) order.push(null);
   const half = [];
   for (let r = 0; r < order.length - 1; r++) {
-    half.push(Array.from({ length: order.length / 2 }, (_, i) => ((r + i) % 2 ? [order[i], order[order.length - 1 - i]] : [order[order.length - 1 - i], order[i]])));
+    half.push(Array.from({ length: order.length / 2 }, (_, i) => ((r + i) % 2 ? [order[i], order[order.length - 1 - i]] : [order[order.length - 1 - i], order[i]])).filter(pair=>pair.every(Boolean)));
     order.splice(1, 0, order.pop());
   }
   // two sides play a head-to-head series instead: best of five, grounds alternating, first to three wins
@@ -32,7 +34,7 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
     ? Array.from({ length: SERIES }, (_, i) => ({ stage: `Match ${i + 1} of ${SERIES}`, fixtures: [{ home: order[i % 2].name, away: order[1 - i % 2].name, venue: order[i % 2].venue }] }))
     // the return games stop once every side has played LEAGUE_GAMES: ten teams play 14 each as the real league does
     // (five opponents twice, four once) instead of 18; eight teams or fewer still meet everyone home and away
-    : [...half, ...half.map(day => day.map(([h, a]) => [a, h])).slice(0, Math.max(0, LEAGUE_GAMES - half.length))].map((day, i) => ({ stage: `Matchday ${i + 1}`, fixtures: day.map(([h, a]) => ({ home: h.name, away: a.name, venue: h.venue })) }));
+    : [...half, ...half.map(day => day.map(([h, a]) => [a, h])).slice(0, teams.length % 2 ? half.length : Math.max(0, LEAGUE_GAMES - half.length))].map((day, i) => ({ stage: `Matchday ${i + 1}`, fixtures: day.map(([h, a]) => ({ home: h.name, away: a.name, venue: h.venue })) }));
 
   function record(m, league) {
     for (const [i, inn] of m.innings.entries()) {
@@ -61,7 +63,6 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
       }
     }
   }
-  if (teams.length % 2) throw new Error("a league needs an even number of teams");
   const play = (f, stage, league) => {
     // a side may name a different order and toss call for away games: team.away = { players, shift, toss }
     const visitors = byName[f.away], m = sim.match({ home: versus(byName[f.home], f.away), away: versus(visitors.away ? { ...visitors, ...visitors.away } : visitors, f.home), venue: f.venue, seed: nextSeed() });
@@ -107,10 +108,11 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
       }
       return matches;
     },
-    state: () => ({ table: [...table.values()], bat: [...bat], bowl: [...bowl], drawn, played: s.played.length, champion: s.champion, done: s.done,
+    state: () => structuredClone({ table: [...table.values()], bat: [...bat], bowl: [...bowl], drawn, played: s.played.length, champion: s.champion, done: s.done,
       playoffs: s.playoffs.map(m => ({ stage: m.stage, home: m.home, away: m.away, winner: m.winner, loser: m.loser })) }),
   };
   if (restore) {
+    restore=structuredClone(restore);
     for (const row of restore.table) table.set(row.team, row);
     for (const [k, v] of restore.bat) bat.set(`${v.team}|${v.key??k}`, {...v,complete:v.complete??false});
     for (const [k, v] of restore.bowl) bowl.set(`${v.team}|${v.key??k}`, {...v,complete:v.complete??false});

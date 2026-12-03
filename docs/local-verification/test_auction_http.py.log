@@ -1,0 +1,57 @@
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/auction/act HTTP/1.1" 403 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/rooms/from-auction HTTP/1.1" 401 -
+127.0.0.1 - - [02/Dec/2026 19:02:03] "POST /api/rooms/from-auction HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/rooms/from-auction HTTP/1.1" 200 -
+.127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /api/auction/room?code=PTU8DV HTTP/1.1" 401 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 403 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /api/auction/poll?code=PTU8DV&version=-1 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /api/auction/history?code=PTU8DV HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] code 404, message Not Found
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /.data/auctions.sqlite3 HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] code 404, message Not Found
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /.git/config HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] code 404, message Not Found
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /tools/data/player-aliases.json HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] code 404, message Not Found
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /app/../.data/auctions.sqlite3 HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] code 404, message Not Found
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /app/%2e%2e/.git/config HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /api/no-such-endpoint HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/create HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/create HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /app/auction-features.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /sim/data.json?v=season-stats-2 HTTP/1.1" 200 -
+.127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 409 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 409 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "POST /api/auction/act HTTP/1.1" 409 -
+127.0.0.1 - - [02/Dec/2026 19:02:04] "GET /api/auction/room?code=3GWD4E HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:05] "POST /api/auction/act HTTP/1.1" 200 -
+.127.0.0.1 - - [02/Dec/2026 19:02:05] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:05] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 19:02:05] "POST /api/auction/act HTTP/1.1" 200 -
+.
+----------------------------------------------------------------------
+Ran 4 tests in 3.291s
+
+OK

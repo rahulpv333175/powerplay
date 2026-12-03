@@ -8,13 +8,14 @@ class HttpTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   cls.temp=tempfile.TemporaryDirectory();os.environ['POWERPLAY_DB_PATH']=str(Path(cls.temp.name)/'http.sqlite3')
+  os.environ['POWERPLAY_ONLINE_DB_PATH']=str(Path(cls.temp.name)/'online.sqlite3');os.environ['DATABASE_URL']=''
   cls.module=importlib.import_module('server')
   cls.server=cls.module.ThreadedTCPServer(('127.0.0.1',0),cls.module.Handler)
   cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
   cls.base=f'http://127.0.0.1:{cls.server.server_address[1]}'
  @classmethod
  def tearDownClass(cls):
-  cls.server.shutdown();cls.server.server_close();cls.thread.join();cls.module.AUCTION_SERVICE.close();cls.temp.cleanup();os.environ.pop('POWERPLAY_DB_PATH',None)
+  cls.server.shutdown();cls.server.server_close();cls.thread.join();cls.module.AUCTION_SERVICE.close();cls.module.ONLINE_SERVICE.store.close();cls.temp.cleanup();os.environ.pop('POWERPLAY_DB_PATH',None);os.environ.pop('POWERPLAY_ONLINE_DB_PATH',None)
  def call(self,path,body=None,token=''):
   headers={'Content-Type':'application/json','Authorization':f'Bearer {token}'}
   req=Request(self.base+path,data=json.dumps(body).encode() if body is not None else None,headers=headers)
@@ -90,6 +91,8 @@ class HttpTests(unittest.TestCase):
   self.assertEqual(created['room']['purseCap'],80)
   self.assertEqual(created['room']['maxOverseas'],6)
   self.assertLessEqual(created['room']['franchises']['CSK']['purse'],80)
+  status,guest=self.call('/api/auction/join',dict(code=code,playerName='Guest',team='MI'));self.assertEqual(status,200)
+  self.call('/api/auction/act',dict(code=code,action='ready',ready=True),guest['sessionToken'])
   status,spec=self.call('/api/auction/join',dict(code=code,playerName='Watcher',spectate=True))
   self.assertEqual(status,200)
   self.assertEqual(self.call('/api/auction/act',dict(code=code,action='start'),created['sessionToken'])[0],200)
@@ -97,7 +100,11 @@ class HttpTests(unittest.TestCase):
   self.assertEqual(self.call('/api/auction/act',dict(code=code,action='bid',amount=2.0),spec['sessionToken'])[0],403)
   status,sess=self.call('/api/session',dict(name='LeagueHost'))
   self.assertEqual(status,200)
-  status,league=self.call('/api/rooms/from-auction',dict(token=sess['token'],auctionCode=code,franchises=created['room']['franchises']))
+  payload=dict(token=sess['token'],auctionCode=code,franchises={'FAKE':{}})
+  self.assertEqual(self.call('/api/rooms/from-auction',payload)[0],401)
+  self.assertEqual(self.call('/api/rooms/from-auction',payload,created['sessionToken'])[0],400)
+  self.call('/api/auction/act',dict(code=code,action='end-auction'),created['sessionToken'])
+  status,league=self.call('/api/rooms/from-auction',payload,created['sessionToken'])
   self.assertEqual(status,200)
   self.assertTrue(len(league['code'])>=5)
 

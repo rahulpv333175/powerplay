@@ -1,0 +1,12 @@
+Browser test server: http://127.0.0.1:60182
+Browser: webkit 27.2
+Checking solo auction and career
+Checking complete single-player draft and season
+PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
+Checking player pool and sets
+Checking multiplayer auction
+Checking profiles, squads, players and full multiplayer draft/series
+Checking stabilization journey
+PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
+Browser console/network checks: 0 unexpected errors; 1 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

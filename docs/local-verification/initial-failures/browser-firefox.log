@@ -1,0 +1,44 @@
+Browser test server: http://127.0.0.1:55077
+Browser: firefox 159.0
+Checking solo auction and career
+Checking complete single-player draft and season
+Traceback (most recent call last):
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 221, in <module>
+    print('Checking complete single-player draft and season',flush=True);single_player_draft(browser)
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 61, in single_player_draft
+    click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible();page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet');click(page,'after-match')
+                                                                                                                                                                                                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 9, in click
+    def click(page,action):page.locator(f'[data-action="{action}"]').click()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 11045, in click
+    self._sync(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\locator.py", line 222, in click
+    return await self._frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\frame.py", line 587, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("[data-action=\"close-sheet\"]")
+    - locator resolved to <button class="btn icon ghost" data-action="close-sheet" aria-label="Close scorecard">â€¦</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting for element to be visible, enabled and stable
+  - element was detached from the DOM, retrying
+

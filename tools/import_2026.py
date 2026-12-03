@@ -9,7 +9,7 @@ lookup={}
 for k,c in sim['cards'].items():
  for n in [c['name'],c.get('full','')]:
   if n and (norm(n) not in lookup or c['season']>lookup[norm(n)][1]['season']):lookup[norm(n)]=(k,c)
-for p in old['ALL_PLAYERS_2026'] + old['LEGACY_PLAYERS']:
+for p in old['ALL_PLAYERS_2026']:
  if p['key'] in sim['cards']:lookup[norm(p['name'])]=(p['key'],sim['cards'][p['key']])
 alias={'mohammedshami':'mohammadshami','mohammedsiraj':'mohammedsiraj','quintondekock':'quintondekock'}
 evidence=json.loads(Path('tools/data/cricsheet-ratings.json').read_text(encoding='utf-8')); stats=evidence['players']; card_stats=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf-8'));  names={norm(n):pid for n,pid in evidence['aliases'].items()}; cards={};fallback=[]
@@ -95,7 +95,7 @@ for r in src['replacements']:
   replacement=player(dict(name=r['replacementPlayer'],role={'batter':'Batter','bowler':'Bowler','all-rounder':'All-Rounder'}[prior['role']],overseas=(lookup.get(norm(r['replacementPlayer']),('',{}))[1].get('overseas',prior['overseas'])),priceCr=r['replacementPriceCr'],team=r['team']))
   team[team.index(prior)]=replacement
 pool=[player(p) for p in src['auctionSold']]+[player(p) for p in src['auctionUnsold']]
-# Expand recent IPL players only; historical legends remain in the separate Legacy mode.
+# Expand recent IPL auction players; historical cards remain available to the single-player draft.
 byid={c['id']:c for c in sim['cards'].values()}
 for pid,r in stats.items():
  if r['lastSeason']<2024:continue

@@ -4,12 +4,14 @@
 
 ---
 
+> Local stabilization update (2026-12-02): Legacy Auction was removed at the user’s request. Historical cards remain in the draft/reference database. See the POWERPLAY_*_VERIFICATION / BUG_FIX / E2E reports for the current local evidence and remaining external limitations.
+
 ## 1. Project Overview
 
 - **Project Name**: **Powerplay** (`Powerplay · IPL Mega Auction & Franchise Cricket`)
 - **Deployed URL**: `https://powerplay-62mk.onrender.com/app/`
 - **Core Concept**: An unofficial fan-made IPL franchise cricket web application combining:
-  1. **IPL Mega Auction** (Solo vs. AI and Real-Time Multiplayer) with 4 auction formats, retention management, sequential set-based bidding, 5s/10s shot clocks, auto-bid ceilings, squad assembly, and tournament simulation.
+  1. **IPL Mega Auction** (Solo vs. AI and Real-Time Multiplayer) with 3 auction formats, retention management, sequential set-based bidding, 5s/10s shot clocks, auto-bid ceilings, squad assembly, and tournament simulation.
   2. **Single-Player Draft & Season Mode** (12-player squad draft from historical franchise packs, batting-order/attack planner, 14-match league + playoffs against all-time franchise XIs, ball-by-ball match playback, and career progression).
   3. **Draft / League Multiplayer (`online.js` + `online_service.py`)** supporting Head-to-Head (best-of-5), Mini League (4 teams + final), and Full League (up to 10 teams + playoffs).
   4. **Reference & Scouting Tools**: Official 2026 Squads, All-Time Squads, Player Database (`3,862` cards across `2008–2026`), Compare Players, Records, and Career Cabinet.
@@ -20,7 +22,6 @@
 | `retentions_2026` | IPL 2026 Retentions | Real 2026 contracted squads (release for full refund) | Official remaining purse | `SEASON_2026.pool` (`397` players minus retained) |
 | `mega_2026` | 2026 Mega Auction (Max 6) | Up to 6 (max 5 capped at 18/14/11/18/14 Cr, max 2 uncapped at 4 Cr) | `120 - retentionSpend` Cr | Non-retained 2026 players (`~360` players) |
 | `full_2026` | 2026 Full Auction | 0 retentions | `₹120.00 Cr` | All 2026 players |
-| `legacy` | Legacy Legends Auction | 0 retentions | `₹120.00 Cr` | `LEGACY_PLAYERS` (`157` historical legends) |
 
 ---
 
@@ -30,7 +31,7 @@
   - `app/index.html` — Shell, bottom dock navigation, modal `#sheet`, cache-busted module entry (`app.js?v=ovr-v3`).
   - `app/app.js` — Main router, Draft/Season simulator, `playerCard()`, `inspect()`, `playback()`, `screens`.
   - `app/auction.js` — Complete IPL Auction UI & state engine (`createAuction(ctx)`), solo & multiplayer rooms, timers, auto-bid, pool modal, squad builder.
-  - `app/auction-data.js` — `AUCTION_SETS`, `DEFAULT_FRANCHISES`, `AUCTION_MODES`, `ALL_PLAYERS_2026` (`223`), `LEGACY_PLAYERS` (`157`), bid increment helpers (`getNextBid`, `getQuickBid`, `formatPurse`).
+  - `app/auction-data.js` — `AUCTION_SETS`, `DEFAULT_FRANCHISES`, `AUCTION_MODES`, `ALL_PLAYERS_2026` (`223`), bid increment helpers (`getNextBid`, `getQuickBid`, `formatPurse`).
   - `app/auction-2026.mjs` — Generated 2026 dataset (`SEASON_2026`: `397` pool players, `410` 2026 cards, `franchises`, `finalSquads`).
   - `app/auction-sets.mjs` — Canonical set definitions (`AUCTION_SET_DEFINITIONS`), `setId()`, `setCards()`, `preparePool()`, `setProgress()`.
   - `app/auction-features.mjs` — Compare players, Squad Planner, Shortlist, Career tools.
@@ -62,7 +63,7 @@
 
 ### IPL Auction Screens (`screens` in `app/auction.js`)
 1. **Hub (`hub`)**: Format badge, `Play with Friends` (`auc-multiplayer-hub`), `Switch Mode` (`auc-mode-screen`), `Enter Auction Room` (`auc-start-room`), `Manage retained squad` / `Choose Retentions` (`auc-choose-retentions`), `Player Pool` (`auc-view-pool`), `View Squad` (`auc-squad-view`), `Reset` (`auc-reset`), Bid Clock (`10 Seconds (Standard)` / `5 Seconds (Blitz)`), and 10 Franchise selection cards.
-2. **Mode Selector (`mode`)**: 4 cards for `retentions_2026`, `mega_2026`, `full_2026`, `legacy`.
+2. **Mode Selector (`mode`)**: 3 cards for `retentions_2026`, `mega_2026`, `full_2026`.
 3. **Multiplayer Hub (`mp-hub`)**: `Create Auction Room` (name, franchise picker, 10s/5s timer) and `Join Friend's Room` (`Enter Room Code`).
 4. **Multiplayer Lobby (`mp-lobby`)**: Room code, `Copy Invite Link`, `Leave`, human/AI lineup banner, `10 IPL Franchises (Human vs AI)` picker, `Choose Retentions`, `Set Ready` / `✓ Ready`, host `Bid Clock` toggle, `Launch Live Auction`, and `Room Live Chat`.
 5. **Live Auction Room (`room`)**:
@@ -115,7 +116,7 @@
   - `tools/data/ipl_2026_auction_squads.json` — Official 2026 franchise squads, auction sold/unsold lists, and replacements.
   - `sim/data.json` — `3,452` historical/base cards (`2008–2026`) and `10` franchise All-Time XIs (`teams`).
   - `app/auction-2026.mjs` — `SEASON_2026` (`397` pool players, `410` 2026 cards, `10` franchise starting/final squads).
-  - `app/auction-data.js` — `ALL_PLAYERS_2026` (`223` players) and `LEGACY_PLAYERS` (`157` legends).
+  - `app/auction-data.js` — `ALL_PLAYERS_2026` (`223` players).
 - **Base Price System (`tools/import_2026.py`)**:
   - Resolves base price in priority order: `p['basePriceCr']` -> `base_by_name` (`ALL_PLAYERS_2026` + `auctionSold`/`auctionUnsold`) -> `base_by_id` -> tier fallback (`0.3` Cr if uncapped, `2.0` Cr if capped with `price >= 2.0`, else `1.0` Cr).
   - Current `SEASON_2026.pool` distribution (`397` players): `0.3 Cr` (225), `1.0 Cr` (91), `2.0 Cr` (50), `0.75 Cr` (18), `1.5 Cr` (7), `0.5 Cr` (4), `0.4 Cr` (2).
@@ -224,7 +225,7 @@ Recent git commits (`a6f77c9`, `3c362b0`, `5930218`, `cc3ec7e`) plus uncommitted
 
 - **Lot (`currentLot()`)**: The player currently on the auction podium (`pool[lotIndex]`).
 - **Set (`AUCTION_SET_DEFINITIONS`)**: Sequential auction group (`M1`, `M2`, `BA1`, `WK1`, `AL1`, `FA1`, `SP1`, `UBA1`, `UWK1`, `UAL1`, `UFA1`, `USP1`, `ACC`, `OTHER`).
-- **Gavel Count (`gavelCount`)**: `0` = bidding active, `3` = sold, `-1` = unsold (`1`/`2` legacy gavel states).
+- **Gavel Count (`gavelCount`)**: `0` = bidding active, `3` = sold, `-1` = unsold (`1`/`2` older gavel states).
 - **Purse / Reserve**: Remaining franchise budget in Crores (`₹ Cr`); `reserve = max(0, 18 - squad.length - 1) * 0.30` Cr.
 - **OVR (`overall`)**: Player's 0–100 (clamped `40–99`) overall ability rating from `powerplay-ovr-v4`.
 - **Playing XII**: 11 starters + 1 Impact Player (`buildPlayingXI()` / `bestLineup()`).

@@ -22,9 +22,9 @@ auction.actions['auc-confirm-release']({dataset:{key:p.key}});
 s=saved();assert.equal(s.franchises.MI.purse,+(2.75+p.price).toFixed(2));assert(!s.franchises.MI.squad.some(x=>x.key===p.key));assert.equal(s.pool.filter(x=>x.key===p.key).length,1);
 auction.actions['auc-confirm-release']({dataset:{key:p.key}});assert.equal(saved().franchises.MI.purse,s.franchises.MI.purse);
 auction.actions['auc-select-mode']({dataset:{mode:'mega_2026'}});s=saved();assert(s.franchises.CSK.eligibleRoster.some(p=>p.name==='Sanju Samson'));assert(s.franchises.RR.eligibleRoster.some(p=>p.name==='Ravindra Jadeja'));assert(s.franchises.CSK.retentions.length<=6);
-for(const mode of ['full_2026','legacy']){auction.actions['auc-select-mode']({dataset:{mode}});s=saved();assert(Object.values(s.franchises).every(f=>f.squad.length===0&&f.purse===120));}
+for(const mode of ['full_2026']){auction.actions['auc-select-mode']({dataset:{mode}});s=saved();assert(Object.values(s.franchises).every(f=>f.squad.length===0&&f.purse===120));}
 for(const pool of [season.pool,...Object.values(season.finalSquads)])for(const p of pool)assert(data.cards[p.key],p.name);
-console.log('PASS: opening squads/purses, release refunds, duplicate-release prevention, latest mega rosters, unchanged full/legacy setups, simulation card coverage');
+console.log('PASS: opening squads/purses, release refunds, duplicate-release prevention, latest mega rosters, unchanged full setups, simulation card coverage');
 
 auction.actions['auc-select-mode']({dataset:{mode:'retentions_2026'}}); console.log('Retention pool:',saved().pool.length); assert(saved().pool.length>146);
 auction.actions['auc-select-mode']({dataset:{mode:'mega_2026'}});console.log('Mega pool:',saved().pool.length);assert(saved().pool.length>272);
@@ -190,4 +190,41 @@ assert(sheet.includes('Start Auction Anyway?'),'Force-start confirmation dialog 
 assert(sheet.includes('Amit')&&sheet.includes('Mumbai Indians'),'Dialog must list unready manager name and franchise');
 assert(sheet.includes('Continue Waiting'),'Dialog must include Continue Waiting button');
 console.log('PASS: host force-start dialog lists unready managers and offers Continue Waiting / Start Auction Anyway');
+// Clock cues must survive unrelated room updates without replaying the same second.
+let tickSounds=0;
+window.AudioContext=class {
+ state='running';currentTime=0;destination={};
+ createOscillator(){let hz;return {frequency:{setValueAtTime(v){hz=v},exponentialRampToValueAtTime(){}},connect(){},start(){if(hz===880)tickSounds++},stop(){}};}
+ createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+};
+const originalNow=Date.now;let now=originalNow();Date.now=()=>now;const baseNow=now/1000;
+const audioRoom={...roomFixture,gavelCount:0,bidTimer:10,clockDuration:10,timerStart:baseNow,timerEndsAt:baseNow+10,serverNow:baseNow,version:1};
+const audioClient=multiplayerClient(audioRoom);audioClient.actions['auc-toggle-sound']();
+const chatEl={dataset:{},scrollHeight:500,clientHeight:100,scrollTop:400,innerHTML:''};
+document.getElementById=id=>id==='mp-room-chat-list'?chatEl:origById(id);
+document.querySelector=()=>stage;
+globalThis.fetch=async url=>url.includes('/poll?')?new Promise(()=>{}):{ok:true,json:async()=>({room:fetchedRoom})};
+now+=6000;fetchedRoom={...audioRoom,serverNow:now/1000,version:2,chat:[{sender:'Guest',text:'First'}]};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,1);assert.equal(chatEl.scrollTop,500,'Following chat scrolls to newest');
+chatEl.scrollTop=0;fetchedRoom={...fetchedRoom,version:3,chat:[...fetchedRoom.chat,{sender:'Guest',text:'Second'}]};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,1,'Chat updates must not replay an auction tick');assert.equal(chatEl.scrollTop,0,'Reading older messages must not force scrolling');
+fetchedRoom={...fetchedRoom,version:4,paused:true,pausedRemaining:4};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,1,'Pause must silence cues');
+fetchedRoom={...fetchedRoom,version:5,paused:false,gavelCount:3,clockDuration:2.5,timerEndsAt:now/1000+2.5};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,1,'Sold transitions must not tick');
+fetchedRoom={...fetchedRoom,version:6,gavelCount:0,lotIndex:1,timerStart:now/1000,bidTimer:5,clockDuration:5,timerEndsAt:now/1000+5};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,2,'New lot restarts the cue sequence');
+audioClient.actions['auc-toggle-sound']();now+=1000;fetchedRoom={...fetchedRoom,version:7,serverNow:now/1000};await audioClient.actions['auc-resume-room']();assert.equal(tickSounds,2,'Mute must silence cues');
+Date.now=originalNow;document.getElementById=origById;document.querySelector=()=>null;
+console.log('PASS: final-five-second cues deduplicate chat updates, stop for pause/sale, restart for new lots, obey mute; chat follows newest and preserves older reading position');
+
+const intervalStub=globalThis.setInterval;let resumedClocks=0;globalThis.setInterval=()=>{resumedClocks++;return 0;};
+const sameVersionRoom={...roomFixture,gavelCount:0,paused:false,timerStart:Date.now()/1000-6,timerEndsAt:Date.now()/1000+4,clockDuration:10};
+const reconnectClient=multiplayerClient(sameVersionRoom);fetchedRoom=sameVersionRoom;await reconnectClient.actions['auc-resume-room']();assert(resumedClocks>0,'Refresh must restart the clock even when the room version did not change');globalThis.setInterval=intervalStub;
+const privateClient=multiplayerClient({...sameVersionRoom,leadingTeam:'MI',paused:true},'guest',{autoBidMax:10});privateClient.actions['auc-cancel-autobid']();assert.equal(saved().autoBidMax,null);
+privateClient.actions['auc-preset-autobid']({dataset:{val:'5'}});assert.equal(saved().autoBidMax,5);privateClient.actions['auc-pass']();assert.equal(saved().autoBidMax,null);assert.equal(saved().userPassed,true);
+console.log('PASS: equal-version reconnect restores the clock; cancelled/preset/pass auto-bid intent persists immediately');
+
+window.location.hash='';
+const retiredSave=JSON.stringify({...fixture,mode:'legacy',phase:'room',multiplayer:{active:false}});storage.set('powerplay_auction_v9',retiredSave);
+const retiredClient=createAuction({data,card:k=>data.cards[k],playerCard:()=>'',icon:()=>'',esc:String,openSheet:()=>{},closeSheet(){},render(){},state:()=>state});
+assert(retiredClient.screen().includes('format has been retired'));assert.equal(storage.get('powerplay_auction_v9'),retiredSave,'Retired saves must not be silently converted or deleted');
+retiredClient.actions['auc-mode-screen']();assert(!retiredClient.screen().includes('data-mode="legacy"'));assert(retiredClient.screen().includes('data-mode="full_2026"'));
+console.log('PASS: removed auction format is absent from selectors; old saves remain intact until an explicit new-mode action');
+
 globalThis.fetch=realFetch;globalThis.setTimeout=realSetTimeout;globalThis.setInterval=realSetInterval;

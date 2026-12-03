@@ -1,0 +1,99 @@
+Browser test server: http://127.0.0.1:57301
+Browser: firefox 159.0
+Checking solo auction and career
+Checking complete single-player draft and season
+PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
+Checking player pool and sets
+Traceback (most recent call last):
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 247, in <module>
+    print('Checking player pool and sets',flush=True);pool_and_sets(browser)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 97, in pool_and_sets
+    page.reload();page.get_by_role('button',name='IPL Auction',exact=True).click();expect(page.get_by_role('heading',name='This auction format has been retired',exact=True)).to_be_visible()
+                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 14844, in to_be_visible
+    self._sync(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 869, in to_be_visible
+    await self._expect_impl(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be visible
+Actual value: None
+Error: element(s) not found 
+Call log:
+  - Expect "to_be_visible" get_by_role("heading", name="This auction format has been retired", exact=True) with timeout 5000ms
+  - waiting for get_by_role("heading", name="This auction format has been retired", exact=True)
+
+Aria snapshot:
+- banner:
+  - button "Powerplay, home": Powerplay
+  - text: YOUR FRANCHISE Chennai Super Kings IPL Auction 2026
+  - button "Account"
+  - button "Menu"
+- main:
+  - navigation "Franchise tools":
+    - button "Compare"
+    - button "Shortlist"
+    - button "Squad planner"
+    - button "Auction report"
+    - button "History"
+    - button "Saved rooms"
+    - button "Franchise career"
+  - text: IPL Auction · IPL 2026 Auction Replay
+  - button "Play with Friends"
+  - button "Switch Mode"
+  - heading "Your franchise. Your next chapter." [level=1]:
+    - text: Your franchise.
+    - emphasis: Your next chapter.
+  - paragraph: Replay the 2026 auction with real retained contracts and opening purses. Release players for a full contract refund before bidding.
+  - paragraph: Auction modes use the expanded 2026 player pool. Ratings use the supplied Cricsheet archive; players without deliveries remain unrated.
+  - button "Enter Auction Room"
+  - button "Player Pool (357)"
+  - button "View Squad (5)"
+  - button "Reset"
+  - text: "⏱️ Bid Clock:"
+  - button "10 Seconds (Standard)"
+  - button "5 Seconds (Blitz)"
+  - heading "Choose Your Franchise" [level=2]
+  - paragraph: "Managing: Chennai Super Kings · Purse: ₹45.00 Cr"
+  - button "All 10 Teams"
+  - img "Chennai Super Kings logo"
+  - heading "Chennai Super Kings" [level=3]
+  - text: Chepauk ₹45.00 Cr Purse Left 5 Retained Ahmad · Bowler Hosein · Bowler Samson · Batter +2 more
+  - img "Mumbai Indians logo"
+  - heading "Mumbai Indians" [level=3]
+  - text: Wankhede ₹45.00 Cr Purse Left 5 Retained Rickelton · Batter Bosch · All-Rounder Bumrah · Bowler +2 more
+  - img "Royal Challengers Bengaluru logo"
+  - heading "Royal Challengers Bengaluru" [level=3]
+  - text: Chinnaswamy ₹45.00 Cr Purse Left 5 Retained Kumar · Bowler Patidar · Batter Kohli · Batter +2 more
+  - img "Kolkata Knight Riders logo"
+  - heading "Kolkata Knight Riders" [level=3]
+  - text: Eden Gardens ₹45.00 Cr Purse Left 5 Retained Narine · All-Rounder Allen · Batter Chakaravarthy · Bowler +2 more
+  - img "Sunrisers Hyderabad logo"
+  - heading "Sunrisers Hyderabad" [level=3]
+  - text: Uppal ₹45.00 Cr Purse Left 5 Retained Sharma · All-Rounder Malinga · Bowler Kishan · Batter +2 more
+  - img "Rajasthan Royals logo"
+  - heading "Rajasthan Royals" [level=3]
+  - text: Sawai Mansingh ₹45.00 Cr Purse Left 5 Retained Archer · Bowler Jadeja · All-Rounder Ferreira · Batter +2 more
+  - img "Delhi Capitals logo"
+  - heading "Delhi Capitals" [level=3]
+  - text: Kotla ₹45.00 Cr Purse Left 5 Retained Ngidi · Bowler Rahul · Batter Patel · All-Rounder +2 more
+  - img "Punjab Kings logo"
+  - heading "Punjab Kings" [level=3]
+  - text: Mohali ₹45.00 Cr Purse Left 5 Retained Iyer · Batter Chahal · Bowler Singh · Batter +2 more
+  - img "Gujarat Titans logo"
+  - heading "Gujarat Titans" [level=3]
+  - text: Motera ₹45.00 Cr Purse Left 5 Retained Holder · All-Rounder Rabada · Bowler Siraj · Bowler +2 more
+  - img "Lucknow Super Giants logo"
+  - heading "Lucknow Super Giants" [level=3]
+  - text: Ekana ₹45.00 Cr Purse Left 5 Retained Marsh · All-Rounder Inglis · Batter Shami · Bowler +2 more
+- contentinfo:
+  - paragraph:
+    - text: An unofficial fan game, not affiliated with or endorsed by the IPL, the BCCI or any team. Match data from Cricsheet.
+    - link "Privacy":
+      - /url: /app/privacy

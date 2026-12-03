@@ -1,0 +1,9 @@
+................PRESETS: 25 accepted, 11 explicitly rejected, 36 total
+..AI seed 11 steps 3675 squad sizes [12, 12, 18, 14, 18, 19, 18, 18, 18, 18]
+AI seed 19 steps 4382 squad sizes [12, 12, 25, 22, 15, 19, 19, 23, 19, 18]
+AI seed 29 steps 5935 squad sizes [12, 12, 25, 25, 25, 25, 25, 25, 25, 19]
+......
+----------------------------------------------------------------------
+Ran 24 tests in 82.492s
+
+OK

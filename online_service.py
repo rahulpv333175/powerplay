@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 from db_store import open_online_store
-from online_rules import open_slots,legal_lineup,positions,is_bowler
+from online_rules import open_slots,legal_lineup,positions,is_bowler,auction_lineup
 
 ROOT = Path(__file__).resolve().parent
 MODES = {
@@ -90,10 +90,7 @@ class OnlineService:
             for room in rooms:room["version"] = room.get("version", 0) + 1
             bodies = {room["code"]: json.dumps(room, allow_nan=False) for room in rooms}
             sessions = {token: json.dumps(s, allow_nan=False) for token, s in (session_updates or {}).items()}
-            for code, body in bodies.items():
-                self.store.save_room(code, body)
-            for token, body in sessions.items():
-                self.store.save_session(token, body)
+            self.store.save_batch(bodies,sessions)
             self._saved_rooms.update(bodies);self._saved_sessions.update(sessions)
             self.sessions.update(session_updates or {})
         except Exception:
@@ -223,18 +220,45 @@ class OnlineService:
             self._save_room(r)
         return {"code": r["code"]}
 
-    def create_room_from_auction(self, body):
+    def create_room_from_auction(self, body, auctions, auction_token):
         s = self._session(body.get("token"))
-        franchises = body.get("franchises")
-        if not isinstance(franchises, dict) or not franchises:
-            raise OnlineError("Auction squads are required to launch a league.")
-        with self.lock:
-            r = self._new_room(s, "league")
-            r["auctionCode"] = body.get("auctionCode")
-            r["auctionFranchises"] = franchises
-            self.conds[r["code"]] = threading.Condition(threading.RLock())
-            self.rooms[r["code"]] = r
-            self._save_room(r)
+        auction = auctions._room(body.get("auctionCode"))
+        with auction['cond']:
+            manager = auctions._member(auction, auction_token)
+            if manager.get('spectator') or manager['team'] not in auction['franchises']:
+                raise OnlineError('Only participating auction managers can enter the league.',403)
+            r = next((r for r in self.rooms.values() if r.get('auctionCode') == auction['code']),None)
+            if r is None:
+                if manager['id'] != auction['hostId']:raise OnlineError('Only the auction host can launch the league.',403)
+                if auction['phase'] not in ('summary','squad'):raise OnlineError('Complete the auction before launching the league.')
+                managers=[p for p in auction['players'] if not p.get('spectator') and p['team'] in auction['franchises']]
+                if len(managers)<2:raise OnlineError('At least two auction managers are required for a multiplayer league.')
+                franchises=copy.deepcopy(auction['franchises'])
+                if not auction.get('aiEnabled',True):franchises={k:f for k,f in franchises.items() if any(p['team']==k for p in managers)}
+                if any(p['key'] not in auctions.catalog.cards for f in franchises.values() for p in f['squad']):raise OnlineError('Some auction player records are missing from this dataset. Restore the matching dataset before launching.')
+                cards={p['key']:dict(auctions.catalog.cards[p['key']],**auction.get('ratingSnapshot',{}).get(p['key'],{}),overseas=p.get('overseas',False),wk=bool(auctions.catalog.cards[p['key']].get('wk') or p.get('isWK') or p.get('category')=='WK')) for f in franchises.values() for p in f['squad']}
+                teams={k:auction_lineup(f['squad'],cards) for k,f in franchises.items()}
+                missing=[k for k,line in teams.items() if not line]
+                if missing:raise OnlineError('Complete a legal playing XII before launching: '+', '.join(missing))
+                with self.lock:
+                    r=self._new_room(s,'league')
+                    r.update(auctionCode=auction['code'],auctionFranchises=franchises,auctionCards=cards,auctionTeams=teams,auctionRules={k:auction.get(k) for k in ('purseCap','maxOverseas','aiEnabled','mode')},phase='lineup',players=[])
+                    for i,ap in enumerate(managers):
+                        player=self._new_player(dict(id=ap['id'],name=ap['name']),i)
+                        player.update(team=ap['team'],auctionId=ap['id'],slots=teams[ap['team']],picks=[p['key'] for p in franchises[ap['team']]['squad']])
+                        r['players'].append(player)
+                    r['host']=auction['hostId']
+                    self.conds[r['code']]=threading.Condition(threading.RLock())
+                    self.rooms[r['code']]=r
+            with self.conds[r['code']]:
+                p=next((p for p in r['players'] if p.get('auctionId')==manager['id']),None)
+                if p is None:raise OnlineError('This manager is not eligible for this league.',403)
+                if any(q['id']==s['id'] and q is not p for q in r['players']):raise OnlineError('This profile already owns another franchise.',403)
+                if r['host']==p['id']:r['host']=s['id']
+                p['id']=s['id'];p['lastSeen']=time.time()
+                self._save_room(r)
+                if auction.get('leagueCode')!=r['code']:
+                    auction['leagueCode']=r['code'];auctions._commit(auction)
         return {"code": r["code"]}
 
     def _new_room(self, s, mode):
@@ -272,6 +296,7 @@ class OnlineService:
                 existing["lastSeen"] = time.time()
                 self._save_room(r)
                 return {"code": r["code"]}
+            if r.get('auctionCode'):raise OnlineError('Enter this league from your completed auction using your private auction session.',403)
             if r["phase"] != "lobby":
                 raise OnlineError("This draft has already started.")
             if len(r["players"]) >= r["max"]:
@@ -353,7 +378,10 @@ class OnlineService:
                     "toss": (p.get("toss") or {}).get("away"),
                 },
             })
-        target_teams = 2 if r["mode"] == "h2h" else (4 if r["mode"] == "mini" else max(6, len(teams) + (len(teams) % 2)))
+        if r.get('auctionCode'):
+            for name,players in r['auctionTeams'].items():
+                if not any(t['name']==name for t in teams):teams.append(dict(name=name,players=players,venue=self.venues[len(teams)%len(self.venues)]))
+        target_teams = len(teams) if r.get('auctionCode') else 2 if r["mode"] == "h2h" else (4 if r["mode"] == "mini" else max(6, len(teams) + (len(teams) % 2)))
         used_names = {t["name"] for t in teams}
         for name, players in self.ai_teams.items():
             if len(teams) >= target_teams:
@@ -373,6 +401,7 @@ class OnlineService:
             "restore": (r.get("season") or {}).get("restore"),
             "action": action,
             "all": play_all,
+            "cards": r.get('auctionCards',{}),
         }
         r["seasonSeed"] = payload["seed"]
         if shutil.which("node"):
@@ -386,7 +415,7 @@ class OnlineService:
             )
             res = json.loads(proc.stdout)
         else:
-            res = self._sim_season_py(teams, r, action, play_all)
+            raise OnlineError('Node.js is required to simulate leagues with the full match engine.',503)
         if res["last"]:
             r.setdefault("matches", []).extend(res["last"])
         r["season"] = {
@@ -402,13 +431,12 @@ class OnlineService:
         }
         if res["done"]:
             r["phase"] = "done"
-            self._record_results(r)
 
-    def _record_results(self,r):
+    def _record_results(self,r,persist=True):
         if r.get("resultsRecorded"):return
         standings=r["season"]["standings"];rank={row["team"]:i+1 for i,row in enumerate(standings)}
         updates={}
-        for token,session in self.sessions.items():
+        for token,session in list(self.sessions.items()):
             player=next((p for p in r["players"] if p["id"]==session["id"]),None)
             if not player:continue
             s=copy.deepcopy(session);team=player["team"];matches=[m for m in r["matches"] if team in (m["home"],m["away"])]
@@ -423,7 +451,8 @@ class OnlineService:
                 if r["mode"]=="h2h":f["seriesWon"]+=r["season"]["champion"]==team;f["seriesLost"]+=r["season"]["champion"]==other["team"]
             updates[token]=s
         r["resultsRecorded"]=True
-        self._save_room(r, session_updates=updates)
+        if persist:self._save_room(r, session_updates=updates)
+        return updates
 
     def _sim_season_py(self, teams, r, action, play_all):
         # Pure-Python fallback when Node is unavailable (e.g. Render Python-only container).
@@ -504,9 +533,13 @@ class OnlineService:
     def _act(self, code, body):
         token = body.get("token")
         action = body.get("action") or {}
+        if not isinstance(action,dict):raise OnlineError('Choose a valid room action.')
         r = self._room(code)
+        cards=self.cards | r.get('auctionCards',{})
+        valid_line=lambda slots:legal_lineup(slots,cards,strict_positions=not r.get('auctionCode'))
         with self.conds[r["code"]]:
             p, s = self._player(r, token)
+            session_updates=None
             atype = action.get("type")
             if r.get("closed"):raise OnlineError("This room was closed.")
             if atype == "say":
@@ -517,6 +550,7 @@ class OnlineService:
                 r["chat"].append({"n": n, "by": p["id"], "name": p["name"], "text": text})
                 r["chat"] = r["chat"][-100:]
             elif atype == "close":
+                if p['id']!=r['host']:raise OnlineError('Only the host can close the room.',403)
                 r["closed"] = True
                 r["by"] = p["name"]
             elif atype == "leave":
@@ -562,6 +596,7 @@ class OnlineService:
             elif atype in ("team","venue","toss","swap","bowl"):
                 if r['phase']!='lineup' or p['ready']:raise OnlineError('The team sheet is locked.')
                 if atype=='team':
+                    if r.get('auctionCode'):raise OnlineError('Auction franchise identities are fixed.')
                     name=str(action.get('name') or '').strip()[:24]
                     if not name or any(q['id']!=p['id'] and q['team']==name for q in r['players']):raise OnlineError('Choose a distinct team name.')
                     p['team']=name
@@ -577,7 +612,7 @@ class OnlineService:
                     try:a,b=int(action.get('a',-1)),int(action.get('b',-1))
                     except (ValueError,TypeError):raise OnlineError('Choose two playing positions.')
                     away=bool(action.get('away'));arr=list((p.get('away') or p['slots']) if away else p['slots'])
-                    if a==b or not(0<=a<12 and 0<=b<12) or b not in positions(self.cards[arr[a]]) or a not in positions(self.cards[arr[b]]):raise OnlineError('Those players cannot exchange positions.')
+                    if a==b or not(0<=a<12 and 0<=b<12) or (not r.get('auctionCode') and (b not in positions(cards[arr[a]]) or a not in positions(cards[arr[b]]))):raise OnlineError('Those players cannot exchange positions.')
                     arr[a],arr[b]=arr[b],arr[a]
                     p['away' if away else 'slots']=arr
                 else:
@@ -585,12 +620,12 @@ class OnlineService:
                     if vs and not any(q['id']==vs and q['id']!=p['id'] for q in r['players']):raise OnlineError('Choose an opponent in this room.')
                     if action.get('reset') and vs:p.setdefault('bowlVs',{}).pop(vs,None)
                     else:
-                        if key not in p['picks'] or not is_bowler(self.cards[key]) or role not in (None,'off','pp','mid','death'):raise OnlineError('Choose a bowler and valid bowling phase.')
+                        if key not in p['slots'] or not is_bowler(cards[key]) or role not in (None,'off','pp','mid','death'):raise OnlineError('Choose a bowler and valid bowling phase.')
                         target=p.setdefault('bowlVs',{}).get(vs,{}) if vs else p.get('bowl',{})
                         plan=dict(target)
                         if role is None:plan.pop(key,None)
                         else:plan[key]=role
-                        if sum(is_bowler(self.cards[k]) and plan.get(k)!='off' for k in p['picks'])<5:raise OnlineError('Keep at least five bowlers in the attack.')
+                        if sum(is_bowler(cards[k]) and plan.get(k)!='off' for k in p['slots'])<5:raise OnlineError('Keep at least five bowlers in the attack.')
                         if vs:p['bowlVs'][vs]=plan
                         else:p['bowl']=plan
             elif atype == "propose-trade":
@@ -606,7 +641,7 @@ class OnlineService:
                     raise OnlineError("Choose one player from your XI and one from theirs.")
                 my_new = [want_key if k == give_key else k for k in p["slots"]]
                 their_new = [give_key if k == want_key else k for k in target["slots"]]
-                if not legal_lineup(my_new, self.cards) or not legal_lineup(their_new, self.cards):
+                if not valid_line(my_new) or not valid_line(their_new):
                     raise OnlineError("That swap would make one of the playing XIIs illegal.")
                 trade = {
                     "id": secrets.token_hex(4),
@@ -634,29 +669,57 @@ class OnlineService:
                         raise OnlineError("One of the players is no longer in the lineup.")
                     sender_new = [trade["want"] if k == trade["give"] else k for k in sender["slots"]]
                     my_new = [trade["give"] if k == trade["want"] else k for k in p["slots"]]
-                    if not legal_lineup(sender_new, self.cards) or not legal_lineup(my_new, self.cards):
+                    if not valid_line(sender_new) or not valid_line(my_new):
                         raise OnlineError("That swap would make one of the playing XIIs illegal.")
+                    if r.get('auctionCode'):
+                        a,b=r['auctionFranchises'][sender['team']],r['auctionFranchises'][p['team']]
+                        give=next(x for x in a['squad'] if x['key']==trade['give']);want=next(x for x in b['squad'] if x['key']==trade['want'])
+                        diff=want['price']-give['price']
+                        next_a=[x for x in a['squad'] if x!=give]+[dict(want,team=a['code'])]
+                        next_b=[x for x in b['squad'] if x!=want]+[dict(give,team=b['code'])]
+                        if a['purse']<diff or b['purse'] < -diff or any(sum(bool(x.get('overseas')) for x in squad)>r['auctionRules'].get('maxOverseas',8) for squad in (next_a,next_b)):raise OnlineError('This trade exceeds a purse or overseas squad limit.')
+                        a.update(squad=next_a,purse=round(a['purse']-diff,2));b.update(squad=next_b,purse=round(b['purse']+diff,2))
+                        for f in (a,b):f['retentions']=[x for x in f['squad'] if x.get('retention')]
                     sender["slots"] = sender_new
                     p["slots"] = my_new
                     sender["picks"] = [trade["want"] if k == trade["give"] else k for k in sender["picks"]]
                     p["picks"] = [trade["give"] if k == trade["want"] else k for k in p["picks"]]
                     for q in (sender, p):
                         q.pop("away", None)
+                        q['bowlVs']={}
                         q.get("bowl", {}).pop(trade["give"], None)
                         q.get("bowl", {}).pop(trade["want"], None)
                     trade["status"] = "accepted"
+                    for other in r.get('trades',[]):
+                        if other['id']!=trade['id'] and other['status']=='pending' and {other['give'],other['want']}&{trade['give'],trade['want']}:other['status']='expired'
                 else:
                     trade["status"] = "rejected"
+            elif atype == 'cancel-trade':
+                trade=next((t for t in r.get('trades',[]) if t['id']==action.get('id') and t['from']==p['id'] and t['status']=='pending'),None)
+                if r['phase']!='lineup' or not trade:raise OnlineError('Pending trade not found.',404)
+                trade['status']='cancelled'
+            elif atype == 'unready':
+                if r['phase']!='lineup':raise OnlineError('The season has already started.')
+                p['ready']=False
+            elif atype == 'select-lineup':
+                keys=action.get('keys')
+                if not r.get('auctionCode') or r['phase']!='lineup' or p['ready']:raise OnlineError('Unlock your auction team sheet before selecting players.')
+                if not isinstance(keys,list) or any(k not in p['picks'] for k in keys) or not valid_line(keys):raise OnlineError('Select a legal XII from your own auction squad.')
+                p['slots']=keys;p['away']=None;p['bowl']={};p['bowlVs']={};r['auctionTeams'][p['team']]=keys
+                for trade in r.get('trades',[]):
+                    if trade['status']=='pending' and ((trade['from']==p['id'] and trade['give'] not in keys) or (trade['to']==p['id'] and trade['want'] not in keys)):trade['status']='expired'
             elif atype == "ready":
-                if r["phase"]!="lineup" or not legal_lineup(p["slots"],self.cards):raise OnlineError("Complete a legal playing XII before becoming ready.")
+                if r["phase"]!="lineup" or not valid_line(p["slots"]):raise OnlineError("Complete a legal playing XII before becoming ready.")
                 p["ready"] = True
                 if all(q["ready"] for q in r["players"]):
+                    for trade in r.get('trades',[]):
+                        if trade['status']=='pending':trade['status']='expired'
                     r["phase"] = "season"
-                    self._sim_season(r, action="init")
+                    session_updates=self._sim_season(r, action="init")
             elif atype == "next":
                 if r["phase"] != "season":
                     raise OnlineError("Season has not started.")
-                self._sim_season(r, action="play", play_all=bool(action.get("all")))
+                session_updates=self._sim_season(r, action="play", play_all=bool(action.get("all")))
             elif atype == "rematch":
                 if r["phase"] != "done":raise OnlineError("Finish this room before starting a rematch.")
                 if r.get("rematch"):return {"ok": True, "code": r["rematch"]}
@@ -680,7 +743,11 @@ class OnlineService:
             else:
                 raise OnlineError("Unknown action.")
             r["updatedAt"] = time.time()
-            self._save_room(r)
+            if r['phase']=='done' and not r.get('resultsRecorded'):
+                with self.lock:
+                    session_updates=self._record_results(r,persist=False)
+                    self._save_room(r,session_updates=session_updates)
+            else:self._save_room(r,session_updates=session_updates)
         return {"ok": True}
 
     def matches(self, code, body):
@@ -713,6 +780,7 @@ class OnlineService:
             season_view = {k: v for k, v in r["season"].items() if k != "restore"}
         return {
             "code": r["code"],
+            "version": r.get('version',0),
             "mode": r["mode"],
             "modeName": r["modeName"],
             "max": r["max"],
@@ -729,4 +797,7 @@ class OnlineService:
             "closed": r.get("closed", False),
             "by": r.get("by"),
             "matchday": len(r.get("matches", [])),
+            "auctionCode": r.get('auctionCode'),
+            "auctionTeams": r.get('auctionTeams',{}),
+            "cards": r.get('auctionCards',{}),
         }

@@ -10,7 +10,7 @@ const classList={toggle(){}};
 const document={body:{classList},querySelector:()=>null,querySelectorAll:()=>[]};
 const context=vm.createContext({
   document,localStorage:{setItem:(key,value)=>storage.set(key,value)},
-  $app:{classList,querySelectorAll:()=>[],innerHTML:''},$where:{textContent:''},
+  $app:{classList,querySelector:()=>null,querySelectorAll:()=>[],innerHTML:''},$where:{textContent:''},
   state:{screen:'season',name:'My XI',played:0,logged:false},
   live:{done:false,champion:'My XI',playNext(){this.done=true;return [match];},standings:()=>[{team:'My XI'}]},
   screens:{match:()=>'',season:()=>''},online:{active:false,where:''},auction:null,admin:null,

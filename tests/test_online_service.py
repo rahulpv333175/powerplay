@@ -1,5 +1,5 @@
 """Complete multiplayer drafts and seasons, with identity and record regressions."""
-import json,random,sys,tempfile,unittest
+import json,random,sys,tempfile,unittest,os
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from online_service import OnlineService,OnlineError
@@ -7,6 +7,7 @@ from online_rules import open_slots,legal_lineup
 
 class OnlineLifecycle(unittest.TestCase):
  def setUp(self):
+  os.environ["DATABASE_URL"]=""
   self.temp=tempfile.TemporaryDirectory();self.service=OnlineService(Path(self.temp.name)/'online.sqlite3');random.seed(19)
  def tearDown(self):self.service.db.close();self.temp.cleanup()
  def create(self,mode='h2h',count=2):

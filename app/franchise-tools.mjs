@@ -1,10 +1,17 @@
 import { isBowler } from './rules.mjs';
 
 export const keeper = c => !!(c?.wk || c?.isWK || c?.category === 'WK');
+export function auctionConfigurationIssue(franchises,pool,cards) {
+  const players=[...new Map([...pool,...Object.values(franchises).flatMap(f=>f.squad)].map(p=>[p.key,p])).values()],count=Object.keys(franchises).length;
+  const counts=[[players.length,12*count,'players'],[players.filter(p=>!p.overseas).length,8*count,'domestic players'],[players.filter(p=>keeper({...p,...cards[p.key]})).length,count,'wicketkeepers'],[players.filter(p=>isBowler(cards[p.key]||p)).length,5*count,'proven bowlers']];
+  const failed=counts.find(([available,required])=>available<required);
+  return failed?`This pool has ${failed[0]} ${failed[2]}; ${count} legal playing XIIs require at least ${failed[1]}. Use fewer human-only teams or another format.`:null;
+}
 export function lineupIssues(keys, squad, cards) {
   const owned = new Map(squad.map(p => [p.key, p]));
   const selected = keys.map(k => ({...owned.get(k), ...cards[k], overseas:owned.get(k)?.overseas ?? cards[k]?.overseas}));
   const issues = [];
+  if(keys.some(k=>!cards[k]))issues.push('Some selected player records are missing from this dataset.');
   if (keys.length !== 12 || new Set(keys).size !== 12) issues.push('Select 12 different players, including your Impact Player.');
   if (keys.some(k => !owned.has(k))) issues.push('Every selected player must belong to this squad.');
   if (selected.filter(p => p.overseas).length > 4) issues.push('Maximum four overseas players.');

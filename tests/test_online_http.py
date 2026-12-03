@@ -1,5 +1,6 @@
 """Integration test for Draft/League Multiplayer HTTP & SSE endpoints."""
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -8,7 +9,6 @@ from urllib.request import Request, urlopen
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import server
 from online_service import OnlineService
 
 
@@ -16,6 +16,9 @@ class OnlineHttpTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
+        os.environ.update(DATABASE_URL="",POWERPLAY_DB_PATH=str(Path(cls.tmp.name)/"unused-auctions.sqlite3"),POWERPLAY_ONLINE_DB_PATH=str(Path(cls.tmp.name)/"unused-online.sqlite3"))
+        global server
+        import server
         cls.orig_online = server.ONLINE_SERVICE
         server.ONLINE_SERVICE = OnlineService(Path(cls.tmp.name) / "online.sqlite3")
         cls.httpd = server.ThreadedTCPServer(("127.0.0.1", 0), server.Handler)
@@ -29,6 +32,8 @@ class OnlineHttpTest(unittest.TestCase):
         cls.httpd.server_close()
         server.ONLINE_SERVICE.db.close()
         server.ONLINE_SERVICE = cls.orig_online
+        server.AUCTION_SERVICE.close()
+        cls.orig_online.store.close()
         cls.tmp.cleanup()
 
     def post(self, path, body):
