@@ -1,4 +1,4 @@
-Browser test server: http://127.0.0.1:63879
+Browser test server: http://127.0.0.1:65097
 Browser: chromium 159.0.8154.6
 Checking solo auction and career
 Checking complete single-player draft and season
@@ -7,6 +7,7 @@ Checking player pool and sets
 Checking multiplayer auction
 Checking profiles, squads, players and full multiplayer draft/series
 PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history
+Checking host removal during a live draft
 Checking stabilization journey
 PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
 Browser console/network checks: 0 unexpected errors; 1 expected unauthorized/favicon responses

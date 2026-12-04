@@ -101,11 +101,11 @@ export function createOnline(ctx) {
   function leave() { stream?.close(); stream = null; room = null; simulation = null; connection = ""; historyMatches = []; tradeChoice = {}; if (o()) delete o().code; chat(); }
   function update(next) {
     if (next.code !== o()?.code) return;
-    Object.assign(data.cards,next.cards||{});
     if(room?.version!=null&&next.version!=null) {
       if(next.version<room.version)return;
       if(next.version===room.version && next.players.every(p=>p.online===room.players.find(q=>q.id===p.id)?.online))return;
     }
+    Object.assign(data.cards,next.cards||{});
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
     if (next.closed) {   // the host called the room off
@@ -245,7 +245,8 @@ export function createOnline(ctx) {
         : room.phase === "season" || room.phase === "done" ? room.season?.done && p.seasonStep >= progress ? "Season finished" : p.seasonStep < progress ? `${progress - p.seasonStep} matchday${progress - p.seasonStep === 1 ? "" : "s"} behind` : `Up to date · ${p.seasonStep} matchdays`
         : p.id === room.host ? "Host" : "In the lobby";
       return `<div class="srow"><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Disconnected"}"></span><span class="who"><b>${esc(p.name)}${p.id === room.you ? " (you)" : ""}${p.id === room.host ? " · host" : ""}</b><span>${state}${p.online ? " · Connected" : " · Away"}</span></span>
-        ${p.id === room.you && p.aiControl ? `<button class="btn ghost small" data-action="o-reclaim" data-id="${esc(p.id)}">Reclaim control</button>` : room.host === room.you && !p.online && !p.aiControl && ["draft", "lineup"].includes(room.phase) ? `<button class="btn ghost small" data-action="o-takeover" data-id="${esc(p.id)}">AI takeover</button>` : ""}</div>`;
+        ${p.id === room.you && p.aiControl ? `<button class="btn ghost small" data-action="o-reclaim" data-id="${esc(p.id)}">Reclaim control</button>` : room.host === room.you && p.id !== room.you && room.phase === "draft" && !room.auctionCode ? `<button class="btn ghost small" data-action="o-kick" data-id="${esc(p.id)}">Kick</button>` : ""}
+        ${room.host === room.you && !p.online && !p.aiControl && ["draft", "lineup"].includes(room.phase) ? `<button class="btn ghost small" data-action="o-takeover" data-id="${esc(p.id)}">AI takeover</button>` : ""}</div>`;
     }).join("")}</div>${room.phase === "draft" ? `<p class="muted">${room.draft.turn === room.you ? "Your turn to draft." : `Waiting for ${esc(nameOf(room.draft.turn))} to pick.`}</p>` : room.phase === "lineup" ? `<p class="muted">${room.players.filter(p => p.ready).length} of ${room.players.length} managers ready.</p>` : ""}</div>`;
   };
   const tradeMetrics = line => {
@@ -488,6 +489,7 @@ export function createOnline(ctx) {
     "o-close"() { if (confirm(`Close room ${room.code} for everyone in it? ${room.phase === "lobby" ? "It cannot be reopened." : "The draft so far is thrown away."}`)) act({ type: "close" }); return false; },
     "o-sync"() { connection = "Synchronizing the latest room state…"; render(); connect(); return false; },
     "o-takeover"(el) { if (confirm(`Let AI manage ${room.players.find(p => p.id === el.dataset.id)?.name ?? "this manager"}'s team until they reclaim it? Existing picks and match results stay in place.`)) act({ type: "takeover", id: el.dataset.id }); return false; },
+    "o-kick"(el) { if (confirm(`Remove ${room.players.find(p => p.id === el.dataset.id)?.name ?? "this manager"} from the draft? Their picks will become available again.`)) act({ type: "kick", id: el.dataset.id }); return false; },
     "o-reclaim"(el) { act({ type: "reclaim", id: el.dataset.id }); return false; },
     "o-plan-tab"(el) { planTab = el.dataset.t; swapFrom = null; },
     "o-toss"(el) { act({ type: "toss", where: planTab, call: el.dataset.c || null }); return false; },

@@ -661,6 +661,18 @@ class OnlineService:
                     raise OnlineError('Only the manager whose team is under AI control can reclaim it.', 403)
                 p['aiControl'] = False
                 if r["phase"] == "lineup":p["ready"] = False
+            elif atype == 'kick':
+                if p['id'] != r['host']:raise OnlineError('Only the host can remove a manager.',403)
+                if r['phase'] != 'draft' or r.get('auctionCode'):raise OnlineError('Managers can only be removed from a player draft.')
+                target = next((q for q in r['players'] if q['id'] == action.get('id') and q['id'] != p['id']), None)
+                if not target:raise OnlineError('Choose another manager in this draft.')
+                d = r['draft']
+                current = d['turn'] == target['id']
+                r['players'].remove(target)
+                d['order'].remove(target['id'])
+                d['taken'] = [pick for pick in d['taken'] if pick['by'] != target['id']]
+                if current:self._advance_draft(r)
+                elif target['id'] in d['queue']:d['queue'].remove(target['id'])
             elif atype == "leave":
                 if r["phase"] != "lobby":raise OnlineError("A draft that has started must be closed rather than removing a manager.")
                 if p["id"] == r["host"] and len(r["players"]) <= 1:

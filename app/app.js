@@ -64,7 +64,7 @@ const icon = (name, label) => `<i class="ph-bold ph-${name}" ${label ? `role="im
 const ordinal = n => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let data, sim, allPacks, online, admin, auction, live = null, ticker = null, resumePlayback = () => {}, playingMatch = null;
+let data, sim, allPacks, online, admin, auction, live = null, ticker = null, resumePlayback = () => {}, redrawPlayback = null, playingMatch = null;
 const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   // the multiplayer server, or "" when this host is it
 let state = { screen: "home" };
 let appReady = false;
@@ -598,7 +598,8 @@ const SAY = { 0: "dot ball", 1: "quick single", 2: "back for two", 3: "three, go
 const kit = t => (t === state.name ? state.franchise && TEAM_THEMES[state.franchise] ? { a: TEAM_THEMES[state.franchise].primary, b: TEAM_THEMES[state.franchise].secondary } : { a: club?.a ?? TEAM_THEMES[rememberedFranchise()]?.primary ?? "#d1121f", b: club?.b ?? TEAM_THEMES[rememberedFranchise()]?.secondary ?? "#5c0a12" } : online?.kitOf(t)?.a ? online.kitOf(t) : side(t));   // your side wears your club's colours (the house red until you choose)
 function playback() {
   const m = state.watch, nm = x => x.player?.name ?? x.name, short = n => nameParts(n)[1], el = id => document.getElementById(id);
-  if (playingMatch !== m) { playingMatch = m; state.matchPaused = false; }
+  if (playingMatch === m && redrawPlayback) return redrawPlayback();
+  if (playingMatch !== m) { playingMatch = m; redrawPlayback = null; state.matchPaused = false; }
   const inn = m.innings.map(x => ({ src: x, team: x.team, kit: kit(x.team), score: 0, wkts: 0, legal: 0, crease: [0, 1], next: 2, over: [], bars: [], overRuns: 0, overWk: 0, part: [0, 0], lastWkt: "",
     bat: x.batting.map(b => ({ name: nm(b), runs: 0, balls: 0, fours: 0, sixes: 0 })), bowl: x.bowling.map(b => ({ name: nm(b), balls: 0, runs: 0, wickets: 0 })) }));
   const events = m.innings.flatMap((x, i) => [...x.log.map(([b, w, c]) => ({ i, b, w, c })), { i, end: true }]);
@@ -714,6 +715,7 @@ function playback() {
     ticker = setTimeout(step, (wait + (cur.overDone ? 300 : 0)) * SPEEDS[state.speed ?? 1][1]);
   };
   resumePlayback = () => { if (!state.watchDone && !state.matchPaused && !ticker) ticker = setTimeout(step, 900); };
+  redrawPlayback = () => { if (state.watchDone) finish(); else { paint(); resumePlayback(); } };
   resumePlayback();
 }
 
@@ -809,7 +811,7 @@ const actions = {
   skip() { state.watchDone = true; },
   go(el) { state.screen = el.dataset.s; },
   review() { reviewSheet([...live.played.flat(), ...live.playoffs].filter(isMine)); return false; },
-  why(el) { clearTimeout(ticker);whySheet(el.dataset.watch ? state.watch : whyMatch, !!el.dataset.watch); return false; },
+  why(el) { whySheet(el.dataset.watch ? state.watch : whyMatch, !!el.dataset.watch); return false; },
   swap(el) {   // team sheet: first tap chooses a player, a second tap on a lit player trades their places
     const away = state.planTab === "away", n = +el.dataset.n, from = state.swapFrom ?? null;
     const next = from != null && swap(away ? (state.awaySlots ?? state.slots).map(card) : lineup(), from, n);
@@ -876,9 +878,8 @@ const actions = {
     else resumePlayback();
     return false;
   },
-  "after-match"() { closeSheet(); playingMatch = null; state.matchPaused = false; Object.assign(state, { screen: online.active ? "online" : "season", tab: "match", watch: null }); },
+  "after-match"() { closeSheet(); playingMatch = null; redrawPlayback = null; state.matchPaused = false; Object.assign(state, { screen: online.active ? "online" : "season", tab: "match", watch: null }); },
   scorecard(el) {
-    clearTimeout(ticker);
     const m = el.dataset.watch ? state.watch : [...live.played.flat(), ...live.playoffs][+el.dataset.i];
     openSheet(scorecard(m), "Scorecard"); return false;
   },

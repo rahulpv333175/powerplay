@@ -5,17 +5,17 @@
   "matches": 74,
   "firstRoundSharedFixtures": 5,
   "oneMatchToPlaybackSeconds": {
-    "min": 0.183,
-    "max": 1.357
+    "min": 0.223,
+    "max": 1.363
   },
   "batchSimulationSeconds": {
-    "min": 0.88,
-    "max": 3.211
+    "min": 0.693,
+    "max": 2.583
   },
   "errors": [],
   "expectedErrors": [
     "Deliberately aborted one committed simulation response",
     "Expected request failure: net::ERR_ABORTED"
   ],
-  "champion": "Kolkata Knight Riders"
+  "champion": "Mumbai Indians"
 }

@@ -152,6 +152,12 @@ def draft_multiplayer_and_reference_pages(browser):
  speeds=('1×','2×','4×','8×');speed=(speeds.index(host.locator('#speed').inner_text())+1)%4
  for _ in range(4):
   host.locator('#speed').click();expect(host.locator('#speed')).to_have_text(speeds[speed]);speed=(speed+1)%4
+ # Control changes and another phone finishing must never rewind the live score.
+ host.wait_for_function("() => Number(document.querySelector('#m-bug .mc-score span')?.textContent.split('.')[0]) >= 1",timeout=10000)
+ before=host.locator('#m-bug .mc-score span').inner_text()
+ host.locator('#speed').click()
+ after=host.locator('#m-bug .mc-score span').inner_text()
+ assert tuple(map(int,after.split()[0].split('.'))) >= tuple(map(int,before.split()[0].split('.'))),'Speed change restarted playback'
  # Let one phone finish while the other is still watching its first match.
  click(guest,'skip');guest.locator('#verdict [data-action="after-match"]').click()
  click(guest,'o-sim-all');expect(guest.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
@@ -168,6 +174,20 @@ def draft_multiplayer_and_reference_pages(browser):
  print('PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history',flush=True)
  click(host,'menu');host.locator('#sheet [data-action="records"]').click();expect(host.get_by_role('heading',name='Recent rooms',exact=True)).to_be_visible();expect(host.locator('body')).to_contain_text('Browser Bob')
  assert not errors,errors
+ for context in contexts:context.close()
+
+def draft_host_kick(browser):
+ contexts=[browser.new_context(),browser.new_context()];host,guest=[page_for(c) for c in contexts]
+ for page in (host,guest):page.on('dialog',lambda dialog:dialog.accept())
+ host.goto(BASE+'/app/');click(host,'o-open');host.locator('#o-name').fill('Draft Host');click(host,'o-create')
+ code=host.locator('h1.code').inner_text().strip()
+ guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Draft Guest');click(guest,'o-join')
+ expect(host.locator('body')).to_contain_text('Draft Guest');click(host,'o-start')
+ expect(host.locator('[data-action="o-kick"]')).to_be_visible()
+ host.locator('[data-action="o-kick"]').click()
+ expect(host.locator('.panel').filter(has_text='Room status · draft')).not_to_contain_text('Draft Guest')
+ expect(guest.locator('body')).to_contain_text('not in this room',timeout=20000)
+ expect(host.locator('.turnbar.mine')).to_be_visible()
  for context in contexts:context.close()
 
 def multiplayer(browser):
@@ -304,6 +324,7 @@ with tempfile.TemporaryDirectory() as folder:
      print('Checking multiplayer auction',flush=True);multiplayer(browser)
     if not selected or '--online' in selected:
      print('Checking profiles, squads, players and full multiplayer draft/series',flush=True);draft_multiplayer_and_reference_pages(browser)
+     print('Checking host removal during a live draft',flush=True);draft_host_kick(browser)
     if not selected or '--stability' in selected:
      print('Checking stabilization journey',flush=True);stabilization(browser)
     browser.close()

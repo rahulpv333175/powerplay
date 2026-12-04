@@ -26,5 +26,16 @@ class Positions(unittest.TestCase):
    if c.get('team') and c.get('overall') is not None and (c.get('balls',0)>=30 or c.get('bowl_balls',0)>=24):packs.setdefault((c['team'],c['season']),[]).append(c)
   self.assertEqual(len(packs),166)
   for pack,cards in packs.items():self.assertGreaterEqual(max(c['overall'] for c in cards),80,str(pack))
+ def test_all_time_xiis_have_a_cricket_batting_order(self):
+  teams=json.loads(Path('sim/data.json').read_text(encoding='utf8'))['teams']
+  self.assertEqual(len(teams),10)
+  for name,keys in teams.items():
+   cards=[self.cards[k] for k in keys]
+   self.assertEqual(len(cards),12,name)
+   self.assertEqual(len({c['id'] for c in cards}),12,name)
+   self.assertEqual([c['role'] for c in cards],['batter']*6+['all-rounder']+['bowler']*5,name)
+   self.assertTrue(all(2 in c.get('spots',[]) for c in cards[:2]),name)
+   self.assertTrue(any(c.get('wk') for c in cards),name)
+   self.assertLessEqual(sum(bool(c.get('overseas')) for c in cards),4,name)
 
 if __name__=='__main__':unittest.main()

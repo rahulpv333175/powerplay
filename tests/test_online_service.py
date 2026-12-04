@@ -93,5 +93,28 @@ class OnlineLifecycle(unittest.TestCase):
   with self.assertRaises(OnlineError):self.act(self.identities[1],'unready')
   self.act(self.identities[1],'reclaim',id=target['id'])
   target=self.room['players'][1];self.assertFalse(target['ready']);self.assertFalse(target['aiControl'])
+ def test_host_kicks_current_and_waiting_drafters_without_losing_room_progress(self):
+  self.create('mini',3);self.act(self.identities[0],'start')
+  host=self.room['players'][0];d=self.room['draft']
+  current=next(p for p in self.room['players'] if p['id']==d['turn'])
+  if current['id']==host['id']:
+   key=next(k for k in d['avail'] if open_slots(self.service.cards[k],host['slots'],self.service.cards))
+   self.act(self.identities[0],'pick',key=key,slot=open_slots(self.service.cards[key],host['slots'],self.service.cards)[0])
+   current=next(p for p in self.room['players'] if p['id']==d['turn'])
+  target_id=current['id'];target=next(i for i in self.identities if self.service.sessions[i['token']]['id']==target_id)
+  with self.assertRaises(OnlineError):self.act(target,'kick',id=host['id'])
+  d=self.room['draft'];host=next(p for p in self.room['players'] if p['id']==self.room['host'])
+  self.act(self.identities[0],'kick',id=target_id)
+  self.assertNotIn(target_id,[p['id'] for p in self.room['players']])
+  self.assertNotIn(target_id,d['order']);self.assertNotIn(target_id,d['queue'])
+  with self.assertRaises(OnlineError):self.act(target,'reroll')
+  d=self.room['draft'];host=next(p for p in self.room['players'] if p['id']==self.room['host'])
+  waiting=next(p for p in self.room['players'] if p['id']!=host['id'])
+  self.act(self.identities[0],'kick',id=waiting['id'])
+  self.assertEqual(d['order'],[host['id']]);self.assertEqual(d['queue'],[host['id']])
+  while self.room['phase']=='draft':
+   key=next(k for k in d['avail'] if open_slots(self.service.cards[k],host['slots'],self.service.cards))
+   self.act(self.identities[0],'pick',key=key,slot=open_slots(self.service.cards[key],host['slots'],self.service.cards)[0])
+  self.assertTrue(legal_lineup(host['slots'],self.service.cards))
 
 if __name__=='__main__':unittest.main()

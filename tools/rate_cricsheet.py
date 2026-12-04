@@ -40,6 +40,28 @@ for key,r in seasons.items():
     if pid not in players or int(year)>players[pid]['lastSeason']:players[pid]={**r,'id':pid,'lastSeason':int(year),'name':names.get(pid,pid),'team':metadata.get(pid,{}).get('team','')}
 method=RATING_METHOD
 Path('tools/data/cricsheet-ratings.json').write_text(json.dumps(dict(matches=source['matches'],players=players,seasons=seasons,aliases=source['aliases'],modelVersion=MODEL_VERSION,method=method),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+# Each all-time XII needs a real batting order and enough specialist bowlers.
+for team in sim['teams']:
+    pool = [dict(c, key=key) for key, c in sim['cards'].items() if c.get('team') == team]
+    chosen = []
+    identities = set()
+    def take(role, count, keeper=False):
+        eligible = sorted((c for c in pool if c['role'] == role and (not keeper or c.get('wk'))),
+                          key=lambda c: c.get('bat' if role == 'batter' else 'bowl' if role == 'bowler' else 'overall') or 0, reverse=True)
+        for c in eligible:
+            if len([k for k in chosen if sim['cards'][k]['role'] == role]) >= count:break
+            if c['id'] not in identities and (not c.get('overseas') or sum(sim['cards'][k].get('overseas', False) for k in chosen) < 4):
+                chosen.append(c['key']);identities.add(c['id'])
+    take('batter', 1, keeper=True)
+    take('batter', 6)
+    take('all-rounder', 1)
+    take('bowler', 5)
+    assert len(chosen) == 12 and any(sim['cards'][k].get('wk') for k in chosen), team
+    sim['teams'][team] = sorted(chosen, key=lambda key: (
+        {'batter': 0, 'all-rounder': 1, 'bowler': 2}[sim['cards'][key]['role']],
+        (sim['cards'][key].get('spots') or [7])[0] if sim['cards'][key]['role'] == 'batter' else 0,
+        -(sim['cards'][key].get('bat') or 0),
+    ))
 Path('sim/data.json').write_text(json.dumps(sim,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 print('Re-rated',len(sim['cards']),'cards;',len(seasons),'season records; no career/season mixing')
 
