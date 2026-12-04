@@ -1,0 +1,9 @@
+﻿key,name,season,role,previous_model,previous_batting,previous_bowling,previous_overall,current_model,current_batting,current_bowling,current_overall,overall_change
+ba607b88:2016,Virat Kohli,2016,batter,powerplay-ovr-v3,99,66,99,powerplay-ovr-v6,99,66,99,0
+db584dad:2011,Chris Gayle,2011,all-rounder,powerplay-ovr-v3,98,77,99,powerplay-ovr-v6,98,77,99,0
+9d430b40:2024,Sunil Narine,2024,all-rounder,powerplay-ovr-v3,88,94,98,powerplay-ovr-v6,88,94,98,0
+462411b3:2024,Jasprit Bumrah,2024,bowler,powerplay-ovr-v3,64,97,97,powerplay-ovr-v6,64,97,97,0
+87e562a9:2013,Dwayne Bravo,2013,all-rounder,powerplay-ovr-v3,57,92,92,powerplay-ovr-v6,57,92,92,0
+bbd41817:2019,Andre Russell,2019,all-rounder,powerplay-ovr-v3,95,64,95,powerplay-ovr-v6,95,64,95,0
+dcce6f09:2016,David Warner,2016,batter,powerplay-ovr-v3,98,,98,powerplay-ovr-v6,98,,98,0
+d027ba9f:2018,Kane Williamson,2018,batter,powerplay-ovr-v3,89,66,89,powerplay-ovr-v6,89,66,89,0

@@ -146,7 +146,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         value=self.headers.get('Authorization','');return value[7:] if value.startswith('Bearer ') else ''
     def _sse_room(self,code,token):
         try:
-            r=ONLINE_SERVICE._room(code);p,s=ONLINE_SERVICE._player(r,token)
+            r=ONLINE_SERVICE._room(code)
+            with ONLINE_SERVICE.conds[r['code']]:
+                p,s=ONLINE_SERVICE._player(r,token)
+                ONLINE_SERVICE.recover_host(r,p['id'])
         except OnlineError as e:
             self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
             self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
@@ -158,12 +161,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 refused=False
                 with cond:
                     if r.get('version',0)==last_ver:cond.wait(timeout=15)
-                    try:p,s=ONLINE_SERVICE._player(r,token)
+                    try:
+                        p,s=ONLINE_SERVICE._player(r,token)
+                        ONLINE_SERVICE.recover_host(r,p['id'])
                     except OnlineError as e:
                         message=f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode();refused=True
                     else:
                         ver=r.get('version',0)
-                        key=('season',r.get('publicVersion',ver),p.get('seasonStep',0)) if r['phase'] in ('season','done') else ver
+                        key=('season',r.get('publicVersion',ver),p.get('seasonStep',0)) if r['phase'] in ('season','done') else ('room',ver,tuple(time.time()-q.get('lastSeen',0)<40 for q in r['players']))
                         last_ver=ver
                         if key!=last_key:
                             last_key=key;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)

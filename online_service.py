@@ -124,6 +124,17 @@ class OnlineService:
         p["lastSeen"] = time.time()
         return p, s
 
+    def recover_host(self, r, pid):
+        host = next((p for p in r['players'] if p['id'] == r.get('host')), None)
+        player = next((p for p in r['players'] if p['id'] == pid), None)
+        now = time.time()
+        if (r['phase'] in ('lobby', 'draft', 'lineup') and player and host and host['id'] != pid
+                and now - host.get('lastSeen', 0) >= 40 and now - player.get('lastSeen', 0) < 40):
+            r['host'] = pid
+            self._save_room(r)
+            return True
+        return False
+
     def create_session(self, body):
         name = str(body.get("name") or "Player").strip()[:18] or "Player"
         club = body.get("club")
@@ -346,20 +357,38 @@ class OnlineService:
 
     def _advance_draft(self, r):
         d = r["draft"]
-        d["queue"].pop(0)
-        if not d["queue"]:
-            if d["round"] >= d["rounds"]:
-                r["phase"] = "lineup"
+        while r['phase'] == 'draft':
+            d["queue"].pop(0)
+            if not d["queue"]:
+                if d["round"] >= d["rounds"]:
+                    r["phase"] = "lineup"
+                    for player in r["players"]:
+                        if player.get("aiControl"):player["ready"] = True
+                    return
+                d["round"] += 1
+                d["order"] = d["order"][1:] + d["order"][:1]
+                d["queue"] = list(d["order"])
+                d["taken"] = []
+            d["turn"] = d["queue"][0]
+            pack, avail = self._deal_pack(r, d["usedPacks"])
+            d["pack"] = pack
+            d["usedPacks"].append(pack["id"])
+            d["avail"] = avail
+            player = next(p for p in r['players'] if p['id'] == d['turn'])
+            if not player.get('aiControl'):
                 return
-            d["round"] += 1
-            d["order"] = d["order"][1:] + d["order"][:1]
-            d["queue"] = list(d["order"])
-            d["taken"] = []
-        d["turn"] = d["queue"][0]
-        pack, avail = self._deal_pack(r, d["usedPacks"])
-        d["pack"] = pack
-        d["usedPacks"].append(pack["id"])
-        d["avail"] = avail
+            self._ai_draft_pick(r, player)
+
+    def _ai_draft_pick(self, r, player):
+        d = r['draft']
+        choices = [(key, open_slots(self.cards[key], player['slots'], self.cards)) for key in d['avail']]
+        choices = [(key, slots) for key, slots in choices if slots]
+        if not choices:
+            raise OnlineError('The AI manager has no legal draft pick. The room was restored; please retry.')
+        key, slots = max(choices, key=lambda item: self.cards[item[0]].get('overall') or 0)
+        player['slots'][slots[0]] = key
+        player['picks'].append(key)
+        d['taken'].append({'key': key, 'by': player['id'], 'auto': True})
 
     def _sim_season(self, r, action="init", play_all=False):
         teams = []
@@ -595,6 +624,8 @@ class OnlineService:
             session_updates=None
             atype = action.get("type")
             if r.get("closed"):raise OnlineError("This room was closed.")
+            if p.get("aiControl") and atype in ("pick", "reroll", "team", "venue", "toss", "swap", "bowl", "ready", "unready", "select-lineup", "propose-trade", "respond-trade"):
+                raise OnlineError("Reclaim control of your team before changing it.")
             if atype == "say":
                 text = str(action.get("text") or "").strip()[:200]
                 if not text:
@@ -606,6 +637,30 @@ class OnlineService:
                 if p['id']!=r['host']:raise OnlineError('Only the host can close the room.',403)
                 r["closed"] = True
                 r["by"] = p["name"]
+            elif atype == 'takeover':
+                target = next((q for q in r['players'] if q['id'] == action.get('id') and q['id'] != p['id']), None)
+                if p['id'] != r['host']:
+                    raise OnlineError('Only the host can authorize an AI takeover.', 403)
+                if r['phase'] not in ('draft', 'lineup') or not target:
+                    raise OnlineError('AI takeover is only available for another manager during the draft or lineup.')
+                if time.time() - target.get('lastSeen', 0) < 40:
+                    raise OnlineError('That manager is still connected. Wait until they have been away for 40 seconds.')
+                if target.get("aiControl"):return {"ok": True}
+                target['aiControl'] = True
+                if r['phase'] == 'lineup':
+                    if not valid_line(target["slots"]):raise OnlineError("Complete a legal playing XII before authorizing lineup takeover.")
+                    target['ready'] = True
+                    if all(q['ready'] for q in r['players']):
+                        r['phase'] = 'season'
+                        session_updates = self._sim_season(r, action='init')
+                elif r['draft']['turn'] == target['id']:
+                    self._ai_draft_pick(r, target)
+                    self._advance_draft(r)
+            elif atype == 'reclaim':
+                if p['id'] != action.get('id') or not p.get('aiControl'):
+                    raise OnlineError('Only the manager whose team is under AI control can reclaim it.', 403)
+                p['aiControl'] = False
+                if r["phase"] == "lineup":p["ready"] = False
             elif atype == "leave":
                 if r["phase"] != "lobby":raise OnlineError("A draft that has started must be closed rather than removing a manager.")
                 if p["id"] == r["host"] and len(r["players"]) <= 1:
@@ -787,6 +842,7 @@ class OnlineService:
                             "picks": [],
                             "rerolls": 3,
                             "ready": False,
+                            "aiControl": False,
                             "toss": {"home": None, "away": None},
                             "bowl": {},
                             "bowlVs": {},
@@ -829,6 +885,8 @@ class OnlineService:
                 "picks": p["picks"],
                 "rerolls": p["rerolls"],
                 "ready": p["ready"],
+                "aiControl": bool(p.get('aiControl')),
+                "seasonStep": p.get('seasonStep', 0),
                 "online": (now - p.get("lastSeen", now)) < 40,
             }
             for p in r["players"]

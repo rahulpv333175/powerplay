@@ -1,13 +1,14 @@
 """Draft eligibility matching the default twelve-slot browser rules."""
 def is_bowler(card):
- return card.get('bowl') is not None and card.get('bowl_balls',0)>=60
+ return card.get('bowl') is not None and (card.get('role')=='bowler' or card.get('bowl_balls',0)>=60)
 
 def positions(card):
  if card.get('role')=='bowler':return [7,8,9,10,11] if is_bowler(card) else [11]
  hi=8 if card.get('role')=='all-rounder' else 7
  spots=(card.get('spots') or [])[:3] or [max(2,min(hi,int((card.get('pos') or hi)+.5)))]
  if len(spots)==1:spots=spots+[spots[0]+1 if spots[0]<hi else spots[0]-1]
- return [n for n in range(11) if (2 if n<=1 else n+1) in spots]+[11]
+ natural=card.get('nat') or [spots[0]]
+ return [n for n in range(11) if (p:=(2 if n<=1 else n+1))<=hi and (p in spots or any(abs(p-home)<=2 for home in natural))]+[11]
 
 def open_slots(card,slots,cards):
  squad=[cards[k] for k in slots if k]

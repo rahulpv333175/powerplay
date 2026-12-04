@@ -26,7 +26,8 @@ def page_for(context):
 def click(page,action):page.locator(f'[data-action="{action}"]').click()
 
 def join_name(page,name):
- try:page.locator('#mp-join-name').fill(name)
+ try:
+  page.locator('#mp-join-name').fill(name);page.wait_for_timeout(400);expect(page.locator('#mp-join-name')).to_have_value(name)
  except Exception:
   print('INVITE FAILURE URL:',page.url,flush=True)
   print('INVITE FAILURE SCREEN:',page.locator('body').inner_text(),flush=True)
@@ -54,9 +55,8 @@ def solo(page):
  click(page,'auc-start-room');click(page,'auc-end-auction');click(page,'auc-end-auction-confirm')
  click(page,'auc-play-tournament');expect(page.get_by_role('button',name='Sim the league',exact=True)).to_be_visible()
  page.get_by_role('button',name='Quick result',exact=True).click();page.get_by_role('button',name='Quick result',exact=True).click()
- selected=page.get_by_role('button',name=re.compile(r'MD 2')).first;expect(selected).to_have_attribute('aria-pressed','true')
- assert selected.evaluate("e => getComputedStyle(e,'::after').content")== '"✓"'
- page.get_by_role('button',name='MD 1',exact=True).first.click();expect(page.get_by_role('button',name=re.compile(r'MD 1')).first).to_have_attribute('aria-pressed','true')
+ selected=page.locator("[data-matchday-select]").first;expect(selected).to_have_value("1")
+ selected.select_option("0");expect(page.locator("[data-matchday-select]").first).to_have_value("0")
  expect(page.get_by_role('heading',name='Statistics',exact=True)).to_be_visible()
  expect(page.locator('#statistics-runs-table tbody tr')).to_have_count(5)
  page.get_by_role('button',name='Show top ten for Most runs',exact=True).click();expect(page.locator('#statistics-runs-table tbody tr')).to_have_count(10);expect(page.locator('#statistics-wickets-table tbody tr')).to_have_count(5)
@@ -92,6 +92,9 @@ def single_player_draft(browser):
  summary_dialog.get_by_role('button',name='Continue',exact=True).click()
  page.get_by_role('dialog',name='Match post',exact=True).get_by_role('button',name='Close',exact=True).click();click(page,'after-match')
  click(page,'sim-all');click(page,'sim-all');expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
+ page.locator('[data-matchday-select]').first.select_option('0');expect(page.locator('[data-matchday-select]').first).to_have_value('0')
+ page.locator('[data-matchday-select]').first.select_option('playoffs');expect(page.locator('[data-matchday-select]').first).to_have_value('playoffs')
+ page.locator('[data-matchday-select]').first.select_option('final');expect(page.locator('[data-matchday-select]').first).to_have_value('final')
  page.reload();click(page,'resume');expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
  assert not errors,errors
  print('PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration',flush=True);context.close()
@@ -137,6 +140,7 @@ def draft_multiplayer_and_reference_pages(browser):
   else:expect(actor.locator('[data-action="o-ready"]')).to_be_visible()
  for page in [host,guest]:expect(page.locator('[data-action="o-ready"]')).to_be_visible();click(page,'o-ready')
  for page in (host,guest):expect(page.locator('[data-action="o-next"]')).to_be_visible()
+ click(host,'o-sync');expect(host.locator('.panel').filter(has_text='Room status · season')).to_be_visible()
  host.set_viewport_size({'width':390,'height':844});guest.set_viewport_size({'width':412,'height':915})
  # Parallel phones and a rapid duplicate tap must request only one round per manager.
  requests=[];host.on('request',lambda r:requests.append(r.post_data_json) if r.method=='POST' and r.url.endswith('/act') else None)
@@ -144,18 +148,22 @@ def draft_multiplayer_and_reference_pages(browser):
  click(guest,'o-next')
  for page in (host,guest):expect(page.locator('.mc-top')).to_contain_text('Match 1 of 5')
  assert len([r for r in requests if r.get('action',{}).get('type')=='next'])==1,'Duplicate tap sent another simulation'
+ host.locator('#pause-match').click();paused_feed=host.locator('#feed').inner_text();host.wait_for_timeout(700);assert host.locator('#feed').inner_text()==paused_feed,'Paused playback advanced';host.locator('#pause-match').click();expect(host.locator('#feed')).not_to_be_empty(timeout=3000)
+ speeds=('1×','2×','4×','8×');speed=(speeds.index(host.locator('#speed').inner_text())+1)%4
+ for _ in range(4):
+  host.locator('#speed').click();expect(host.locator('#speed')).to_have_text(speeds[speed]);speed=(speed+1)%4
  # Let one phone finish while the other is still watching its first match.
  click(guest,'skip');guest.locator('#verdict [data-action="after-match"]').click()
  click(guest,'o-sim-all');expect(guest.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
  expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
  host.reload();expect(host.locator('[data-action="o-replay"]')).to_be_visible(timeout=20000)
- click(host,'o-replay');expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ click(host,'o-replay');expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5');expect(host.locator('#pause-match')).to_have_text('Pause')
  click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
  click(host,'o-next');expect(host.locator('.mc-top')).to_contain_text('Match 2 of 5')
  click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
  click(host,'o-sim-all');expect(host.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
  click(host,'o-match-history')
- expect(host.locator('[data-action="o-history-watch"]').first).to_be_visible();host.locator('[data-action="o-history-watch"]').first.click();expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
+ host.locator('#o-history-day').select_option(index=0);expect(host.locator('[data-action="o-history-watch"]').first).to_be_visible();host.locator('[data-action="o-history-watch"]').first.click();expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
  click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
  print('PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history',flush=True)
  click(host,'menu');host.locator('#sheet [data-action="records"]').click();expect(host.get_by_role('heading',name='Recent rooms',exact=True)).to_be_visible();expect(host.locator('body')).to_contain_text('Browser Bob')
@@ -242,6 +250,7 @@ def stabilization(browser):
  # Pick an equal-contract swap preserving keeper, overseas and bowling eligibility.
  pair=host.evaluate("""async()=>{const data=await fetch('/sim/data.json').then(r=>r.json());const {SEASON_2026}=await import('/app/auction-2026.mjs');const cards={...data.cards,...SEASON_2026.cards};const a=[...document.querySelector('#o-trade-give').options].map(o=>o.value),b=[...document.querySelector('#o-trade-want').options].map(o=>o.value);return a.flatMap(give=>b.map(want=>[give,want])).find(([a,b])=>cards[a].role===cards[b].role&&cards[a].overseas===cards[b].overseas&&cards[a].wk===cards[b].wk&&((cards[a].bowl_balls||0)>=60)===((cards[b].bowl_balls||0)>=60));}""")
  assert pair,'No role-compatible trade candidates'
+ expect(host.locator('.panel[role="status"]').filter(has_text='Trade impact preview')).to_be_visible()
  host.locator('#o-trade-give').select_option(pair[0]);host.locator('#o-trade-want').select_option(pair[1]);trade_requests=[];held_trades=[]
  host.on('request',lambda r:trade_requests.append(r) if r.method=='POST' and r.url.endswith('/act') and 'propose-trade' in (r.post_data or '') else None)
  host.route('**/api/rooms/*/act',lambda route:held_trades.append(route) if 'propose-trade' in (route.request.post_data or '') else route.continue_())

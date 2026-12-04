@@ -64,7 +64,7 @@ const icon = (name, label) => `<i class="ph-bold ph-${name}" ${label ? `role="im
 const ordinal = n => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let data, sim, allPacks, online, admin, auction, live = null, ticker = null;
+let data, sim, allPacks, online, admin, auction, live = null, ticker = null, resumePlayback = () => {}, playingMatch = null;
 const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   // the multiplayer server, or "" when this host is it
 let state = { screen: "home" };
 let appReady = false;
@@ -336,11 +336,11 @@ const screens = {
     const totalDays = live.played.length;
     const hasPlayoffs = live.playoffs && live.playoffs.length > 0;
     let activeDay = state.viewDay;
-    if (activeDay == null || (activeDay !== "playoffs" && activeDay >= totalDays)) {
+    if (activeDay == null || (activeDay !== "playoffs" && activeDay !== "final" && activeDay >= totalDays)) {
       activeDay = hasPlayoffs ? "playoffs" : Math.max(0, totalDays - 1);
     }
-    const selectedMatches = activeDay === "playoffs" ? live.playoffs : (live.played[activeDay] ?? []);
-    const dayTitle = activeDay === "playoffs" ? "Playoffs" : (live.rounds[activeDay]?.stage || `Matchday ${activeDay + 1}`);
+    const selectedMatches = activeDay === "final" ? live.playoffs.filter(m => m.stage === "Final") : activeDay === "playoffs" ? live.playoffs.filter(m => m.stage !== "Final") : (live.played[activeDay] ?? []);
+    const dayTitle = activeDay === "final" ? "Final" : activeDay === "playoffs" ? "Playoffs" : (live.rounds[activeDay]?.stage || `Matchday ${activeDay + 1}`);
 
     const matchdayResultsView = () => (selectedMatches.length || totalDays ? `
       <div class="row between" style="margin-top:20px;align-items:center">
@@ -348,10 +348,10 @@ const screens = {
         <span class="muted" style="font-size:12px">${selectedMatches.length} match${selectedMatches.length === 1 ? "" : "es"}</span>
       </div>
       ${totalDays > 1 || hasPlayoffs ? `
-        <div class="scrollx" data-keep="md-chips" role="group" aria-label="Select matchday" style="gap:6px;margin:8px 0 14px;padding-bottom:4px">
-          ${live.played.map((_, i) => `<button class="chip" data-action="matchday-select" data-day="${i}" aria-pressed="${activeDay === i}">MD ${i + 1}</button>`).join("")}
-          ${hasPlayoffs ? `<button class="chip" data-action="matchday-select" data-day="playoffs" aria-pressed="${activeDay === "playoffs"}" >${icon("trophy")} Playoffs</button>` : ""}
-        </div>
+        <label class="field">Results by matchday<select data-matchday-select="true" aria-label="Select matchday">
+          ${live.played.map((_, i) => `<option value="${i}" ${activeDay === i ? "selected" : ""}>Matchday ${i + 1}</option>`).join("")}
+          ${hasPlayoffs ? `<option value="playoffs" ${activeDay === "playoffs" ? "selected" : ""}>Playoffs</option>${live.playoffs.some(m => m.stage === "Final") ? `<option value="final" ${activeDay === "final" ? "selected" : ""}>Final</option>` : ""}` : ""}
+        </select></label>
       ` : ""}
       <div class="stack">${[...selectedMatches].sort((a, b) => isMine(b) - isMine(a)).map(m => resultRow(m, all.indexOf(m))).join("")}</div>
     ` : "");
@@ -393,7 +393,7 @@ const screens = {
   match() {
     const m = state.watch;
     return `<section class="mc">
-      <div class="mc-top"><span>${esc(m.stage)} · ${esc(m.venue)}</span><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn ghost" data-action="speed" id="speed" aria-label="Playback speed">${SPEEDS[state.speed ?? 1][0]}</button>
+      <div class="mc-top"><span>${esc(m.stage)} · ${esc(m.venue)}</span><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn ghost" data-action="pause-match" id="pause-match">${playingMatch === m && state.matchPaused ? "Resume" : "Pause"}</button><button class="btn ghost" data-action="speed" id="speed" aria-label="Playback speed">${SPEEDS[state.speed ?? 1][0]}</button>
         <button class="btn ghost" data-action="skip" id="skip">${icon("skip-forward")} Skip</button></span></div>
       <p class="mc-toss">${esc(m.toss.replace(m.home, label(m.home)).replace(m.away, label(m.away)))}. It is ${esc(m.pitch)}.</p>
       ${data.venues[m.venue] ? traits(data.venues[m.venue]) : ""}
@@ -593,11 +593,12 @@ function openSheet(html, labelText, cls = "") {
 const closeSheet = () => { $sheet.hidden = true; $sheet.innerHTML = ""; };
 
 // ---------- match playback: every ball, as a broadcast would show it ----------
-const SPEEDS = [["1×", 1], ["2×", 0.45], ["Fast", 0.1]];
+const SPEEDS = [["1×", 1], ["2×", 0.45], ["4×", 0.22], ["8×", 0.1]];
 const SAY = { 0: "dot ball", 1: "quick single", 2: "back for two", 3: "three, good running", 4: "FOUR", 5: "five runs", 6: "SIX", w: "wide", b: "leg bye", W: "OUT", R: "RUN OUT" };
 const kit = t => (t === state.name ? state.franchise && TEAM_THEMES[state.franchise] ? { a: TEAM_THEMES[state.franchise].primary, b: TEAM_THEMES[state.franchise].secondary } : { a: club?.a ?? TEAM_THEMES[rememberedFranchise()]?.primary ?? "#d1121f", b: club?.b ?? TEAM_THEMES[rememberedFranchise()]?.secondary ?? "#5c0a12" } : online?.kitOf(t)?.a ? online.kitOf(t) : side(t));   // your side wears your club's colours (the house red until you choose)
 function playback() {
   const m = state.watch, nm = x => x.player?.name ?? x.name, short = n => nameParts(n)[1], el = id => document.getElementById(id);
+  if (playingMatch !== m) { playingMatch = m; state.matchPaused = false; }
   const inn = m.innings.map(x => ({ src: x, team: x.team, kit: kit(x.team), score: 0, wkts: 0, legal: 0, crease: [0, 1], next: 2, over: [], bars: [], overRuns: 0, overWk: 0, part: [0, 0], lastWkt: "",
     bat: x.batting.map(b => ({ name: nm(b), runs: 0, balls: 0, fours: 0, sixes: 0 })), bowl: x.bowling.map(b => ({ name: nm(b), balls: 0, runs: 0, wickets: 0 })) }));
   const events = m.innings.flatMap((x, i) => [...x.log.map(([b, w, c]) => ({ i, b, w, c })), { i, end: true }]);
@@ -693,7 +694,7 @@ function playback() {
     ended = state.watchDone = true;
     flash = { big: m.winner === state.name ? "YOU WIN" : `${label(m.winner)} WIN`, sub: m.result.replace(m.winner, label(m.winner)), cls: m.winner === state.name ? "six" : "brk" };
     paint();
-    el("skip").hidden = el("speed").hidden = true;
+    el("pause-match").hidden = el("skip").hidden = el("speed").hidden = true;
     const v = el("verdict");
     v.hidden = false;
     v.className = "verdict rise " + (m.winner === state.name ? "win" : "");
@@ -705,13 +706,15 @@ function playback() {
   if (state.watchDone || reduced) return finish();
   paint();
   const step = () => {
+    if (state.matchPaused) return;
     const e = events[k++];
     apply(e); paint();
     if (k >= events.length) return finish();
     const wait = e.end ? 2400 : flash.cls === "mile" ? (flash.minor ? 1500 : 2200) : flash.cls === "wkt" ? 1400 : flash.cls ? 850 : 300;
     ticker = setTimeout(step, (wait + (cur.overDone ? 300 : 0)) * SPEEDS[state.speed ?? 1][1]);
   };
-  ticker = setTimeout(step, 900);
+  resumePlayback = () => { if (!state.watchDone && !state.matchPaused && !ticker) ticker = setTimeout(step, 900); };
+  resumePlayback();
 }
 
 // ---------- actions ----------
@@ -866,7 +869,14 @@ const actions = {
   },
   like(el) { const on = el.getAttribute("aria-pressed") !== "true"; el.setAttribute("aria-pressed", on); el.querySelector("span").textContent = kilo(+el.dataset.n + on); el.querySelector("i").className = `ph-${on ? "fill" : "bold"} ph-heart`; return false; },
   speed(el) { state.speed = ((state.speed ?? 1) + 1) % SPEEDS.length; el.textContent = SPEEDS[state.speed][0]; return false; },
-  "after-match"() { closeSheet(); Object.assign(state, { screen: online.active ? "online" : "season", tab: "match", watch: null }); },
+  "pause-match"(el) {
+    state.matchPaused = !state.matchPaused;
+    el.textContent = state.matchPaused ? "Resume" : "Pause";
+    if (state.matchPaused) { clearTimeout(ticker); ticker = null; }
+    else resumePlayback();
+    return false;
+  },
+  "after-match"() { closeSheet(); playingMatch = null; state.matchPaused = false; Object.assign(state, { screen: online.active ? "online" : "season", tab: "match", watch: null }); },
   scorecard(el) {
     clearTimeout(ticker);
     const m = el.dataset.watch ? state.watch : [...live.played.flat(), ...live.playoffs][+el.dataset.i];
@@ -973,7 +983,7 @@ addEventListener("hashchange", () => {
   if (/^#auction/i.test(location.hash)) { state.screen = "auction"; auction?.actions?.auction?.(); render(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$sheet.hidden) closeSheet(); });
-document.addEventListener("change", e => { if (e.target.id === "team-name") state.name = e.target.value.trim().slice(0, 24) || "My XI"; });
+document.addEventListener("change", e => { if (e.target.matches("[data-matchday-select]")) { state.viewDay = ["playoffs", "final"].includes(e.target.value) ? e.target.value : Number(e.target.value); render(); } if (e.target.id === "team-name") state.name = e.target.value.trim().slice(0, 24) || "My XI"; });
 
 try {
   // the launch animation gets its full run even when the data arrives at once

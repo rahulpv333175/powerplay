@@ -60,5 +60,38 @@ class OnlineLifecycle(unittest.TestCase):
   with self.assertRaises(OnlineError):self.act(self.identities[0],'venue',name=self.room['players'][1]['venue'])
   self.act(self.identities[0],'ready')
   with self.assertRaises(OnlineError):self.act(self.identities[0],'toss',where='home',call='bat')
+ def test_host_can_opt_in_to_ai_for_away_drafter_and_manager_can_reclaim(self):
+  self.create();self.act(self.identities[0],'start')
+  host,target=self.room['players'];target['lastSeen']=0
+  draft=self.room['draft'];draft.update(round=1,rounds=1,order=[target['id'],host['id']],queue=[target['id'],host['id']],turn=target['id'])
+  self.act(self.identities[0],'takeover',id=target['id'])
+  self.assertTrue(target['aiControl']);self.assertEqual(len(target['picks']),1);self.assertTrue(draft['taken'][0]['auto']);self.assertEqual(draft['turn'],host['id'])
+  with self.assertRaises(OnlineError):self.act(self.identities[0],'reclaim',id=target['id'])
+  self.act(self.identities[1],'reclaim',id=target['id']);self.assertFalse(next(p for p in self.room['players'] if p['id']==target['id'])['aiControl'])
+ def test_connected_manager_recovers_host_after_forty_second_timeout(self):
+  self.create();old,new=self.room['players'];old['lastSeen']=0;new['lastSeen']=__import__('time').time()
+  self.assertTrue(self.service.recover_host(self.room,new['id']));self.assertEqual(self.room['host'],new['id'])
+  self.assertFalse(self.service.recover_host(self.room,old['id']))
+
+ def test_ai_finishes_draft_and_readies_lineup_without_blocking_human(self):
+  self.create();self.act(self.identities[0],'start');host,target=self.room['players']
+  with self.assertRaises(OnlineError):self.act(self.identities[0],'takeover',id=target['id'])
+  target=next(p for p in self.room['players'] if p['id']!=self.room['host']);target['lastSeen']=0
+  self.act(self.identities[0],'takeover',id=target['id'])
+  before=list(target['picks']);self.act(self.identities[0],'takeover',id=target['id']);self.assertEqual(target['picks'],before)
+  while self.room['phase']=='draft':
+   player=next(p for p in self.room['players'] if p['id']==self.room['draft']['turn'])
+   self.assertFalse(player.get('aiControl'))
+   pick=next((key,slots[0]) for key in self.room['draft']['avail'] if (slots:=open_slots(self.service.cards[key],player['slots'],self.service.cards)))
+   self.act(self.identities[0],'pick',key=pick[0],slot=pick[1])
+  self.assertTrue(all(legal_lineup(p['slots'],self.service.cards) for p in self.room['players']))
+  self.assertTrue(target['ready']);self.assertEqual(len(target['picks']),12)
+  self.act(self.identities[0],'ready');self.assertEqual(self.room['phase'],'season')
+ def test_reclaim_lineup_unlocks_manager_and_ai_cannot_change_it(self):
+  self.create();self.draft();target=self.room['players'][1];target['lastSeen']=0
+  self.act(self.identities[0],'takeover',id=target['id'])
+  with self.assertRaises(OnlineError):self.act(self.identities[1],'unready')
+  self.act(self.identities[1],'reclaim',id=target['id'])
+  target=self.room['players'][1];self.assertFalse(target['ready']);self.assertFalse(target['aiControl'])
 
 if __name__=='__main__':unittest.main()

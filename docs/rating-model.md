@@ -138,3 +138,8 @@ python -B tools/audit_card_stats.py D:/DOWNLOADS/ipl_json.zip
 
 The evidence and reports include the source archive SHA-256. No runtime third-party
 dependencies or external stats services are needed.
+
+
+## Current model version: powerplay-ovr-v6
+
+The current implementation is `tools/rating_model.py`. Version 6 adds a retrospective season-only batting contribution floor for at least 150 runs and 100 balls, based on season average and era-relative scoring rate, capped at 87. Team wins, names and franchise identity are not inputs. The separate predictive/auction evaluation context does not apply this floor: backtesting all 1,536 samples retains Spearman 0.1474 versus career 0.1444 and recent-season 0.1152. This is a gameplay presentation adjustment, not evidence of improved prediction. `tools/rate_cricsheet.py` regenerates base and auction cards plus their pool/retention copies together. The versioned audit checks all 3,859 cards.

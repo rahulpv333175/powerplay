@@ -1337,13 +1337,18 @@ export function createAuction(ctx) {
   }
 
   // Check URL hash for direct invite link (e.g. #auction-room=ABCD)
+  let inviteTimer = null;
   function checkUrlInvite() {
     const hash = window.location.hash || "";
     const m = hash.match(/#auction-room=([A-Za-z0-9]{4,6})/i) || hash.match(/#auction=([A-Za-z0-9]{4,6})/i);
     if (m && m[1]) {
       const code = m[1].toUpperCase();
       if(session.multiplayer?.active && session.multiplayer.code===code)return;
-      setTimeout(() => {
+      if(document.getElementById("mp-join-code")?.value===code)return;
+      clearTimeout(inviteTimer);
+      inviteTimer = setTimeout(() => {
+        inviteTimer = null;
+        if(document.getElementById("mp-join-code")?.value===code)return;
         if(roomSessions()[code])actions["auc-load-room"]({dataset:{code}});
         else actions["auc-join-prompt"]({ code });
       }, 200);

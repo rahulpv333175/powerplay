@@ -1,20 +1,5 @@
-test_concurrent_rooms_keep_independent_progress (tests.test_parallel_simulation.ParallelSimulation.test_concurrent_rooms_keep_independent_progress) ... ok
-test_duplicate_retry_and_stale_tab_are_idempotent (tests.test_parallel_simulation.ParallelSimulation.test_duplicate_retry_and_stale_tab_are_idempotent) ... ok
-test_existing_room_migrates_without_resetting_or_deleting_scores (tests.test_parallel_simulation.ParallelSimulation.test_existing_room_migrates_without_resetting_or_deleting_scores) ... ok
-test_failure_rolls_back_results_and_all_phone_positions (tests.test_parallel_simulation.ParallelSimulation.test_failure_rolls_back_results_and_all_phone_positions) ... ok
-test_missing_invalid_or_future_step_cannot_advance (tests.test_parallel_simulation.ParallelSimulation.test_missing_invalid_or_future_step_cannot_advance) ... ok
-test_parallel_match_progress_is_consistent_in_every_room_mode (tests.test_parallel_simulation.ParallelSimulation.test_parallel_match_progress_is_consistent_in_every_room_mode) ... ok
-test_private_progress_preserves_public_revision (tests.test_parallel_simulation.ParallelSimulation.test_private_progress_preserves_public_revision) ... ok
-test_restart_preserves_each_phone_position_and_cached_scores (tests.test_parallel_simulation.ParallelSimulation.test_restart_preserves_each_phone_position_and_cached_scores) ... ok
-test_same_manager_ten_concurrent_retries_commit_once (tests.test_parallel_simulation.ParallelSimulation.test_same_manager_ten_concurrent_retries_commit_once) ... ok
-test_sim_all_and_play_match_overlap_without_skipping_slow_manager (tests.test_parallel_simulation.ParallelSimulation.test_sim_all_and_play_match_overlap_without_skipping_slow_manager) ... ok
-test_slow_phone_can_play_every_round_after_fast_phone_finishes (tests.test_parallel_simulation.ParallelSimulation.test_slow_phone_can_play_every_round_after_fast_phone_finishes) ... ok
-test_sse_does_not_hold_room_lock_during_network_write (tests.test_parallel_simulation.ParallelSimulation.test_sse_does_not_hold_room_lock_during_network_write) ... ok
-test_storage_failure_restores_match_cache_and_progress (tests.test_parallel_simulation.ParallelSimulation.test_storage_failure_restores_match_cache_and_progress) ... ok
-test_ten_parallel_phones_generate_only_one_matchday (tests.test_parallel_simulation.ParallelSimulation.test_ten_parallel_phones_generate_only_one_matchday) ... ok
-test_two_to_ten_managers_catch_up_without_regenerating_matches (tests.test_parallel_simulation.ParallelSimulation.test_two_to_ten_managers_catch_up_without_regenerating_matches) ... ok
-
+...............
 ----------------------------------------------------------------------
-Ran 15 tests in 52.773s
+Ran 15 tests in 32.655s
 
 OK

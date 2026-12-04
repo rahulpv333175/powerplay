@@ -7,3 +7,6 @@ Thumbs.db
 scratch/
 
 .data/
+
+# Chromium diagnostics from local browser checks
+debug.log

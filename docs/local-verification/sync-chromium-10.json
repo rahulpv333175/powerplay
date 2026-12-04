@@ -5,17 +5,17 @@
   "matches": 74,
   "firstRoundSharedFixtures": 5,
   "oneMatchToPlaybackSeconds": {
-    "min": 0.952,
-    "max": 3.306
+    "min": 0.183,
+    "max": 1.357
   },
   "batchSimulationSeconds": {
-    "min": 1.152,
-    "max": 4.774
+    "min": 0.88,
+    "max": 3.211
   },
   "errors": [],
   "expectedErrors": [
     "Deliberately aborted one committed simulation response",
     "Expected request failure: net::ERR_ABORTED"
   ],
-  "champion": "Sunrisers Hyderabad"
+  "champion": "Kolkata Knight Riders"
 }

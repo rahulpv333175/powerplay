@@ -1,11 +1,17 @@
 import fs from "node:fs";
 import { createSim } from "../sim/engine.mjs";
+import { shifts } from "../app/rules.mjs";
 import { createSeason } from "../sim/league.mjs";
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const data = JSON.parse(fs.readFileSync(new URL("../sim/data.json", import.meta.url), "utf8"));
 Object.assign(data.cards, input.cards || {});
 const sim = createSim(data);
+for (const team of input.teams) {
+  const line = keys => keys.map(key => ({ key, ...data.cards[key] }));
+  team.shift = shifts(line(team.players));
+  if (team.away?.players) team.away.shift = shifts(line(team.away.players));
+}
 
 const s = createSeason(sim, input.teams, {
   seed: input.seed || 1,

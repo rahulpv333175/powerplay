@@ -1,75 +1,640 @@
-Browser test server: http://127.0.0.1:51693
+Browser test server: http://127.0.0.1:61927
 Browser: webkit 27.2
 Checking solo auction and career
-Checking complete single-player draft and season
 Traceback (most recent call last):
-  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 277, in <module>
-    print('Checking complete single-player draft and season',flush=True);single_player_draft(browser)
-                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 88, in single_player_draft
-    click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible();page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet');click(page,'after-match')
-                                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 11045, in click
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 297, in <module>
+    print('Checking solo auction and career',flush=True);solo(page);assert not errors,errors
+                                                         ^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 57, in solo
+    page.get_by_role('button',name='Quick result',exact=True).click();page.get_by_role('button',name='Quick result',exact=True).click()
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 15155, in to_have_attribute
     self._sync(
   File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
     return task.result()
            ^^^^^^^^^^^^^
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\locator.py", line 222, in click
-    return await self._frame.click(
-           ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\frame.py", line 587, in click
-    return await self._channel.click(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
-    raise e from None
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
-    result = await zone.run_async(lambda: awaitable)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
-    return await func()
-           ^^^^^^^^^^^^
-playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 357, in to_have_attribute
+    await self._expect_impl(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to have attribute 'true'
+Actual value: None
+Error: element(s) not found 
 Call log:
-  - waiting for locator("[data-action=\"scorecard\"][data-watch=\"1\"]")
-    - locator resolved to <button class="btn" data-watch="1" data-action="scorecard">…</button>
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is not stable
-    - retrying click action
-    - waiting 20ms
-    2 × waiting for element to be visible, enabled and stable
-      - element is not stable
-    - retrying click action
-      - waiting 100ms
-    - waiting for element to be visible, enabled and stable
-    - element is not stable
-  13 × retrying click action
-       - waiting 500ms
-       - waiting for element to be visible, enabled and stable
-       - element is visible, enabled and stable
-       - scrolling into view if needed
-       - done scrolling
-       - <div id="sheet" class="sheet">…</div> intercepts pointer events
-     - retrying click action
-       - waiting 500ms
-       - waiting for element to be visible, enabled and stable
-       - element is visible, enabled and stable
-       - scrolling into view if needed
-       - done scrolling
-       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
-     - retrying click action
-       - waiting 500ms
-       - waiting for element to be visible, enabled and stable
-       - element is visible, enabled and stable
-       - scrolling into view if needed
-       - done scrolling
-       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
-     - retrying click action
-       - waiting 500ms
-       - waiting for element to be visible, enabled and stable
-       - element is visible, enabled and stable
-       - scrolling into view if needed
-       - done scrolling
-       - <button class="btn" data-watch="1" data-action="why">…</button> from <div id="sheet" class="sheet">…</div> subtree intercepts pointer events
-  - retrying click action
-    - waiting 500ms
+  - Expect "to_have_attribute" get_by_role("button", name=re.compile(r"MD 2")).first with timeout 5000ms
+  - waiting for get_by_role("button", name=re.compile(r"MD 2")).first
+
+Aria snapshot:
+- banner:
+  - button "Powerplay, home": Powerplay
+  - text: YOUR FRANCHISE Sunrisers Hyderabad Single player
+  - button "Account"
+  - button "Menu"
+- main:
+  - text: 1–1 Won–lost 5th Position 2 Points +0.07 Net run rate
+  - heading "Matchday 3" [level=3]
+  - text: Kotla, Delhi
+  - img "Delhi Capitals logo"
+  - text: DC W L v
+  - img "Sunrisers Hyderabad logo"
+  - text: Sunrisers Hyderabad L W Balanced pitch High-scoring
+  - button "Play match"
+  - button "Quick result"
+  - button "Sim the league"
+  - button "Scout DC"
+  - heading "Matchday 2 results" [level=3]
+  - text: 5 matches Results by matchday
+  - combobox "Select matchday":
+    - option "Matchday 1"
+    - option "Matchday 2" [selected]
+  - button "Kolkata Knight Riders logo KKR 241/3 (20.0) Sunrisers Hyderabad logo Sunrisers Hyderabad 245/6 (19.1) Sunrisers Hyderabad won by 4 wickets with 5 balls left · Player of the match A Raghuvanshi":
+    - img "Kolkata Knight Riders logo"
+    - text: KKR 241/3 (20.0)
+    - img "Sunrisers Hyderabad logo"
+    - text: Sunrisers Hyderabad 245/6 (19.1) Sunrisers Hyderabad won by 4 wickets with 5 balls left · Player of the match A Raghuvanshi
+  - button "Punjab Kings logo PBKS 160/7 (20.0) Gujarat Titans logo GT 161/4 (17.3) GT won by 6 wickets with 15 balls left · Player of the match B Sai Sudharsan":
+    - img "Punjab Kings logo"
+    - text: PBKS 160/7 (20.0)
+    - img "Gujarat Titans logo"
+    - text: GT 161/4 (17.3) GT won by 6 wickets with 15 balls left · Player of the match B Sai Sudharsan
+  - button "Chennai Super Kings logo CSK 148/4 (20.0) Mumbai Indians logo MI 144/7 (20.0) CSK won by 4 runs · Player of the match Noor Ahmad":
+    - img "Chennai Super Kings logo"
+    - text: CSK 148/4 (20.0)
+    - img "Mumbai Indians logo"
+    - text: MI 144/7 (20.0) CSK won by 4 runs · Player of the match Noor Ahmad
+  - button "Rajasthan Royals logo RR 134/9 (20.0) Lucknow Super Giants logo LSG 133/7 (20.0) RR won by 1 run · Player of the match Prince Yadav":
+    - img "Rajasthan Royals logo"
+    - text: RR 134/9 (20.0)
+    - img "Lucknow Super Giants logo"
+    - text: LSG 133/7 (20.0) RR won by 1 run · Player of the match Prince Yadav
+  - button "Royal Challengers Bengaluru logo RCB 173/7 (20.0) Delhi Capitals logo DC 148/7 (20.0) RCB won by 25 runs · Player of the match V Kohli":
+    - img "Royal Challengers Bengaluru logo"
+    - text: RCB 173/7 (20.0)
+    - img "Delhi Capitals logo"
+    - text: DC 148/7 (20.0) RCB won by 25 runs · Player of the match V Kohli
+  - table:
+    - rowgroup:
+      - row "# Team P W L Pts NRR":
+        - columnheader "#"
+        - columnheader "Team"
+        - columnheader "P"
+        - columnheader "W"
+        - columnheader "L"
+        - columnheader "Pts"
+        - columnheader "NRR"
+    - rowgroup:
+      - row "1 Gujarat Titans logo GT 2 2 0 4 +1.36":
+        - cell "1"
+        - cell "Gujarat Titans logo GT":
+          - img "Gujarat Titans logo"
+          - button "GT"
+        - cell "2"
+        - cell "2"
+        - cell "0"
+        - cell "4"
+        - cell "+1.36"
+      - row "2 Punjab Kings logo PBKS 2 1 1 2 +0.65":
+        - cell "2"
+        - cell "Punjab Kings logo PBKS":
+          - img "Punjab Kings logo"
+          - button "PBKS"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "+0.65"
+      - row "3 Royal Challengers Bengaluru logo RCB 2 1 1 2 +0.52":
+        - cell "3"
+        - cell "Royal Challengers Bengaluru logo RCB":
+          - img "Royal Challengers Bengaluru logo"
+          - button "RCB"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "+0.52"
+      - row "4 Mumbai Indians logo MI 2 1 1 2 +0.18":
+        - cell "4"
+        - cell "Mumbai Indians logo MI":
+          - img "Mumbai Indians logo"
+          - button "MI"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "+0.18"
+      - row "5 Sunrisers Hyderabad logo Sunrisers Hyderabad 2 1 1 2 +0.07":
+        - cell "5"
+        - cell "Sunrisers Hyderabad logo Sunrisers Hyderabad":
+          - img "Sunrisers Hyderabad logo"
+          - button "Sunrisers Hyderabad"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "+0.07"
+      - row "6 Rajasthan Royals logo RR 2 1 1 2 +0.00":
+        - cell "6"
+        - cell "Rajasthan Royals logo RR":
+          - img "Rajasthan Royals logo"
+          - button "RR"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "+0.00"
+      - row "7 Kolkata Knight Riders logo KKR 2 1 1 2 -0.22":
+        - cell "7"
+        - cell "Kolkata Knight Riders logo KKR":
+          - img "Kolkata Knight Riders logo"
+          - button "KKR"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "-0.22"
+      - row "8 Chennai Super Kings logo CSK 2 1 1 2 -0.59":
+        - cell "8"
+        - cell "Chennai Super Kings logo CSK":
+          - img "Chennai Super Kings logo"
+          - button "CSK"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "-0.59"
+      - row "9 Delhi Capitals logo DC 2 1 1 2 -0.60":
+        - cell "9"
+        - cell "Delhi Capitals logo DC":
+          - img "Delhi Capitals logo"
+          - button "DC"
+        - cell "2"
+        - cell "1"
+        - cell "1"
+        - cell "2"
+        - cell "-0.60"
+      - row "10 Lucknow Super Giants logo LSG 2 0 2 0 -1.09":
+        - cell "10"
+        - cell "Lucknow Super Giants logo LSG":
+          - img "Lucknow Super Giants logo"
+          - button "LSG"
+        - cell "2"
+        - cell "0"
+        - cell "2"
+        - cell "0"
+        - cell "-1.09"
+  - paragraph: Top four make the playoffs. Tap a side to scout its squad.
+  - heading "Matchday 2 results" [level=3]
+  - text: 5 matches Results by matchday
+  - combobox "Select matchday":
+    - option "Matchday 1"
+    - option "Matchday 2" [selected]
+  - button "Kolkata Knight Riders logo KKR 241/3 (20.0) Sunrisers Hyderabad logo Sunrisers Hyderabad 245/6 (19.1) Sunrisers Hyderabad won by 4 wickets with 5 balls left · Player of the match A Raghuvanshi":
+    - img "Kolkata Knight Riders logo"
+    - text: KKR 241/3 (20.0)
+    - img "Sunrisers Hyderabad logo"
+    - text: Sunrisers Hyderabad 245/6 (19.1) Sunrisers Hyderabad won by 4 wickets with 5 balls left · Player of the match A Raghuvanshi
+  - button "Punjab Kings logo PBKS 160/7 (20.0) Gujarat Titans logo GT 161/4 (17.3) GT won by 6 wickets with 15 balls left · Player of the match B Sai Sudharsan":
+    - img "Punjab Kings logo"
+    - text: PBKS 160/7 (20.0)
+    - img "Gujarat Titans logo"
+    - text: GT 161/4 (17.3) GT won by 6 wickets with 15 balls left · Player of the match B Sai Sudharsan
+  - button "Chennai Super Kings logo CSK 148/4 (20.0) Mumbai Indians logo MI 144/7 (20.0) CSK won by 4 runs · Player of the match Noor Ahmad":
+    - img "Chennai Super Kings logo"
+    - text: CSK 148/4 (20.0)
+    - img "Mumbai Indians logo"
+    - text: MI 144/7 (20.0) CSK won by 4 runs · Player of the match Noor Ahmad
+  - button "Rajasthan Royals logo RR 134/9 (20.0) Lucknow Super Giants logo LSG 133/7 (20.0) RR won by 1 run · Player of the match Prince Yadav":
+    - img "Rajasthan Royals logo"
+    - text: RR 134/9 (20.0)
+    - img "Lucknow Super Giants logo"
+    - text: LSG 133/7 (20.0) RR won by 1 run · Player of the match Prince Yadav
+  - button "Royal Challengers Bengaluru logo RCB 173/7 (20.0) Delhi Capitals logo DC 148/7 (20.0) RCB won by 25 runs · Player of the match V Kohli":
+    - img "Royal Challengers Bengaluru logo"
+    - text: RCB 173/7 (20.0)
+    - img "Delhi Capitals logo"
+    - text: DC 148/7 (20.0) RCB won by 25 runs · Player of the match V Kohli
+  - heading "Sunrisers Hyderabad" [level=3]
+  - text: Uppal, Hyderabad Chemistry SRH ×12 core Three old team-mates click and play a little better. Five and it's a proper dressing room. 1 93 Abhishek Sharma SRH 2026 · all-rounder 93 bat 60 bowl 2 89 Ishan Kishan SRH 2026 · batter · keeper 89 bat 66 bowl 3 86 Heinrich Klaasen SRH 2026 · batter · keeper · overseas 86 bat – bowl 4 78 Nitish Kumar Reddy SRH 2026 · all-rounder 78 bat 59 bowl 5 77 Travis Head SRH 2026 · batter · overseas 77 bat 67 bowl 6 72 Jaydev Unadkat SRH 2026 · bowler 65 bat 72 bowl 7 65 Harsh Dubey SRH 2026 · all-rounder 65 bat 64 bowl 8 76 Pat Cummins SRH 2026 · bowler · overseas 64 bat 76 bowl 9 91 Eshan Malinga SRH 2026 · bowler · overseas 63 bat 91 bowl 10 62 Smaran Ravichandran SRH 2026 · batter 62 bat – bowl 11 62 Aniket Verma SRH 2026 · all-rounder 62 bat – bowl 12 62 Zeeshan Ansari SRH 2026 · bowler – bat 62 bowl
+  - button "Share squad"
+  - heading "Statistics" [level=2]
+  - paragraph: This simulated season · league matches and playoffs. Each table shows five players; More expands it to the top ten.
+  - region "Most runs":
+    - heading "Most runs" [level=3]
+    - button "Show top ten for Most runs": More
+    - table "Most runs · 5 players":
+      - caption: Most runs · 5 players
+      - rowgroup:
+        - row "# Player Runs Inn Avg SR":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "Runs"
+          - columnheader "Inn"
+          - columnheader "Avg"
+          - columnheader "SR"
+      - rowgroup:
+        - row "1 Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card 150 2 75.00 211.27":
+          - cell "1"
+          - rowheader "Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Abhishek Sharma Sunrisers Hyderabad · 2026 card
+          - cell "150"
+          - cell "2"
+          - cell "75.00"
+          - cell "211.27"
+        - row "2 Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card 149 2 149.00 206.94":
+          - cell "2"
+          - rowheader "Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card
+          - cell "149"
+          - cell "2"
+          - cell "149.00"
+          - cell "206.94"
+        - row "3 Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card 145 2 72.50 164.77":
+          - cell "3"
+          - rowheader "Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card":
+            - img "Gujarat Titans logo"
+            - text: Sai Sudharsan Gujarat Titans · 2026 card
+          - cell "145"
+          - cell "2"
+          - cell "72.50"
+          - cell "164.77"
+        - row "4 Delhi Capitals logo KL Rahul Delhi Capitals · 2026 card 106 2 53.00 139.47":
+          - cell "4"
+          - rowheader "Delhi Capitals logo KL Rahul Delhi Capitals · 2026 card":
+            - img "Delhi Capitals logo"
+            - text: KL Rahul Delhi Capitals · 2026 card
+          - cell "106"
+          - cell "2"
+          - cell "53.00"
+          - cell "139.47"
+        - row "5 Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card 101 2 101.00 190.57":
+          - cell "5"
+          - rowheader "Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card
+          - cell "101"
+          - cell "2"
+          - cell "101.00"
+          - cell "190.57"
+    - paragraph: Showing 5 of 10 top players.
+  - region "Most wickets":
+    - heading "Most wickets" [level=3]
+    - button "Show top ten for Most wickets": More
+    - table "Most wickets · 5 players":
+      - caption: Most wickets · 5 players
+      - rowgroup:
+        - row "# Player Wkts Overs Econ Best":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "Wkts"
+          - columnheader "Overs"
+          - columnheader "Econ"
+          - columnheader "Best"
+      - rowgroup:
+        - row "1 Punjab Kings logo Azmatullah Omarzai Punjab Kings · 2026 card 5 7.2 5.73 4/18":
+          - cell "1"
+          - rowheader "Punjab Kings logo Azmatullah Omarzai Punjab Kings · 2026 card":
+            - img "Punjab Kings logo"
+            - text: Azmatullah Omarzai Punjab Kings · 2026 card
+          - cell "5"
+          - cell "7.2"
+          - cell "5.73"
+          - cell "4/18"
+        - row "2 Gujarat Titans logo Mohammed Siraj Gujarat Titans · 2026 card 5 8.0 6.75 3/26":
+          - cell "2"
+          - rowheader "Gujarat Titans logo Mohammed Siraj Gujarat Titans · 2026 card":
+            - img "Gujarat Titans logo"
+            - text: Mohammed Siraj Gujarat Titans · 2026 card
+          - cell "5"
+          - cell "8.0"
+          - cell "6.75"
+          - cell "3/26"
+        - row "3 Royal Challengers Bengaluru logo Josh Hazlewood Royal Challengers Bengaluru · 2026 card 5 8.0 8.50 3/33":
+          - cell "3"
+          - rowheader "Royal Challengers Bengaluru logo Josh Hazlewood Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Josh Hazlewood Royal Challengers Bengaluru · 2026 card
+          - cell "5"
+          - cell "8.0"
+          - cell "8.50"
+          - cell "3/33"
+        - row "4 Royal Challengers Bengaluru logo Rasikh Salam Royal Challengers Bengaluru · 2026 card 5 7.4 9.13 4/24":
+          - cell "4"
+          - rowheader "Royal Challengers Bengaluru logo Rasikh Salam Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Rasikh Salam Royal Challengers Bengaluru · 2026 card
+          - cell "5"
+          - cell "7.4"
+          - cell "9.13"
+          - cell "4/24"
+        - row "5 Rajasthan Royals logo Ravindra Jadeja Rajasthan Royals · 2026 card 4 8.0 5.50 2/20":
+          - cell "5"
+          - rowheader "Rajasthan Royals logo Ravindra Jadeja Rajasthan Royals · 2026 card":
+            - img "Rajasthan Royals logo"
+            - text: Ravindra Jadeja Rajasthan Royals · 2026 card
+          - cell "4"
+          - cell "8.0"
+          - cell "5.50"
+          - cell "2/20"
+    - paragraph: Showing 5 of 10 top players.
+  - region "Batting average":
+    - heading "Batting average" [level=3]
+    - paragraph: Minimum 50 balls and 3 dismissals.
+    - table "Batting average · 0 players":
+      - caption: Batting average · 0 players
+      - rowgroup:
+        - row "# Player Avg Runs Inn":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "Avg"
+          - columnheader "Runs"
+          - columnheader "Inn"
+      - rowgroup:
+        - row "No players meet the minimum yet.":
+          - cell "No players meet the minimum yet."
+    - paragraph: Showing 0 of 0.
+  - region "Batting strike rate":
+    - heading "Batting strike rate" [level=3]
+    - button "Show top ten for Batting strike rate": More
+    - paragraph: Minimum 50 balls faced.
+    - table "Batting strike rate · 5 players":
+      - caption: Batting strike rate · 5 players
+      - rowgroup:
+        - row "# Player SR Runs Inn":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "SR"
+          - columnheader "Runs"
+          - columnheader "Inn"
+      - rowgroup:
+        - row "1 Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card 211.27 150 2":
+          - cell "1"
+          - rowheader "Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Abhishek Sharma Sunrisers Hyderabad · 2026 card
+          - cell "211.27"
+          - cell "150"
+          - cell "2"
+        - row "2 Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card 206.94 149 2":
+          - cell "2"
+          - rowheader "Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card
+          - cell "206.94"
+          - cell "149"
+          - cell "2"
+        - row "3 Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card 190.57 101 2":
+          - cell "3"
+          - rowheader "Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card
+          - cell "190.57"
+          - cell "101"
+          - cell "2"
+        - row "4 Kolkata Knight Riders logo Rovman Powell Kolkata Knight Riders · 2026 card 172.22 93 2":
+          - cell "4"
+          - rowheader "Kolkata Knight Riders logo Rovman Powell Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Rovman Powell Kolkata Knight Riders · 2026 card
+          - cell "172.22"
+          - cell "93"
+          - cell "2"
+        - row "5 Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card 164.77 145 2":
+          - cell "5"
+          - rowheader "Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card":
+            - img "Gujarat Titans logo"
+            - text: Sai Sudharsan Gujarat Titans · 2026 card
+          - cell "164.77"
+          - cell "145"
+          - cell "2"
+    - paragraph: Showing 5 of 10 top players.
+  - region "Bowling economy":
+    - heading "Bowling economy" [level=3]
+    - paragraph: Minimum 10 overs bowled.
+    - table "Bowling economy · 0 players":
+      - caption: Bowling economy · 0 players
+      - rowgroup:
+        - row "# Player Econ Overs Wkts":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "Econ"
+          - columnheader "Overs"
+          - columnheader "Wkts"
+      - rowgroup:
+        - row "No players meet the minimum yet.":
+          - cell "No players meet the minimum yet."
+    - paragraph: Showing 0 of 0.
+  - region "Most sixes":
+    - heading "Most sixes" [level=3]
+    - button "Show top ten for Most sixes": More
+    - table "Most sixes · 5 players":
+      - caption: Most sixes · 5 players
+      - rowgroup:
+        - row "# Player 6s Runs Inn":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "6s"
+          - columnheader "Runs"
+          - columnheader "Inn"
+      - rowgroup:
+        - row "1 Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card 10 150 2":
+          - cell "1"
+          - rowheader "Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Abhishek Sharma Sunrisers Hyderabad · 2026 card
+          - cell "10"
+          - cell "150"
+          - cell "2"
+        - row "2 Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card 8 149 2":
+          - cell "2"
+          - rowheader "Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card
+          - cell "8"
+          - cell "149"
+          - cell "2"
+        - row "3 Royal Challengers Bengaluru logo Phil Salt Royal Challengers Bengaluru · 2026 card 8 92 2":
+          - cell "3"
+          - rowheader "Royal Challengers Bengaluru logo Phil Salt Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Phil Salt Royal Challengers Bengaluru · 2026 card
+          - cell "8"
+          - cell "92"
+          - cell "2"
+        - row "4 Kolkata Knight Riders logo Manish Pandey Kolkata Knight Riders · 2026 card 7 69 1":
+          - cell "4"
+          - rowheader "Kolkata Knight Riders logo Manish Pandey Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Manish Pandey Kolkata Knight Riders · 2026 card
+          - cell "7"
+          - cell "69"
+          - cell "1"
+        - row "5 Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card 6 101 2":
+          - cell "5"
+          - rowheader "Sunrisers Hyderabad logo Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Nitish Kumar Reddy Sunrisers Hyderabad · 2026 card
+          - cell "6"
+          - cell "101"
+          - cell "2"
+    - paragraph: Showing 5 of 10 top players.
+  - region "Most fours":
+    - heading "Most fours" [level=3]
+    - button "Show top ten for Most fours": More
+    - table "Most fours · 5 players":
+      - caption: Most fours · 5 players
+      - rowgroup:
+        - row "# Player 4s Runs Inn":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "4s"
+          - columnheader "Runs"
+          - columnheader "Inn"
+      - rowgroup:
+        - row "1 Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card 16 150 2":
+          - cell "1"
+          - rowheader "Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Abhishek Sharma Sunrisers Hyderabad · 2026 card
+          - cell "16"
+          - cell "150"
+          - cell "2"
+        - row "2 Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card 16 149 2":
+          - cell "2"
+          - rowheader "Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card
+          - cell "16"
+          - cell "149"
+          - cell "2"
+        - row "3 Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card 16 145 2":
+          - cell "3"
+          - rowheader "Gujarat Titans logo Sai Sudharsan Gujarat Titans · 2026 card":
+            - img "Gujarat Titans logo"
+            - text: Sai Sudharsan Gujarat Titans · 2026 card
+          - cell "16"
+          - cell "145"
+          - cell "2"
+        - row "4 Royal Challengers Bengaluru logo Virat Kohli Royal Challengers Bengaluru · 2026 card 14 101 2":
+          - cell "4"
+          - rowheader "Royal Challengers Bengaluru logo Virat Kohli Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Virat Kohli Royal Challengers Bengaluru · 2026 card
+          - cell "14"
+          - cell "101"
+          - cell "2"
+        - row "5 Chennai Super Kings logo Shivam Dube Chennai Super Kings · 2026 card 11 79 2":
+          - cell "5"
+          - rowheader "Chennai Super Kings logo Shivam Dube Chennai Super Kings · 2026 card":
+            - img "Chennai Super Kings logo"
+            - text: Shivam Dube Chennai Super Kings · 2026 card
+          - cell "11"
+          - cell "79"
+          - cell "2"
+    - paragraph: Showing 5 of 10 top players.
+  - region "Highest scores":
+    - heading "Highest scores" [level=3]
+    - button "Show top ten for Highest scores": More
+    - paragraph: Best individual innings for each player. * = not out.
+    - table "Highest scores · 5 players":
+      - caption: Highest scores · 5 players
+      - rowgroup:
+        - row "# Player HS Runs Inn":
+          - columnheader "#"
+          - columnheader "Player"
+          - columnheader "HS"
+          - columnheader "Runs"
+          - columnheader "Inn"
+      - rowgroup:
+        - row "1 Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card 131* 149 2":
+          - cell "1"
+          - rowheader "Kolkata Knight Riders logo Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Angkrish Raghuvanshi Kolkata Knight Riders · 2026 card
+          - cell "131*"
+          - cell "149"
+          - cell "2"
+        - row "2 Royal Challengers Bengaluru logo Virat Kohli Royal Challengers Bengaluru · 2026 card 97* 101 2":
+          - cell "2"
+          - rowheader "Royal Challengers Bengaluru logo Virat Kohli Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Virat Kohli Royal Challengers Bengaluru · 2026 card
+          - cell "97*"
+          - cell "101"
+          - cell "2"
+        - row "3 Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card 94 150 2":
+          - cell "3"
+          - rowheader "Sunrisers Hyderabad logo Abhishek Sharma Sunrisers Hyderabad · 2026 card":
+            - img "Sunrisers Hyderabad logo"
+            - text: Abhishek Sharma Sunrisers Hyderabad · 2026 card
+          - cell "94"
+          - cell "150"
+          - cell "2"
+        - row "4 Royal Challengers Bengaluru logo Phil Salt Royal Challengers Bengaluru · 2026 card 92 92 2":
+          - cell "4"
+          - rowheader "Royal Challengers Bengaluru logo Phil Salt Royal Challengers Bengaluru · 2026 card":
+            - img "Royal Challengers Bengaluru logo"
+            - text: Phil Salt Royal Challengers Bengaluru · 2026 card
+          - cell "92"
+          - cell "92"
+          - cell "2"
+        - row "5 Kolkata Knight Riders logo Rovman Powell Kolkata Knight Riders · 2026 card 86 93 2":
+          - cell "5"
+          - rowheader "Kolkata Knight Riders logo Rovman Powell Kolkata Knight Riders · 2026 card":
+            - img "Kolkata Knight Riders logo"
+            - text: Rovman Powell Kolkata Knight Riders · 2026 card
+          - cell "86"
+          - cell "93"
+          - cell "2"
+    - paragraph: Showing 5 of 10 top players.
+  - heading "What they're saying" [level=3]
+  - text: "Trending #SunrisersHyderabadvKKR #MIvSunrisersHyderabad"
+  - article:
+    - text: Powerplay Live
+    - img "Verified": 
+    - text: "@powerplaylive · 1h"
+    - paragraph: "Sunrisers Hyderabad hunt down 241. A Raghuvanshi (131 off 60) is player of the match at Eden Gardens. #SunrisersHyderabadvKKR"
+    - text: Result · Matchday 2
+    - img "Kolkata Knight Riders logo"
+    - text: KKR 241/3(20.0)
+    - img "Sunrisers Hyderabad logo"
+    - text: Sunrisers Hyderabad 245/6(19.1)
+    - paragraph: "Hundred: A Raghuvanshi 131 (60) KKR pile up 241 Sunrisers Hyderabad pile up 245"
+    - text: Eden Gardens, Kolkata · Powerplay 195 454
+    - button "Like this post": 2.7K
+    - text: 62.6K
+    - button "Share as an image"
+    - text: S Slog Sweep Daily @slog_sweep_daily · 5m
+    - paragraph: Sunrisers Hyderabad are building something.
+    - text: 417 T Third Man Tales @thirdman_tales · 12m
+    - paragraph: Two points. Onwards.
+    - text: "228"
+  - article:
+    - text: Powerplay Live
+    - img "Verified": 
+    - text: "@powerplaylive · 8h"
+    - paragraph: "Sharma's 94 sets up MI. Abhishek Sharma (94 off 46) is player of the match at Wankhede. #MIvSunrisersHyderabad"
+    - text: Result · Matchday 1
+    - img "Mumbai Indians logo"
+    - text: MI 225/5(20.0)
+    - img "Sunrisers Hyderabad logo"
+    - text: Sunrisers Hyderabad 214/7(20.0)
+    - paragraph: MI pile up 225
+    - text: Wankhede, Mumbai · Powerplay 605 1.4K
+    - button "Like this post": 8.5K
+    - text: 194.9K
+    - button "Share as an image"
+    - text: C Cover Drive Club @cover_drive_club · 5m
+    - paragraph: Two points. Onwards.
+    - text: 911 D Deep Midwicket @deep_midwicket · 12m
+    - paragraph: Job done, no fuss.
+    - text: "475"
+- contentinfo:
+  - paragraph:
+    - text: An unofficial fan game, not affiliated with or endorsed by the IPL, the BCCI or any team. Match data from Cricsheet.
+    - link "Privacy":
+      - /url: /app/privacy

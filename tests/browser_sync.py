@@ -71,7 +71,7 @@ async def check(browser, base, identities, code, path):
         page.on('response', lambda r: errors.append(f'HTTP {r.status}: {r.url}') if r.status >= 500 else None)
         contexts.append(context); pages.append(page)
     def stored():
-        with sqlite3.connect(f'file:{path.as_posix()}?mode=ro', uri=True) as db:
+        with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:
             return json.loads(db.execute('SELECT body FROM rooms WHERE code=?', (code,)).fetchone()[0])
     async def play(i, all=False, duplicate=False):
         page = pages[i]

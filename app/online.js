@@ -1,6 +1,6 @@
 // Multiplayer screens. The server (server/rooms.mjs) owns the room; this file shows the latest view it sent
 // and turns clicks into requests. Shared drawing helpers come from app.js through `ctx`.
-import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, needs, blockReason, openSlots, swap, chemistry, shifts } from "./rules.mjs";
+import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, needs, blockReason, openSlots, slotsFor, isBowler, swap, chemistry, shifts } from "./rules.mjs";
 import { grade } from "./story.mjs";
 import { createAuth } from "./auth.js";
 
@@ -8,7 +8,7 @@ export function createOnline(ctx) {
   const { data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post: matchPost, chemLine, badge, traits, cabinet, tray, slotRow, placed, clubCrest, balanceReport, styleNudge } = ctx;
   const club = () => ctx.club();
   const GOOGLE = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;   // Google's own mark, as its sign-in branding asks
-  let room = null, stream = null, error = "", copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", simulation = null, connection = "", chatOpen = false, chatRead = 0;
+  let room = null, stream = null, error = "", copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", simulation = null, connection = "", chatOpen = false, chatRead = 0, tradeChoice = {};
   // the ways to play; the server (MODES in server/rooms.mjs) enforces the sizes
   const MODES = [["h2h", "sword", "Head to head", "1 v 1", "Two of you, one draft, best of five. No excuses and no net run rate."],
     ["mini", "users-three", "Mini league", "2 to 4 players", "Four teams, home and away, then a final. All-time XIs fill any empty chairs."],
@@ -98,11 +98,14 @@ export function createOnline(ctx) {
     });
   }
   const unhash = () => { if (/^#room-/.test(location.hash)) history.replaceState(null, "", location.pathname); };   // the invite is used up
-  function leave() { stream?.close(); stream = null; room = null; simulation = null; connection = ""; historyMatches = []; if (o()) delete o().code; chat(); }
+  function leave() { stream?.close(); stream = null; room = null; simulation = null; connection = ""; historyMatches = []; tradeChoice = {}; if (o()) delete o().code; chat(); }
   function update(next) {
     if (next.code !== o()?.code) return;
     Object.assign(data.cards,next.cards||{});
-    if(room?.version!=null&&next.version!=null&&next.version<=room.version)return;
+    if(room?.version!=null&&next.version!=null) {
+      if(next.version<room.version)return;
+      if(next.version===room.version && next.players.every(p=>p.online===room.players.find(q=>q.id===p.id)?.online))return;
+    }
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
     if (next.closed) {   // the host called the room off
@@ -234,6 +237,31 @@ export function createOnline(ctx) {
   // ---------- drawing ----------
   const clock = () => (room.deadline ? `<span class="clock num" data-deadline="${room.deadline}"></span>` : "");
   const banner = () => (error ? `<p class="chip warn" role="alert">${icon("warning")} ${esc(error)}</p>` : "");
+  const managerStatus = () => {
+    const progress = Math.max(0, ...room.players.map(p => p.seasonStep ?? 0));
+    return `<div class="panel stack"><h3>Room status · ${esc(room.phase)}</h3><div class="sheetlist">${room.players.map(p => {
+      const state = p.aiControl ? "AI control — can be reclaimed" : room.phase === "draft" ? p.id === room.draft.turn ? "Picking now" : `${p.picks.length}/12 picked`
+        : room.phase === "lineup" ? p.ready ? "Lineup ready" : "Preparing lineup"
+        : room.phase === "season" || room.phase === "done" ? room.season?.done && p.seasonStep >= progress ? "Season finished" : p.seasonStep < progress ? `${progress - p.seasonStep} matchday${progress - p.seasonStep === 1 ? "" : "s"} behind` : `Up to date · ${p.seasonStep} matchdays`
+        : p.id === room.host ? "Host" : "In the lobby";
+      return `<div class="srow"><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Disconnected"}"></span><span class="who"><b>${esc(p.name)}${p.id === room.you ? " (you)" : ""}${p.id === room.host ? " · host" : ""}</b><span>${state}${p.online ? " · Connected" : " · Away"}</span></span>
+        ${p.id === room.you && p.aiControl ? `<button class="btn ghost small" data-action="o-reclaim" data-id="${esc(p.id)}">Reclaim control</button>` : room.host === room.you && !p.online && !p.aiControl && ["draft", "lineup"].includes(room.phase) ? `<button class="btn ghost small" data-action="o-takeover" data-id="${esc(p.id)}">AI takeover</button>` : ""}</div>`;
+    }).join("")}</div>${room.phase === "draft" ? `<p class="muted">${room.draft.turn === room.you ? "Your turn to draft." : `Waiting for ${esc(nameOf(room.draft.turn))} to pick.`}</p>` : room.phase === "lineup" ? `<p class="muted">${room.players.filter(p => p.ready).length} of ${room.players.length} managers ready.</p>` : ""}</div>`;
+  };
+  const tradeMetrics = line => {
+    const players = line.filter(Boolean), avg = xs => xs.length ? Math.round(xs.reduce((n, c) => n + c, 0) / xs.length) : "–";
+    const legal = players.length === 12 && new Set(players.map(c => c.id)).size === 12 && players.filter(c => c.overseas).length <= MAX_OVERSEAS
+      && players.some(c => c.wk) && players.filter(isBowler).length >= MIN_BOWLERS && (room.auctionCode || line.every((c, i) => slotsFor(c).includes(i)));
+    const overall = grade(placed(line)).avg;
+    return { overall: Number.isFinite(overall) ? overall : "–", bat: avg(players.map(c => c.bat).filter(Number.isFinite)), bowl: avg(players.map(c => c.bowl).filter(Number.isFinite)), allRounder: avg(players.filter(c => c.role === "all-rounder").map(c => c.overall).filter(Number.isFinite)), keeper: players.some(c => c.wk) ? "Yes" : "No", overseas: `${players.filter(c => c.overseas).length}/${MAX_OVERSEAS}`, size: `${players.length}/${SQUAD}`, legal };
+  };
+  const tradePreview = (mine, opp, offeredGive = tradeChoice.give, offeredWant = tradeChoice.want) => {
+    const give = mine.slots.includes(offeredGive) ? offeredGive : mine.slots.find(Boolean), want = opp.slots.includes(offeredWant) ? offeredWant : opp.slots.find(Boolean);
+    if (!give || !want) return "";
+    const a = lineOf(mine), b = lineOf(opp), aAfter = a.map(k => k?.key === give ? card(want) : k), bAfter = b.map(k => k?.key === want ? card(give) : k);
+    const rows = [[mine.name, a, aAfter], [opp.name, b, bAfter]], fmt = (before, after) => `Overall ${before.overall} → ${after.overall} · bat ${before.bat} → ${after.bat} · bowl ${before.bowl} → ${after.bowl} · all-rounders ${before.allRounder} → ${after.allRounder}<br>Keeper ${after.keeper} · overseas ${after.overseas} · squad ${after.size} · lineup ${after.legal ? "legal" : "not legal"}`;
+    return `<div class="panel stack" role="status"><b>Trade impact preview</b>${rows.map(([name, beforeLine, afterLine]) => `<p><b>${esc(name)}</b>: ${fmt(tradeMetrics(beforeLine), tradeMetrics(afterLine))}</p>`).join("")}<p class="muted">Ratings are estimates, not match guarantees. Auction purse limits are rechecked by the server when the offer is accepted.</p></div>`;
+  };
   const lineOf = p => p.slots.map(k => k && card(k));   // a player's twelve places, null where empty
   const rivals = () => room.players.filter(p => p.id !== room.you).map(p => ({ name: p.name, cards: p.picks.map(card) }));   // what the others have drafted so far
   const views = {
@@ -347,17 +375,19 @@ export function createOnline(ctx) {
                   <button class="btn ghost small" data-action="o-reject-trade" data-id="${esc(t.id)}">Reject</button>
                 </div>
               </div>
+              ${(() => { const from = room.players.find(p => p.id === t.from); return from ? tradePreview(from, mine, t.give, t.want) : ""; })()}
             `).join("")}
             ${!mine.ready && opp && !opp.ready ? `
               <div class="row" style="gap:8px;flex-wrap:wrap;">
                 <select id="o-trade-give" style="flex:1;padding:6px 8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
-                  ${mine.slots.filter(Boolean).map(k => `<option value="${esc(k)}">Give: ${esc(card(k)?.name || k)}</option>`).join("")}
+                  ${mine.slots.filter(Boolean).map(k => `<option value="${esc(k)}" ${tradeChoice.give === k ? "selected" : ""}>Give: ${esc(card(k)?.name || k)}</option>`).join("")}
                 </select>
                 <select id="o-trade-want" style="flex:1;padding:6px 8px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;">
-                  ${opp.slots.filter(Boolean).map(k => `<option value="${esc(k)}">For ${esc(opp.name)}'s ${esc(card(k)?.name || k)}</option>`).join("")}
+                  ${opp.slots.filter(Boolean).map(k => `<option value="${esc(k)}" ${tradeChoice.want === k ? "selected" : ""}>For ${esc(opp.name)}'s ${esc(card(k)?.name || k)}</option>`).join("")}
                 </select>
                 <button class="btn ghost small" data-action="o-propose-trade" data-to="${esc(opp.id)}">Propose Trade</button>
               </div>
+              ${tradePreview(mine, opp)}
             ` : `<p class="muted" style="font-size:12px">Unlock both team sheets to propose a player trade with ${esc(opp?.name || "an opponent")}.</p>`}
           </div>`; })()}
         ${banner()}
@@ -411,7 +441,7 @@ export function createOnline(ctx) {
     if (!room) return `<p class="loading">Joining room ${esc(o().code)}…</p>`;
     const early = ["lobby", "draft", "lineup"].includes(room.phase);
     return `${connection ? `<p class="chip warn" role="status">${esc(connection)}</p>` : ''}<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
-      ${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}</div>${views[room.phase]()}`;
+      <span class="row">${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}<button class="btn ghost" data-action="o-sync">Sync room</button></span></div>${early || room.phase === "season" ? managerStatus() : ""}${views[room.phase]()}`;
   }
 
   // ---------- requests ----------
@@ -456,6 +486,9 @@ export function createOnline(ctx) {
     "o-out"() { leave(); unhash(); error = ""; loadProfile(); },
     "o-switch"(el) { note = error = ""; leave(); o().code = el.dataset.code; connect(); },
     "o-close"() { if (confirm(`Close room ${room.code} for everyone in it? ${room.phase === "lobby" ? "It cannot be reopened." : "The draft so far is thrown away."}`)) act({ type: "close" }); return false; },
+    "o-sync"() { connection = "Synchronizing the latest room state…"; render(); connect(); return false; },
+    "o-takeover"(el) { if (confirm(`Let AI manage ${room.players.find(p => p.id === el.dataset.id)?.name ?? "this manager"}'s team until they reclaim it? Existing picks and match results stay in place.`)) act({ type: "takeover", id: el.dataset.id }); return false; },
+    "o-reclaim"(el) { act({ type: "reclaim", id: el.dataset.id }); return false; },
     "o-plan-tab"(el) { planTab = el.dataset.t; swapFrom = null; },
     "o-toss"(el) { act({ type: "toss", where: planTab, call: el.dataset.c || null }); return false; },
     "o-all-rooms"() { allRooms = !allRooms; },
@@ -474,11 +507,14 @@ export function createOnline(ctx) {
       post(`/api/rooms/${code}/matches`, {token:o().token}).then(result => {
         if (o()?.code !== code) return;
         const matches = result.matches;
-        openSheet(matches.length ? matches.map((m,i) => `<div class="panel"><b>${esc(m.stage)}</b> · ${esc(m.result)}<button class="btn" data-action="o-history-watch" data-i="${i}">Watch match</button></div>`).join('') : '<p>No matches played yet.</p>', 'Your played matches');
+        openSheet(matches.length ? `<label class="field">Results by matchday<select id="o-history-day" aria-label="Select matchday">${[...new Set(matches.map(m => m.stage))].map(stage => `<option>${esc(stage)}</option>`).join("")}</select></label>` + matches.map((m,i) => `<div class="panel history-match" data-stage="${esc(m.stage)}"><b>${esc(m.stage)}</b> · ${esc(m.result)}<button class="btn" data-action="o-history-scorecard" data-i="${i}">Scorecard</button><button class="btn" data-action="o-history-watch" data-i="${i}">Watch match</button></div>`).join('') : '<p>No matches played yet.</p>', 'Your played matches');
         historyMatches = matches;
+        const select = document.getElementById('o-history-day');
+        if (select) { select.value = matches.at(-1).stage; filterHistory(select.value); }
       }, e => { if(o()?.code === code) openSheet(`<p role="alert">${esc(e.message)}</p>`, 'Your played matches'); });
       return false;
     },
+    "o-history-scorecard"(el) { const match = historyMatches[+el.dataset.i]; if (match) openSheet(scorecard(match), "Scorecard"); return false; },
     "o-history-watch"(el) {
       const match = historyMatches[+el.dataset.i];
       if (match) { closeSheet(); Object.assign(st(), {screen:'match',watch:match,watchDone:false}); }
@@ -514,7 +550,12 @@ export function createOnline(ctx) {
     },
     "o-card"(el) { openSheet(scorecard(room.season.last[+el.dataset.i]), "Scorecard"); return false; },
   };
-  document.addEventListener("change", e => { if (e.target.id === "o-team" && room) act({ type: "team", name: e.target.value }); });
+  function filterHistory(stage) { document.querySelectorAll('.history-match').forEach(row => { row.hidden = row.dataset.stage !== stage; }); }
+  document.addEventListener("change", e => {
+    if (e.target.id === "o-history-day") filterHistory(e.target.value);
+    if (e.target.id === "o-team" && room) act({ type: "team", name: e.target.value });
+    if (e.target.id === "o-trade-give" || e.target.id === "o-trade-want") { tradeChoice[e.target.id === "o-trade-give" ? "give" : "want"] = e.target.value; render(); }
+  });
   let historyMatches = [];
   document.addEventListener('visibilitychange', () => { if(!document.hidden && o()?.code) connect(); });
   window.addEventListener('online', () => { if(o()?.code) connect(); });

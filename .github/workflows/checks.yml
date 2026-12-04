@@ -14,6 +14,7 @@ jobs:
       - run: python -B -X utf8 tests/auction_2026_server.py
       - run: python -B -X utf8 tests/test_auction_http.py
       - run: python -B -X utf8 tests/test_online_http.py
+      - run: python -B -X utf8 tests/test_positions.py
       - run: python -B -X utf8 tests/test_online_service.py
       - run: python -B -X utf8 tests/test_parallel_simulation.py
       - run: python -B -X utf8 tests/test_stabilization.py
@@ -24,6 +25,7 @@ jobs:
       - run: node tests/auction-sets.mjs
       - run: node tests/card-stats.mjs
       - run: node tests/franchise-theme.mjs
+      - run: node tests/positions.mjs
       - run: node tests/simulation.mjs
       - run: node tests/season-statistics.mjs
       - run: node tests/solo-save.mjs
@@ -35,14 +37,3 @@ jobs:
       - run: python -B -X utf8 tests/browser_sync.py
         env:
           POWERPLAY_SYNC_USERS: '10'
-
-  deploy:
-    needs: gameplay
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    env:
-      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-    steps:
-      - name: Trigger Render deploy hook
-        if: env.HOOK != ''
-        run: curl -fsS -X POST "$HOOK"

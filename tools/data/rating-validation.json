@@ -1,5 +1,5 @@
 {
-  "model": "powerplay-ovr-v5",
+  "model": "powerplay-ovr-v6",
   "samples": 1536,
   "spearman": {
     "v4": 0.1474,

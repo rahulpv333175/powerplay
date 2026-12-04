@@ -20,7 +20,7 @@
   - 12-pick historical franchise pack draft, Playing XII & bowling attack planner, 14-match league against All-Time Franchise XIs, playoffs, ball-by-ball playback, and Career progression.
 - **Draft & League Multiplayer**:
   - Head-to-Head (best of 5), Mini League (4 teams), and Full League (up to 10 teams) powered by SSE (`online_service.py`).
-- **Player Rating Engine (`powerplay-ovr-v5`)**:
+- **Player Rating Engine (`powerplay-ovr-v6`)**:
   - Deterministic, era-normalized, context-adjusted Cricsheet ball-by-ball rating engine (`3,859` audited cards across `2008–2026`) with separate `season` and `auction` evaluation contexts.
 - **Dual-Backend Persistence (`db_store.py`)**:
   - SQLite WAL for local development/CI and **Neon PostgreSQL** (`DATABASE_URL`) for permanent production room persistence on Render.
@@ -51,12 +51,14 @@ Run the entire isolated local matrix (Python, Node, Chromium, Firefox and WebKit
 python -B -X utf8 tests/auction_2026_server.py
 python -B -X utf8 tests/test_auction_http.py
 python -B -X utf8 tests/test_online_http.py
+python -B -X utf8 tests/test_positions.py
 python -B -X utf8 tests/test_online_service.py
 python -B -X utf8 tests/test_parallel_simulation.py
 python -B -X utf8 tests/test_ratings.py
 python -B -X utf8 tools/audit_ratings.py
 node tests/auction-2026.mjs
 node tests/auction-sets.mjs
+node tests/positions.mjs
 node tests/simulation.mjs
 python -B -X utf8 tests/browser_flows.py
 ```
@@ -64,3 +66,10 @@ python -B -X utf8 tests/browser_flows.py
 ## Documentation
 
 Full technical documentation, architecture diagrams, and traceability matrices are available in [docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md](docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md).
+
+
+## Gameplay update
+
+Every draftable franchise-season pack has an 80+ card; the complete team-year audit is in `docs/FRANCHISE_SEASON_RATING_AUDIT.csv`. Batters can move up to two places from their natural batting position with a batting penalty. Rated specialist bowlers remain eligible even below the part-timer 60-delivery threshold. Solo and authoritative multiplayer simulation derive home/away penalties from the same rules.
+
+The room shows connectivity, readiness and saved progression, with Sync Room, host recovery and explicit host-authorized AI takeover/reclaim for draft and lineup. Playback supports pause/resume and four speeds; matchday/stage dropdowns provide scorecard history. GitHub Actions runs regression checks; Render deployment is manual and the workflow does not call a deploy hook.

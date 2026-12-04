@@ -8,7 +8,7 @@ export function configure({ maxOverseas, minBowlers, rerolls } = {}) {
   if (Number.isInteger(rerolls)) REROLLS = Math.max(0, Math.min(10, rerolls));
 }
 
-export const isBowler = c => c.bowl != null && c.bowl_balls >= 60;
+export const isBowler = c => c.bowl != null && (c.role === "bowler" || c.bowl_balls >= 60);
 
 // The twelve places in a side, in batting order. Every pick goes into one of them, so the draft IS the team sheet.
 export const SLOTS = ["Opener", "Opener", "No. 3", "No. 4", "No. 5", "No. 6", "No. 7", "No. 8", "No. 9", "No. 10", "No. 11", "Impact Player"];
@@ -20,7 +20,7 @@ const put = (lineup, n, card) => Object.assign([...lineup], { [n]: card });
 // Where a card can bat, and what it costs him away from his best place.
 //   batters and all-rounders: up to three places (card.spots; the two opening places count as one): where he batted
 //     most that season, any place he has batted 25 or more innings in his IPL career, then his other places that season.
-//     A one-position player also gets the place below it.
+//     Batting moves up to two places from a natural position are also allowed with a penalty.
 //   natural places (card.nat): his home that season and every 25-innings career place. These cost nothing.
 //   specialist bowlers: 8 to 11        anyone: the Impact Player, at no cost
 // Any other place costs batting rating points by how far it is from his nearest natural place, taken from what real
@@ -37,8 +37,9 @@ function steps(c, n) {   // signed places from home, or null if he cannot go the
   if (n === IMPACT) return 0;
   if (c.role === "bowler") return isBowler(c) && BOWLER_SLOTS.includes(n) ? 0 : null;
   const p = n <= 1 ? 2 : n + 1, s = spots(c);
-  if (!s.includes(p)) return null;
   const natural = c.nat?.length ? c.nat : [s[0]], near = natural.reduce((a, b) => (Math.abs(p - b) < Math.abs(p - a) ? b : a));
+  const hi = c.role === "all-rounder" ? 8 : 7;
+  if (p > hi || (!s.includes(p) && Math.abs(p - near) > 2)) return null;
   return Math.max(-2, Math.min(2, p - near));
 }
 export const slotCost = (c, n) => { const d = steps(c, n); return d == null ? null : Math.abs(d); };   // 0 = his own spot
@@ -100,7 +101,7 @@ export function blockReason(card, lineup) {
   if (openSlots(card, lineup).length) return null;
   const free = slotsFor(card).filter(n => !lineup[n]);
   if (!free.length) return "His spots in the order are gone";
-  return canFinish(put(lineup, free[0], card)) === "keeper" ? "Someone has to keep wicket" : "You are short of bowlers";
+  return canFinish(put(lineup, free[0], card)) === "keeper" ? "Keep a batting or Impact place free for a wicketkeeper" : "This placement would leave too few places for five bowlers";
 }
 
 // every team-season that can be dealt, with its pickable cards (best first)

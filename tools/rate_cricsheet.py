@@ -42,3 +42,23 @@ method=RATING_METHOD
 Path('tools/data/cricsheet-ratings.json').write_text(json.dumps(dict(matches=source['matches'],players=players,seasons=seasons,aliases=source['aliases'],modelVersion=MODEL_VERSION,method=method),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 Path('sim/data.json').write_text(json.dumps(sim,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 print('Re-rated',len(sim['cards']),'cards;',len(seasons),'season records; no career/season mixing')
+
+# Keep auction cards and their pool/retention copies synchronized with the model.
+modern_path = Path('app/auction-2026.mjs')
+prefix, body = modern_path.read_text(encoding='utf8').split('export const SEASON_2026 = ', 1)
+modern = json.loads(body.rstrip(';\n'))
+for c in modern['cards'].values():
+    c['role'] = canonical.get((c['id'], c['season']), c['role'])
+    c.update(rate_player(rating_evidence, c['id'], c['season'], c['role']), ratingModel=MODEL_VERSION)
+def sync_copies(value):
+    if isinstance(value, dict):
+        if value.get('key') in modern['cards']:
+            card = modern['cards'][value['key']]
+            for field in ('bat', 'bowl', 'overall'):value[field] = card[field]
+        for child in value.values():sync_copies(child)
+    elif isinstance(value, list):
+        for child in value:sync_copies(child)
+sync_copies(modern)
+modern.update(ratingModel=MODEL_VERSION, ratingMethod=RATING_METHOD)
+modern_path.write_text(prefix + 'export const SEASON_2026 = ' + json.dumps(modern, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf8')
+print('Synchronized', len(modern['cards']), 'auction cards and their pool/retention copies')

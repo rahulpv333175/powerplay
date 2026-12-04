@@ -10,6 +10,11 @@ class Ratings(unittest.TestCase):
   cls.e=load_evidence()
   cls.sim=json.loads(Path('sim/data.json').read_text(encoding='utf8'))
   cls.modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
+ def test_losing_team_still_has_rewarded_individual_contributors(self):
+  squad=[c for c in self.sim['cards'].values() if c.get('team')=='Kolkata Knight Riders' and c['season']==2009]
+  good=[c for c in squad if (c.get('overall') or 0)>=80]
+  self.assertGreaterEqual(len(good),2)
+  for c in good:self.assertGreaterEqual(c['runs'],150)
  def delivery(self,runs=0,**kw):
   return dict(batter='a',non_striker='b',bowler='c',runs=dict(batter=runs,total=runs),**kw)
  def test_more_runs_same_context_improves_batting_and_hurts_bowling(self):

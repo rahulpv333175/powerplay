@@ -16,7 +16,7 @@ export function lineupIssues(keys, squad, cards) {
   if (keys.some(k => !owned.has(k))) issues.push('Every selected player must belong to this squad.');
   if (selected.filter(p => p.overseas).length > 4) issues.push('Maximum four overseas players.');
   if (!selected.some(keeper)) issues.push('Select a wicketkeeper.');
-  if (selected.filter(isBowler).length < 5) issues.push('Select five bowlers with at least 60 recorded legal deliveries.');
+  if (selected.filter(isBowler).length < 5) issues.push('Select five rated specialist bowlers or bowling options with at least 60 recorded deliveries.');
   return issues;
 }
 

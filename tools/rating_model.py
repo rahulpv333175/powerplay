@@ -1,4 +1,4 @@
-"""Powerplay Player Rating Engine (powerplay-ovr-v5).
+"""Powerplay Player Rating Engine (powerplay-ovr-v6).
 
 Role-aware, era-aware, context-adjusted IPL rating engine with separate
 evaluation contexts for historical season cards (season-first) and pre-auction
@@ -10,12 +10,12 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
-MODEL_VERSION = "powerplay-ovr-v5"
+MODEL_VERSION = "powerplay-ovr-v6"
 RATING_METHOD = (
     "Era-normalized, context-adjusted ball-by-ball expected-impact model blended "
     "with Bayesian-shrunk role-specific rates. Historical cards prioritize the target "
     "season (85%+ when volume >= 100 balls) while auction ratings use multi-season "
-    "recency decay (50/25/15/10) with zero future-data leakage."
+    "recency decay (50/25/15/6/4) with zero future-data leakage. Sustained target-season batting output receives a gameplay contribution floor, capped at 87."
 )
 
 AUCTION_RECENCY_WEIGHTS = {0: 0.50, 1: 0.25, 2: 0.15, 3: 0.06, 4: 0.04}
@@ -146,6 +146,16 @@ def _score_batting(evidence, pid, year, context="season"):
 
     reliability = w_balls / (w_balls + 50.0)
     score = 66.0 + reliability * (raw_score - 66.0)
+
+    # Reward sustained individual batting output even in a losing franchise.
+    # This uses only the target season and never team wins or player reputation.
+    current = seasons_map.get(f"{pid}:{year}", {})
+    runs, balls, outs = current.get("runs", 0), current.get("balls", 0), current.get("outs", 0)
+    if context == "season" and runs >= 150 and balls >= 100:
+        season_avg = runs / max(1, outs)
+        relative_sr = (100 * runs / balls) / max(1, era_map.get(year, {}).get("sr", 132))
+        contribution = 70 + min(12, max(0, season_avg - 20) * 0.4) + min(5, max(0, relative_sr - 0.9) * 20)
+        score = max(score, min(87, contribution))
 
     grade_val = _clamp(score, 40, 99)
     spread = max(1, round(7.0 * (1.0 - reliability) + 1.5))
