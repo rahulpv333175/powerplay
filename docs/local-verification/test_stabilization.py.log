@@ -1,9 +1,34 @@
+test_all_ten_personalities_apply_to_canonical_set_ids (tests.test_stabilization.Stabilization.test_all_ten_personalities_apply_to_canonical_set_ids) ... ok
+test_bridge_authorization_completion_idempotence_and_ownership (tests.test_stabilization.Stabilization.test_bridge_authorization_completion_idempotence_and_ownership) ... ok
+test_chat_validation_rate_limit_and_isolation (tests.test_stabilization.Stabilization.test_chat_validation_rate_limit_and_isolation) ... ok
+test_completed_human_leagues_two_through_ten (tests.test_stabilization.Stabilization.test_completed_human_leagues_two_through_ten) ... ok
+test_conflicting_trade_atomicity_cancellation_and_unlock (tests.test_stabilization.Stabilization.test_conflicting_trade_atomicity_cancellation_and_unlock) ... ok
+test_duplicate_trade_submission_creates_one_pending_offer (tests.test_stabilization.Stabilization.test_duplicate_trade_submission_creates_one_pending_offer) ... ok
+test_idle_presence_changes_are_broadcast (tests.test_stabilization.Stabilization.test_idle_presence_changes_are_broadcast) ... ok
+test_invalid_presets_and_types_do_not_create_rooms (tests.test_stabilization.Stabilization.test_invalid_presets_and_types_do_not_create_rooms) ... ok
+test_kick_leading_bid_preserves_sale_and_never_activates_bot (tests.test_stabilization.Stabilization.test_kick_leading_bid_preserves_sale_and_never_activates_bot) ... ok
+test_league_lineup_ownership_lock_and_concurrent_bridge (tests.test_stabilization.Stabilization.test_league_lineup_ownership_lock_and_concurrent_bridge) ... ok
+test_malformed_actions_and_taken_franchise_reject_safely (tests.test_stabilization.Stabilization.test_malformed_actions_and_taken_franchise_reject_safely) ... ok
+test_missing_engine_and_guest_close_reject_without_mutation (tests.test_stabilization.Stabilization.test_missing_engine_and_guest_close_reject_without_mutation) ... ok
+test_missing_saved_player_record_returns_clear_error (tests.test_stabilization.Stabilization.test_missing_saved_player_record_returns_clear_error) ... ok
+test_no_bot_pruning_returns_abandoned_retentions_to_pool (tests.test_stabilization.Stabilization.test_no_bot_pruning_returns_abandoned_retentions_to_pool) ... ok
+test_no_bot_team_counts_two_through_ten (tests.test_stabilization.Stabilization.test_no_bot_team_counts_two_through_ten) ... ok
+test_no_rating_or_private_token_in_any_active_player_container (tests.test_stabilization.Stabilization.test_no_rating_or_private_token_in_any_active_player_container) ... ok
+test_online_storage_failure_rolls_back_trade (tests.test_stabilization.Stabilization.test_online_storage_failure_rolls_back_trade) ... ok
 PRESETS: 25 accepted, 11 explicitly rejected, 36 total
+test_presets_validate_every_format_and_conserve_custom_purses (tests.test_stabilization.Stabilization.test_presets_validate_every_format_and_conserve_custom_purses) ... ok
+test_removed_legacy_mode_rejects_new_and_preserves_old_rooms (tests.test_stabilization.Stabilization.test_removed_legacy_mode_rejects_new_and_preserves_old_rooms) ... ok
 AI seed 11 steps 3675 squad sizes [12, 12, 18, 14, 18, 19, 18, 18, 18, 18]
 AI seed 19 steps 4382 squad sizes [12, 12, 25, 22, 15, 19, 19, 23, 19, 18]
 AI seed 29 steps 5935 squad sizes [12, 12, 25, 25, 25, 25, 25, 25, 25, 19]
-........................
+test_seeded_ai_auctions_finish_with_legal_purses_and_unique_ownership (tests.test_stabilization.Stabilization.test_seeded_ai_auctions_finish_with_legal_purses_and_unique_ownership) ... ok
+test_simultaneous_finished_rooms_preserve_both_profile_records (tests.test_stabilization.Stabilization.test_simultaneous_finished_rooms_preserve_both_profile_records) ... ok
+test_spectator_never_inherits_host (tests.test_stabilization.Stabilization.test_spectator_never_inherits_host) ... ok
+test_sqlite_batch_rolls_back_all_writes (tests.test_stabilization.Stabilization.test_sqlite_batch_rolls_back_all_writes) ... ok
+test_three_team_bridge_finishes_and_survives_both_services_restart (tests.test_stabilization.Stabilization.test_three_team_bridge_finishes_and_survives_both_services_restart) ... ok
+test_waiting_poll_rechecks_revoked_session (tests.test_stabilization.Stabilization.test_waiting_poll_rechecks_revoked_session) ... ok
+
 ----------------------------------------------------------------------
-Ran 24 tests in 156.337s
+Ran 25 tests in 147.169s
 
 OK

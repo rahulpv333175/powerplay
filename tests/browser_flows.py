@@ -242,7 +242,16 @@ def stabilization(browser):
  # Pick an equal-contract swap preserving keeper, overseas and bowling eligibility.
  pair=host.evaluate("""async()=>{const data=await fetch('/sim/data.json').then(r=>r.json());const {SEASON_2026}=await import('/app/auction-2026.mjs');const cards={...data.cards,...SEASON_2026.cards};const a=[...document.querySelector('#o-trade-give').options].map(o=>o.value),b=[...document.querySelector('#o-trade-want').options].map(o=>o.value);return a.flatMap(give=>b.map(want=>[give,want])).find(([a,b])=>cards[a].role===cards[b].role&&cards[a].overseas===cards[b].overseas&&cards[a].wk===cards[b].wk&&((cards[a].bowl_balls||0)>=60)===((cards[b].bowl_balls||0)>=60));}""")
  assert pair,'No role-compatible trade candidates'
- host.locator('#o-trade-give').select_option(pair[0]);host.locator('#o-trade-want').select_option(pair[1]);click(host,'o-propose-trade')
+ host.locator('#o-trade-give').select_option(pair[0]);host.locator('#o-trade-want').select_option(pair[1]);trade_requests=[];held_trades=[]
+ host.on('request',lambda r:trade_requests.append(r) if r.method=='POST' and r.url.endswith('/act') and 'propose-trade' in (r.post_data or '') else None)
+ host.route('**/api/rooms/*/act',lambda route:held_trades.append(route) if 'propose-trade' in (route.request.post_data or '') else route.continue_())
+ try:
+  host.locator('[data-action="o-propose-trade"]').click();host.locator('[data-action="o-propose-trade"]').click()
+  assert len(trade_requests)==1,'Duplicate in-flight trade taps must send one request'
+ finally:
+  for route in held_trades:route.continue_()
+  host.unroute('**/api/rooms/*/act')
+ expect(guest.locator('[data-action="o-accept-trade"]')).to_be_visible()
  expect(guest.locator('[data-action="o-accept-trade"]')).to_be_visible();click(guest,'o-accept-trade');expect(guest.locator('[data-action="o-accept-trade"]')).to_have_count(0)
  expect(host.locator(f'#o-trade-give option[value="{pair[1]}"]')).to_have_count(1);expect(host.locator(f'#o-trade-give option[value="{pair[0]}"]')).to_have_count(0)
  click(host,'o-ready');expect(host.locator('[data-action="o-unready"]')).to_be_visible();click(host,'o-unready');click(host,'o-ready');click(guest,'o-ready')

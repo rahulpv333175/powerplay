@@ -48,4 +48,10 @@ The five retired-team assets are now actual franchise logos in their existing as
 
 The above are isolated local tests. They do not verify production PostgreSQL/live networks, physical phone behavior, or multiple deployed server processes. Keep Render manual as requested.
 
+## Follow-up: action retries across multiplayer modes — 2026-12-04
+
+Identical in-flight room actions from one browser are now coalesced by the client. Identical pending trade offers are also idempotent on the server, covering separate tabs/devices and retries. Venue selection no longer changes the displayed team sheet optimistically; the room view updates only after the server accepts it.
+
+The parallel match test now covers native **head-to-head (2 humans), mini league (3 humans plus the fourth league side), and full league (6 humans)** simulation rules. All 15 tests in `tests/test_parallel_simulation.py` and all 25 stabilization tests passed. A cross-client duplicate-trade regression passed, as did all five online service/HTTP lifecycle tests. The complete local browser stability journey passed in Chromium, Firefox and WebKit, with zero unexpected browser/network errors; it exercises a multiplayer auction, the auction-to-league handoff, overlapping trade clicks, lineups, parallel play, completion, and refresh. No production services were changed.
+
 Final targeted verification of the complete changes passed in **Chromium, Firefox and WebKit**, using `tests/browser_flows.py --draft --online --stability`. Each engine completed the solo draft/season/scorecard/manual-summary/save journey, parallel phone-sized multiplayer draft/series/replay/catch-up journey, and the custom auction/trade/shared-league/final/refresh journey. Each reported **zero unexpected console/network errors**. Exact commands and final logs are in `final-simulation-results.json`. The final solo elimination regression also passes in `solo-save-final.log`.

@@ -125,17 +125,23 @@ class Stabilization(unittest.TestCase):
   r=self.online.rooms[code];cards=r['auctionCards'];a,b=r['players'][:2]
   pair=next((give,want) for give in a['slots'] for want in b['slots'] if cards[give]['role']==cards[want]['role'] and legal_lineup([want if k==give else k for k in a['slots']],cards,False) and legal_lineup([give if k==want else k for k in b['slots']],cards,False) and abs(next(p['price'] for p in r['auctionFranchises'][a['team']]['squad'] if p['key']==give)-next(p['price'] for p in r['auctionFranchises'][b['team']]['squad'] if p['key']==want))<1)
   for _ in range(2):self.online_act(code,0,'propose-trade',to=b['id'],give=pair[0],want=pair[1])
+  self.assertEqual(len(r['trades']),1)
   offer=r['trades'][0];before=sorted(p for q in r['players'] for p in q['picks'])
   with self.assertRaises(OnlineError):self.online_act(code,2,'respond-trade',id=offer['id'],accept=True)
   def accept(offer):
    try:self.online_act(code,1,'respond-trade',id=offer['id'],accept=True);return 200
    except OnlineError as error:return error.status
-  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(accept,list(r['trades'])))
+  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(accept,[offer,offer]))
   self.assertEqual(sorted(results),[200,404])
-  self.assertEqual(sorted(t['status'] for t in r['trades']),['accepted','expired'])
+  self.assertEqual([t['status'] for t in r['trades']],['accepted'])
   self.assertEqual(sorted(p for q in r['players'] for p in q['picks']),before)
   self.online_act(code,0,'ready');self.online_act(code,0,'unready');self.assertFalse(r['players'][0]['ready'])
   self.online_act(code,0,'propose-trade',to=b['id'],give=pair[1],want=pair[0]);offer=r['trades'][-1];self.online_act(code,0,'cancel-trade',id=offer['id']);self.assertEqual(offer['status'],'cancelled')
+ def test_duplicate_trade_submission_creates_one_pending_offer(self):
+  self.create();self.complete();code=self.bridge();self.bridge(1);r=self.online.rooms[code];a,b=r['players'][:2];cards=r['auctionCards']
+  pair=next((give,want) for give in a['slots'] for want in b['slots'] if cards[give]['role']==cards[want]['role'] and legal_lineup([want if k==give else k for k in a['slots']],cards,False) and legal_lineup([give if k==want else k for k in b['slots']],cards,False))
+  for _ in range(2):self.online_act(code,0,'propose-trade',to=b['id'],give=pair[0],want=pair[1])
+  self.assertEqual(len(r['trades']),1);self.assertEqual(r['trades'][0]['status'],'pending')
  def test_online_storage_failure_rolls_back_trade(self):
   self.create();self.complete();code=self.bridge();self.bridge(1);r=self.online.rooms[code];before=json.dumps(r,sort_keys=True)
   with patch.object(self.online.store,'save_batch',side_effect=sqlite3.OperationalError('disk full')):

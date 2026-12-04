@@ -70,7 +70,15 @@ export function createOnline(ctx) {
         <span class="muted">${when(r.when)} · ${esc(r.team)} · ${r.won}–${r.lost}</span></span><b class="${r.champion ? "hotnum" : ""}">${r.champion ? `${icon("trophy")} Won` : `${ordinal(r.position)} of ${r.sides}`}</b></div>`).join("")}</div></div>` : ""}
       <p class="muted" style="font-size:13px">Playing as a guest? These live with this browser until you sign in. <button class="link" data-action="account">Sign in to keep them</button></p></section>`;
   }
-  const act = action => post(`/api/rooms/${o().code}/act`, { token: o().token, action }).then(() => { error = ""; }).catch(e => { error = e.message; render(); });
+  const pendingActions = new Set();
+  const act = action => {
+    const code = o().code, key = code + JSON.stringify(action);
+    if (pendingActions.has(key)) return Promise.resolve();
+    pendingActions.add(key);
+    return post(`/api/rooms/${code}/act`, { token: o().token, action })
+      .then(() => { error = ""; }).catch(e => { error = e.message; render(); })
+      .finally(() => pendingActions.delete(key));
+  };
 
   function connect() {
     stream?.close();
@@ -426,7 +434,7 @@ export function createOnline(ctx) {
       return false;
     },
     "o-pick"(el) { closeSheet(); act({ type: "pick", key: el.dataset.key, slot: +el.dataset.slot }); return false; },
-    "o-venue"(el) { room.me.venue = el.dataset.v; act({ type: "venue", name: el.dataset.v }); },
+    "o-venue"(el) { act({ type: "venue", name: el.dataset.v }); },
     "o-ready"() { swapFrom = null; act({ type: "ready" }); return false; },
     "o-unready"() { act({ type: "unready" }); return false; },
     "o-auction-replace"() {const keys=[...me().slots],index=Number(document.getElementById('o-auction-slot')?.value),key=document.getElementById('o-auction-bench')?.value;if(key&&Number.isInteger(index)&&index>=0&&index<12){keys[index]=key;act({type:'select-lineup',keys});}return false;},

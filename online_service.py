@@ -706,6 +706,9 @@ class OnlineService:
                     "want": want_key,
                     "status": "pending",
                 }
+                duplicate = next((t for t in r.get("trades", []) if t["status"] == "pending" and all(t.get(k) == trade[k] for k in ("from", "to", "give", "want"))), None)
+                if duplicate:
+                    return {"ok": True}
                 r.setdefault("trades", []).append(trade)
                 r["trades"] = r["trades"][-20:]
             elif atype == "respond-trade":

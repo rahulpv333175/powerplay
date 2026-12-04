@@ -26,15 +26,15 @@ class ParallelSimulation(unittest.TestCase):
         self.temp.cleanup()
         self.env.stop()
 
-    def room(self, count=4):
+    def room(self, count=4, mode='league', native_mode=False):
         self.ids = [self.service.create_session({'name': f'Phone {i}'}) for i in range(count)]
-        self.code = self.service.create_room({'token': self.ids[0]['token'], 'mode': 'league'})['code']
+        self.code = self.service.create_room({'token': self.ids[0]['token'], 'mode': mode})['code']
         for identity in self.ids[1:]:
             self.service.join_room(self.code, identity)
         self.r = self.service.rooms[self.code]
         for p, (name, keys) in zip(self.r['players'], self.service.ai_teams.items()):
             p.update(team=name, slots=keys[:], picks=keys[:], ready=True)
-        self.r.update(auctionCode='parallel-fixture', auctionCards={}, auctionTeams={p['team']:p['slots'] for p in self.r['players']})
+        if not native_mode:self.r.update(auctionCode='parallel-fixture', auctionCards={}, auctionTeams={p['team']:p['slots'] for p in self.r['players']})
         self.r['seasonSeed'] = 731
         self.r['phase'] = 'season'
         self.service._sim_season(self.r)
@@ -135,6 +135,23 @@ class ParallelSimulation(unittest.TestCase):
             room = self.service.rooms[code]
             self.assertEqual(len(room['matches']), 2)
             self.assertTrue(all(p['seasonStep'] == 1 for p in room['players']))
+
+    def test_parallel_match_progress_is_consistent_in_every_room_mode(self):
+        for mode, count in (('h2h', 2), ('mini', 3), ('league', 6)):
+            with self.subTest(mode=mode):
+                self.room(count, mode, native_mode=True)
+                barrier = threading.Barrier(count)
+                def play(who):
+                    barrier.wait()
+                    return self.play(who, step=0)
+                with ThreadPoolExecutor(max_workers=count) as pool:
+                    responses = list(pool.map(play, range(count)))
+                views = [self.view(i) for i in range(count)]
+                self.assertTrue(all(response['room']['seasonStep'] == 1 for response in responses))
+                self.assertTrue(all(view['season'] == views[0]['season'] for view in views))
+                self.assertTrue(all(row['played'] == 1 for row in views[0]['season']['standings']))
+                expected_teams = 4 if mode == 'mini' else count
+                self.assertEqual(len(self.r['matches']), expected_teams // 2)
 
     def test_slow_phone_can_play_every_round_after_fast_phone_finishes(self):
         self.room()
