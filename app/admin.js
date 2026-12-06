@@ -1,5 +1,5 @@
 // The admin screen: change draft rules, multiplayer clocks, match-engine tuning and individual player ratings.
-// The server decides who may (an account listed in ADMIN_EMAILS, or the ADMIN_KEY passcode) and applies what is saved;
+// Local access is restricted by the server; ADMIN_KEY optionally requires a passcode.
 // this file only draws the form. Limits come from sim/settings.mjs so the form and the server agree.
 import { LIMITS, DEFAULTS } from "../sim/settings.mjs";
 
@@ -39,7 +39,7 @@ export function createAdmin({ API, data, TUNE, state, render, icon, esc, place, 
   function screen() {
     const head = `<div class="row between"><h1>Admin</h1><button class="btn ghost" data-action="home">Back</button></div>`;
     if (!draft) return `<section class="stack">${head}
-      <p class="muted">Changes here apply to every player. Sign in with an admin account, or enter the admin passcode.</p>
+      <p class="muted">Open this screen on localhost. Enter the admin passcode if one is configured; otherwise leave it blank.</p>
       <label class="field">Admin passcode<input id="a-key" type="password" autocomplete="off" style="font:500 16px var(--text);text-transform:none;letter-spacing:0"></label>
       ${error ? `<p class="chip warn" role="alert">${icon("warning")} ${esc(error)}</p>` : ""}
       <div class="row"><button class="btn primary big" data-action="admin-unlock" ${busy ? "disabled" : ""}>Unlock</button></div></section>`;

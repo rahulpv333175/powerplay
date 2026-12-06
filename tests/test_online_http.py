@@ -70,6 +70,7 @@ class OnlineHttpTest(unittest.TestCase):
         self.assertEqual(len(mine["rooms"]), 1)
 
         with urlopen(f"http://127.0.0.1:{self.port}/api/rooms/{code}/events?token={s1['token']}", timeout=5) as sse:
+            self.assertEqual(sse.headers.get("Connection"), "close")
             line = sse.readline().decode().strip()
             self.assertTrue(line.startswith("data: "))
             room = json.loads(line[6:])

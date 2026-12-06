@@ -8,12 +8,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 OBSERVED_ERRORS=[]
 EXPECTED_FAILURES=[]
-def page_for(context):
+def page_for(context,expected_statuses=(401,)):
  page=context.new_page()
  def console(message):
   if message.type!='error':return
   detail=message.text
-  if '401' in detail or 'favicon.ico' in (message.location.get('url') or ''):EXPECTED_FAILURES.append(detail)
+  if any(str(status) in detail for status in expected_statuses) or 'favicon.ico' in (message.location.get('url') or ''):EXPECTED_FAILURES.append(detail)
   else:OBSERVED_ERRORS.append('console: '+detail)
  def failed(request):
   detail=request.failure or ''
@@ -79,14 +79,35 @@ def solo(page):
 def single_player_draft(browser):
  context=browser.new_context(viewport={'width':1280,'height':900});page=page_for(context);errors=[]
  page.on('pageerror',lambda e:errors.append(e.stack));page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click()
+ page.set_viewport_size({'width':320,'height':720})
  for i in range(12):
   expect(page.locator('.packhead h3')).to_contain_text(f'Pick {i+1} of 12')
   expect(page.locator('.rolling')).to_have_count(0)
-  page.locator('[data-action="inspect"]:not(.blocked)').first.click();page.locator('[data-action="pick"]:not([disabled])').first.click()
+  if i==0:assert page.locator('.rerollbtn').bounding_box()['x']+page.locator('.rerollbtn').bounding_box()['width']<=321,'Reroll is clipped on a narrow phone'
+  page.locator('[data-action="inspect"]:not(.blocked)').first.click()
+  if i==0:
+   expect(page.locator('#sheet .sheet-in')).to_be_focused()
+   assert page.locator('.statgrid').first.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 2,'Card statistics are too narrow'
+  page.locator('[data-action="pick"]:not([disabled])').first.click()
+  if i==0:page.set_viewport_size({'width':1280,'height':900})
  expect(page.locator('[data-action="start-season"]')).to_be_visible();page.wait_for_timeout(500)
  if page.locator('#sheet').is_visible():page.locator('#sheet [data-action="close-sheet"]').first.click()
- click(page,'start-season');click(page,'play');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible()
+ click(page,'start-season');click(page,'play')
+ page.set_viewport_size({'width':320,'height':720})
+ page.wait_for_timeout(1500);click(page,'pause-match')
+ paused=page.locator('#m-flash').inner_text()
+ page.evaluate("window.__ballChanges=0;new MutationObserver(()=>window.__ballChanges++).observe(document.querySelector('#m-flash'),{childList:true,subtree:true})")
+ page.wait_for_timeout(1500)
+ assert page.locator('#m-flash').inner_text()==paused and page.evaluate('window.__ballChanges')==0,'Paused ball refreshed'
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Mobile match overflows'
+ page.screenshot(path=str(ROOT/'scratch'/'mobile-match-paused.png'),full_page=True)
+ click(page,'pause-match');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible()
  page.wait_for_timeout(1500);expect(page.locator('#sheet')).to_be_hidden()
+ winner=page.locator('#m-win .mc-prob span').filter(has_text='100%').inner_text().replace('100%','').strip()
+ assert winner.lower() in page.locator('#m-flash').inner_text().lower(),'Result and win predictor disagree'
+ page.evaluate("window.__resultChanges=0;new MutationObserver(()=>window.__resultChanges++).observe(document.querySelector('#m-flash'),{childList:true,subtree:true})")
+ page.wait_for_timeout(1200)
+ assert page.evaluate('window.__resultChanges')==0,'Completed result keeps refreshing'
  page.locator('[data-action="scorecard"][data-watch="1"]').click();expect(page.locator('#sheet')).to_contain_text('Player of the Match');click(page,'close-sheet')
  click(page,'view-summary');summary_dialog=page.get_by_role('dialog',name='Match summary',exact=True);expect(summary_dialog).to_be_visible()
  summary_dialog.get_by_role('button',name='Continue',exact=True).click()
@@ -96,8 +117,61 @@ def single_player_draft(browser):
  page.locator('[data-matchday-select]').first.select_option('playoffs');expect(page.locator('[data-matchday-select]').first).to_have_value('playoffs')
  page.locator('[data-matchday-select]').first.select_option('final');expect(page.locator('[data-matchday-select]').first).to_have_value('final')
  page.reload();click(page,'resume');expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
+ click(page,'menu');page.locator('#sheet [data-action="o-open"]').click()
+ page.locator('#o-name').fill('Side Room');click(page,'o-create');expect(page.locator('h1.code')).to_be_visible()
+ click(page,'menu');page.locator('#sheet [data-action="home"]').click();click(page,'resume')
+ expect(page.get_by_role('heading',name='Champions',exact=True)).to_be_visible()
+ click(page,'review');expect(page.get_by_role('dialog')).to_be_visible();click(page,'close-sheet')
  assert not errors,errors
  print('PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration',flush=True);context.close()
+
+def control_regressions(browser):
+ context=browser.new_context();page=page_for(context,expected_statuses=(409,))
+ page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ held_config=[];held=[];held_create=[]
+ flags={'config':True,'session':True,'create':False,'leave':False}
+ page.route('**/api/config',lambda route:held_config.append(route) if flags['config'] else route.continue_())
+ page.route('**/api/session',lambda route:held.append(route) if flags['session'] else route.continue_())
+ page.route('**/api/rooms',lambda route:held_create.append(route) if flags['create'] else route.continue_())
+ page.route('**/api/rooms/*/act',lambda route:route.fulfill(status=409,json={'error':'Test: leave was refused'}) if flags['leave'] and route.request.post_data_json['action']['type']=='leave' else route.continue_())
+ click(page,'account');expect(page.get_by_role('dialog')).to_contain_text('One moment')
+ page.keyboard.press('Escape');click(page,'menu')
+ flags['config']=False
+ for route in held_config:route.continue_()
+ page.wait_for_timeout(200)
+ expect(page.get_by_role('dialog',name='Menu',exact=True)).to_be_visible()
+ click(page,'close-sheet');page.locator('[data-action="o-open"]').first.click();page.locator('#o-name').fill('Rapid Host')
+ page.evaluate("()=>{const b=document.querySelector('[data-action=\"o-create\"]');b.click();b.click();}")
+ page.wait_for_timeout(300)
+ count=len(held)
+ flags['session']=False
+ for route in held:route.continue_()
+ assert count==1,f'Double Create sent {count} session requests'
+ expect(page.locator('h1.code')).to_be_visible()
+ code=page.locator('h1.code').inner_text().strip()
+ flags['leave']=True
+ click(page,'o-leave');expect(page.locator('[role=alert]')).to_contain_text('leave was refused')
+ expect(page.locator('h1.code')).to_have_text(code)
+ flags['leave']=False
+ click(page,'o-leave');expect(page.locator('[data-action=o-create]')).to_be_visible()
+ page.wait_for_load_state('networkidle')
+ flags['create']=True
+ page.locator('#o-name').fill('Slow Host');click(page,'o-create')
+ page.wait_for_timeout(200);assert len(held_create)==1
+ click(page,'menu');page.locator('#sheet [data-action="home"]').click();page.locator('[data-action="new"]').first.click()
+ flags['create']=False
+ for route in held_create:route.continue_()
+ page.wait_for_timeout(400)
+ expect(page.locator('.packhead h3')).to_contain_text('Pick 1 of 12')
+ assert page.evaluate("!JSON.parse(localStorage.getItem('floodlit-v3-online')||'{}').code"),'Delayed Create attached a room to the solo draft'
+ context.close()
+ context=browser.new_context(reduced_motion='reduce',viewport={'width':320,'height':720});page=page_for(context)
+ page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click()
+ expect(page.locator('.packhead h3')).to_contain_text('Pick 1 of 12')
+ expect(page.locator('.rolling')).to_have_count(0)
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Reduced-motion mobile draft overflows'
+ context.close()
+ print('PASS: duplicate Create, failed Leave retry, delayed dialogs/mode switches and reduced-motion mobile draft',flush=True)
 
 def pool_and_sets(browser):
  context=browser.new_context(viewport={'width':1280,'height':900});page=page_for(context);errors=[]
@@ -118,6 +192,20 @@ def pool_and_sets(browser):
  assert not errors,errors
  context.close()
 
+def check_room_names(page, selector, screenshot):
+ for width in (320,360,390,430):
+  page.set_viewport_size({'width':width,'height':844})
+  names=page.locator(selector)
+  assert names.count(), 'No room names to check'
+  page.screenshot(path=str(ROOT/'scratch'/screenshot),full_page=True)
+  assert names.evaluate_all("xs=>xs.every(e=>{const s=getComputedStyle(e);return s.whiteSpace==='nowrap' && e.getBoundingClientRect().height<=(parseFloat(s.lineHeight)||parseFloat(s.fontSize)*1.5)+1 && e.clientWidth>=90})"),f'Room names wrap or are squeezed at {width}px'
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),f'Room overflow at {width}px'
+  assert names.evaluate_all('xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth})'),f'Room names clipped at {width}px'
+  assert page.locator('.mp-lobby-team-card, #mp-chat-input, [data-action=auc-send-chat]').evaluate_all('xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth})'),f'Room controls clipped at {width}px'
+ page.set_viewport_size({'width':320,'height':844})
+ page.screenshot(path=str(ROOT/'scratch'/screenshot),full_page=True)
+ page.set_viewport_size({'width':1280,'height':900})
+
 def draft_multiplayer_and_reference_pages(browser):
  contexts=[browser.new_context(),browser.new_context()];host,guest=[page_for(c) for c in contexts];errors=[]
  for page in [host,guest]:page.on('pageerror',lambda error:(print('BROWSER ERROR:',error.stack,flush=True),errors.append(error.stack)))
@@ -125,7 +213,14 @@ def draft_multiplayer_and_reference_pages(browser):
  click(host,'menu');host.locator('#sheet [data-action="go"][data-s="players"]').click();host.locator('#p-q').fill('Varun');host.locator('[data-action="peek"]').first.click();expect(host.locator('#sheet')).to_be_visible();click(host,'close-sheet')
  click(host,'menu');host.locator('#sheet [data-action="go"][data-s="teams"]').click();host.locator('[data-action="official-roster"]').first.click();expect(host.locator('#sheet')).to_contain_text('2026');click(host,'close-sheet');host.locator('[data-action="alltime-roster"]').first.click();expect(host.locator('#sheet')).to_be_visible();click(host,'close-sheet')
  click(host,'menu');host.locator('#sheet [data-action="o-open"]').click();host.locator('#o-name').fill('Browser Alice');click(host,'o-create');expect(host.locator('h1.code')).to_be_visible();code=host.locator('h1.code').inner_text().strip()
- guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Browser Bob');click(guest,'o-join');expect(host.locator('body')).to_contain_text('Browser Bob');click(host,'o-start')
+ guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Browser Bob');click(guest,'o-join');expect(host.locator('body')).to_contain_text('Browser Bob')
+ check_room_names(host,'.lobby-member .who b','room-lobby-mobile.png')
+ click(host,'o-start')
+ check_room_names(host,'.manager-row .who b, .draft-member .who b','room-draft-mobile.png')
+ if '--room-layout' in sys.argv:
+  for context in contexts:context.close()
+  return
+ host.wait_for_function('scrollY < 2')
  for turn in range(24):
   actor=None
   for attempt in range(100):
@@ -168,6 +263,12 @@ def draft_multiplayer_and_reference_pages(browser):
  click(host,'o-next');expect(host.locator('.mc-top')).to_contain_text('Match 2 of 5')
  click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
  click(host,'o-sim-all');expect(host.locator('[data-action="o-rematch"]')).to_be_visible(timeout=20000)
+ held_history=[];host.route('**/api/rooms/*/matches',lambda route:held_history.append(route))
+ click(host,'o-match-history');expect(host.get_by_role('dialog')).to_contain_text('Fetching')
+ host.keyboard.press('Escape')
+ for route in held_history:route.continue_()
+ host.unroute('**/api/rooms/*/matches');host.wait_for_timeout(200)
+ expect(host.locator('#sheet')).to_be_hidden()
  click(host,'o-match-history')
  host.locator('#o-history-day').select_option(index=0);expect(host.locator('[data-action="o-history-watch"]').first).to_be_visible();host.locator('[data-action="o-history-watch"]').first.click();expect(host.locator('.mc-top')).to_contain_text('Match 1 of 5')
  click(host,'skip');host.locator('#verdict [data-action="after-match"]').click()
@@ -184,6 +285,10 @@ def draft_host_kick(browser):
  guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Draft Guest');click(guest,'o-join')
  expect(host.locator('body')).to_contain_text('Draft Guest');click(host,'o-start')
  expect(host.locator('[data-action="o-kick"]')).to_be_visible()
+ host.set_viewport_size({'width':320,'height':720})
+ expect(host.locator('.mobile-chat')).to_be_visible();expect(host.locator('.chatfab')).to_be_hidden()
+ assert host.locator('.manager-row .who').first.bounding_box()['width'] > 120,'Manager name is squeezed on a narrow phone'
+ assert host.locator('.rerollbtn').bounding_box()['x']+host.locator('.rerollbtn').bounding_box()['width']<=321,'Multiplayer reroll is clipped'
  host.locator('[data-action="o-kick"]').click()
  expect(host.locator('.panel').filter(has_text='Room status · draft')).not_to_contain_text('Draft Guest')
  expect(guest.locator('body')).to_contain_text('not in this room',timeout=20000)
@@ -234,6 +339,10 @@ def stabilization(browser):
  for page,name,team in ((guest,'Stability Guest','MI'),(kicked,'Removed Guest','RCB')):
   page.goto(BASE+'/app/#auction-room='+code);join_name(page,name);page.locator(f'[data-action="auc-join-pick-team"][data-code="{team}"]').click();click(page,'auc-join-submit');expect(page.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
  expect(host.locator('body')).to_contain_text('No AI Bots')
+ check_room_names(host,'.auction-member > .row:first-child b','auction-room-mobile.png')
+ if '--room-layout' in sys.argv:
+  for context in contexts:context.close()
+  return
  host.locator('#mp-lobby-rename-input').fill('Renamed Host');click(host,'auc-mp-rename');expect(guest.locator('body')).to_contain_text('Renamed Host')
  host.locator('#mp-chat-input').fill('<img src=x onerror=alert(1)>');click(host,'auc-send-chat');expect(guest.locator('#mp-lobby-chat-list')).to_contain_text('<img src=x onerror=alert(1)>')
  click(host,'auc-mp-start-auction');expect(host.locator('#sheet')).to_contain_text('Start Auction Anyway?');click(host,'auc-mp-start-confirm')
@@ -300,7 +409,7 @@ with tempfile.TemporaryDirectory() as folder:
  else:raise RuntimeError('No free browser-safe test port')
  BASE=f'http://127.0.0.1:{port}'
  print('Browser test server:',BASE,flush=True)
- env=os.environ|{'DATABASE_URL':'','SUPABASE_URL':'','SUPABASE_ANON_KEY':'','EMAIL_SIGNIN':'','PORT':str(port),'POWERPLAY_DB_PATH':str(Path(folder)/'rooms.sqlite3'),'POWERPLAY_ONLINE_DB_PATH':str(Path(folder)/'online.sqlite3')}
+ env=os.environ|{'DATABASE_URL':'','SUPABASE_URL':'','SUPABASE_ANON_KEY':'','EMAIL_SIGNIN':'','PORT':str(port),'POWERPLAY_ADMIN_DB_PATH':str(Path(folder)/'admin.sqlite3'),'POWERPLAY_DB_PATH':str(Path(folder)/'rooms.sqlite3'),'POWERPLAY_ONLINE_DB_PATH':str(Path(folder)/'online.sqlite3')}
  with open(Path(folder)/'server.log','w') as log:
   process=subprocess.Popen([getattr(sys,'_base_executable',sys.executable),'-B','-X','utf8','server.py'],cwd=ROOT,env=env,stdout=log,stderr=log)
   try:
@@ -311,17 +420,34 @@ with tempfile.TemporaryDirectory() as folder:
    else:raise RuntimeError('Test server did not start')
    with sync_playwright() as pw:
     browser=getattr(pw,os.environ.get('POWERPLAY_BROWSER','chromium')).launch();print('Browser:',browser.browser_type.name,browser.version,flush=True);context=browser.new_context(viewport={'width':1280,'height':900});page=page_for(context);page.on('dialog',lambda dialog:dialog.accept());errors=[];page.on('pageerror',lambda error:(print('BROWSER ERROR:',error.stack,flush=True),errors.append(error.stack)))
-    page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click();expect(page.get_by_role('button',name=re.compile(r'Reroll:.*3 left'))).to_be_visible();page.get_by_role('button',name=re.compile(r'Reroll:.*3 left')).click();expect(page.get_by_role('button',name=re.compile(r'Reroll:.*2 left'))).to_be_visible();
+    page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible();page.set_viewport_size({'width':320,'height':720});expect(page.locator('.dock')).to_be_visible()
+    assert page.evaluate('Array.from(document.querySelectorAll(".dock button")).every(b => b.getBoundingClientRect().left >= -1 && b.getBoundingClientRect().right <= innerWidth + 1)'), 'Mobile navigation is clipped'
+    page.set_viewport_size({'width':1280,'height':900});page.get_by_role('button',name='Single Player',exact=True).click();expect(page.get_by_role('button',name=re.compile(r'Reroll:.*3 left'))).to_be_visible();page.get_by_role('button',name=re.compile(r'Reroll:.*3 left')).click();expect(page.get_by_role('button',name=re.compile(r'Reroll:.*2 left'))).to_be_visible();
     selected=sys.argv[1:]
     if not selected or '--solo' in selected:
      print('Checking solo auction and career',flush=True);solo(page);assert not errors,errors
+    if not selected or '--admin' in selected:
+     page.goto(BASE+'/app/#admin');click(page,'admin-unlock')
+     field=page.locator('[data-set="rules.rerolls"]');expect(field).to_be_visible()
+     field.fill('4');click(page,'admin-save');expect(page.locator('.chip.ok')).to_contain_text('Saved')
+     page.reload();click(page,'admin-unlock');expect(page.locator('[data-set="rules.rerolls"]')).to_have_value('4')
+     click(page,'admin-reset');expect(page.locator('[data-set="rules.rerolls"]')).to_have_value('')
+     page.set_viewport_size({'width':320,'height':720})
+     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Admin mobile overflow'
+     page.evaluate("localStorage.setItem('floodlit-v3-online',JSON.stringify({token:'local-admin-test',code:'ABCDE'}))")
+     page.reload();expect(page.locator('[data-set=\"rules.rerolls\"]')).to_be_visible()
+     print('PASS: admin unlock, save, reload, reset, mobile layout and explicit route with a remembered room',flush=True)
     context.close()
+    if not selected or '--controls' in selected:control_regressions(browser)
     if not selected or '--draft' in selected:
      print('Checking complete single-player draft and season',flush=True);single_player_draft(browser)
     if not selected or '--pool' in selected:
      print('Checking player pool and sets',flush=True);pool_and_sets(browser)
     if not selected or '--multiplayer' in selected:
      print('Checking multiplayer auction',flush=True);multiplayer(browser)
+    if '--room-layout' in selected:
+     draft_multiplayer_and_reference_pages(browser);draft_host_kick(browser);stabilization(browser)
+     print('PASS: room names and controls at 320, 360, 390 and 430px in lobby, draft and auction',flush=True)
     if not selected or '--online' in selected:
      print('Checking profiles, squads, players and full multiplayer draft/series',flush=True);draft_multiplayer_and_reference_pages(browser)
      print('Checking host removal during a live draft',flush=True);draft_host_kick(browser)

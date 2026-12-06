@@ -621,6 +621,11 @@ body.docked .dock { display: flex; } body.matchday .dock, body.in-auction .dock,
 /* phones: with a page label and two buttons the header runs out of room, so the label goes */
 @media (max-width: 480px) { .where { display: none; } .top .row { gap: 8px !important; } }
 .srow .who { min-width: 0; } .srow .who b { overflow-wrap: anywhere; }   /* long names wrap inside the row on narrow phones */
+.manager-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+  .manager-row { grid-template-columns: 16px minmax(0, 1fr); }
+  .manager-row > button { grid-column: 2; justify-self: start; }
+}
 /* batting-place buttons: wide enough for the longest label (OPENER, BOWLER, IMPACT) plus its rating */
 .places { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
 .place { min-width: 0; padding: 0 14px 0 16px; } .place b { flex: none; }
@@ -629,6 +634,7 @@ body.docked .dock { display: flex; } body.matchday .dock, body.in-auction .dock,
 .statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .statgrid b, .statgrid span { overflow-wrap: anywhere; }
 @media (max-width: 430px) { .detail { grid-template-columns: 138px minmax(0, 1fr); } }
 @media (max-width: 370px) { .detail { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; } .detail .fc { width: 112px; } .detail .statgrid div { padding: 8px 6px; } .detail .statgrid b { font-size: 21px; } }
+@media (max-width: 400px) { .statgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 760px) { .detail { grid-template-columns: 230px minmax(0, 1fr); } }
 .rated { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rated div { min-width: 0; }
 @media (max-width: 430px) { .rated div { padding: 8px 7px; } .rated b { font-size: 16px; } }
@@ -677,7 +683,12 @@ button.srow { color: inherit; font: inherit; cursor: pointer; padding-left: 6px;
 .roombar { margin-bottom: -4px; } .roombar .btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
 .srow.roomrow { grid-template-columns: 30px 1fr auto; } .roomrow .pos i { font-size: 22px; color: var(--hot2); } .roomrow > i { color: var(--dim); }
 .roomrow .who .todo { color: var(--hot2); font-weight: 600; }
-@media (max-width: 400px) { .dock button { font-size: 10px; letter-spacing: 0; } }   /* "Single player" and "Multiplayer" side by side on a narrow phone */
+@media (max-width: 400px) {
+  .dock button { min-width: 0; padding: 4px 1px; font-size: 10px; line-height: 1.15; letter-spacing: 0; white-space: normal; text-align: center; }
+  .dock button span { overflow-wrap: anywhere; }
+  .room-code-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .room-code-row .field { min-width: 0; }
+}
 
 /* ---------- why it went that way ---------- */
 .whys { display: flex; flex-direction: column; gap: 2px; }
@@ -718,7 +729,12 @@ button.srow { color: inherit; font: inherit; cursor: pointer; padding-left: 6px;
 .rerollbtn i { font-size: 20px; } .rerollbtn b { font: italic 800 15px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; } .rerollbtn span { font: 600 11px/1.2 var(--text); opacity: .9; }
 .rerollbtn:hover:not(:disabled) { filter: brightness(1.12); } .rerollbtn:active:not(:disabled) { transform: scale(.95); }
 .rerollbtn:disabled { background: rgba(255,255,255,.1); color: var(--dim); cursor: not-allowed; }
-@media (max-width: 370px) { .packhead h1.packslot { font-size: 31px; } .rerollbtn { min-width: 66px; padding: 4px 6px; } }
+@media (max-width: 370px) {
+  .slotrow { min-width: 0; }
+  .packhead h1.packslot { min-width: 0; font-size: clamp(25px, 8vw, 30px); }
+  .slot-cell { min-width: 0; }
+  .rerollbtn { min-width: 66px; padding: 4px 6px; }
+}
 
 /* ---------- the bowling plan ---------- */
 .bowlrow { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); } .bowlrow:first-child { border-top: 0; }
@@ -761,6 +777,8 @@ button.srow { color: inherit; font: inherit; cursor: pointer; padding-left: 6px;
 #chat { display: none; } body.inroom #chat { display: block; }
 .chatfab { position: fixed; right: var(--gutter); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 52px; height: 52px; border: 0; clip-path: var(--slant);
   background: linear-gradient(135deg, var(--hot), var(--hot2)); color: var(--on-hot); font-size: 24px; display: grid; place-items: center; }
+.mobile-chat { display: none; }
+@media (max-width: 480px) { .chatfab { display: none; } .mobile-chat { display: inline-flex; } }
 .chatfab b { position: absolute; top: 3px; right: 9px; min-width: 18px; height: 18px; padding: 0 4px; background: #fff; color: var(--ink); font: 700 12px/18px var(--text); text-align: center; }
 .chatbox { position: fixed; right: 0; bottom: 0; z-index: 15; width: min(420px, 100vw); display: flex; flex-direction: column; gap: 10px; padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom, 0px));
   background: rgba(12,17,48,.97); border-top: 2px solid var(--hot2); box-shadow: 0 -12px 40px rgba(0,0,0,.5); }
@@ -769,3 +787,35 @@ button.srow { color: inherit; font: inherit; cursor: pointer; padding-left: 6px;
 .chatbox .row { flex-wrap: nowrap; } .chatbox input { flex: 1; min-width: 0; min-height: 46px; background: rgba(0,0,0,.35); border: 1px solid var(--line); padding: 0 12px; font-size: 16px; }
 .emojis { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } .emojis::-webkit-scrollbar { display: none; }
 .emojis button { flex: none; width: 44px; height: 44px; border: 0; background: var(--panel); font-size: 22px; line-height: 1; } .emojis button:active { background: var(--panel2); }
+
+/* Redraws must not replay delivery or result effects. */
+.mc.replay-static *, .mc.replay-static *::after { animation: none !important; }
+@media (max-width: 600px) {
+  .mc-top { flex-wrap: wrap; letter-spacing: .06em; }
+  .mc-top > .row { margin-left: auto; }
+  .mc-bug { grid-template-columns: minmax(0, 1fr); }
+  .mc-score { text-align: left; }
+  .mc-panel { padding: 12px 8px; overflow-wrap: anywhere; }
+  .mc-balls { flex-wrap: wrap; }
+  .mc-panel table { font-size: 12px; }
+  .mc-panel th, .mc-panel td { padding: 6px 3px; }
+  .a-field, .field, .panel { min-width: 0; }
+  .a-field input, .field input { max-width: 100%; }
+}
+
+/* Room identities need the text column; connection state belongs under the name. */
+.srow.lobby-member { grid-template-columns: 20px 10px minmax(0, 1fr); gap: 8px; }
+:is(.lobby-member, .manager-row, .draft-member) .who b {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 600px) {
+  .result-row.auction-member { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .auction-member > .row:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .auction-member > .row:first-child .badge { justify-self: start; }
+  .auction-member > .row:first-child b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow.draft-member { grid-template-columns: 36px minmax(0, 1fr) 10px; gap: 4px 8px; }
+  .draft-member .pos { grid-column: 1; grid-row: 1; }
+  .draft-member .ovr { grid-column: 1; grid-row: 2; width: 36px; height: 28px; font-size: 18px; }
+  .draft-member .who { grid-column: 2; grid-row: 1 / span 2; }
+  .draft-member > .dot { grid-column: 3; grid-row: 1 / span 2; }
+}

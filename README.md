@@ -48,6 +48,7 @@ Solo Play and Quick result also advance one matchday at a time after elimination
 Run the entire isolated local matrix (Python, Node, Chromium, Firefox and WebKit) with `python -B -X utf8 tools/verify_local.py`. Install browser binaries first with `python -m playwright install chromium firefox webkit`. Results and logs are written to `docs/local-verification/`. The runner disables external database and sign-in configuration and never deploys.
 
 ```bash
+python -B -X utf8 tests/test_admin_http.py
 python -B -X utf8 tests/auction_2026_server.py
 python -B -X utf8 tests/test_auction_http.py
 python -B -X utf8 tests/test_online_http.py
@@ -65,6 +66,8 @@ python -B -X utf8 tests/browser_flows.py
 
 ## Documentation
 
+The latest fixes, local admin API contract, verification matrix, and known limits are documented in [Local admin and gameplay stability release notes](docs/LOCAL_GAMEPLAY_RELEASE_NOTES.md).
+
 Full technical documentation, architecture diagrams, and traceability matrices are available in [docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md](docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md).
 
 
@@ -73,3 +76,7 @@ Full technical documentation, architecture diagrams, and traceability matrices a
 Every draftable franchise-season pack has an 80+ card; the complete team-year audit is in `docs/FRANCHISE_SEASON_RATING_AUDIT.csv`. Batters can move up to two places from their natural batting position with a batting penalty. Rated specialist bowlers remain eligible even below the part-timer 60-delivery threshold. Solo and authoritative multiplayer simulation derive home/away penalties from the same rules.
 
 The room shows connectivity, readiness and saved progression, with Sync Room, host recovery and explicit host-authorized AI takeover/reclaim for draft and lineup. Playback supports pause/resume and four speeds; matchday/stage dropdowns provide scorecard history. GitHub Actions runs regression checks; Render deployment is manual and the workflow does not call a deploy hook.
+
+### Local admin settings
+
+On `http://localhost:3000/app/#admin`, open Admin and click Unlock with an empty passcode unless `ADMIN_KEY` is configured. Settings are validated using the shared `sim/settings.mjs` limits (Node.js required), saved in `.data/admin.sqlite3`, and loaded again after a server restart. Set `POWERPLAY_ADMIN_DB_PATH` to use a disposable database for tests. Admin requests accept only loopback clients and localhost hosts; cross-origin writes are rejected. Reload other local browser tabs to load saved settings.

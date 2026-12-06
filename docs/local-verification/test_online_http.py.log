@@ -1,14 +1,14 @@
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/session HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/session HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/profile HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/rooms HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/rooms/QTSAX/join HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/rooms/mine HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "GET /api/rooms/QTSAX/events?token=[redacted] HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/rooms/QTSAX/act HTTP/1.1" 200 -
-127.0.0.1 - - [04/Dec/2026 19:17:57] "POST /api/rooms/QTSAX/act HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/profile HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/rooms/RRXWM/join HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/rooms/mine HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "GET /api/rooms/RRXWM/events?token=[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/rooms/RRXWM/act HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 06:19:55] "POST /api/rooms/RRXWM/act HTTP/1.1" 200 -
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.914s
+Ran 1 test in 0.986s
 
 OK

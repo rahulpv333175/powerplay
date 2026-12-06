@@ -2858,10 +2858,10 @@ export function createAuction(ctx) {
                   ${room.players.map(p => {
                     const f = room.franchises[p.team];
                     return `
-                      <div class="result-row" style="padding:10px 14px;border-radius:10px;align-items:center;">
+                      <div class="result-row auction-member" style="padding:10px 14px;border-radius:10px;align-items:center;">
                         <span class="row" style="gap:10px;align-items:center;">
                           <span class="retention-pill star" style="background:${f?.a || "#123f92"};color:#fff">${f?.ab || p.team}</span>
-                          <b>${esc(p.name)}</b>
+                          <b title="${esc(p.name)}">${esc(p.name)}</b>
                           ${p.isHost ? `<span class="badge star" style="font-size:10px;">Host</span>` : ""}
                           ${p.id === myId ? `<span class="badge ok" style="font-size:10px;">You</span>` : ""}
                         </span>

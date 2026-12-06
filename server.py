@@ -6,6 +6,9 @@ import json
 import os
 import time
 import sqlite3
+import subprocess
+import hmac
+import ipaddress
 from urllib.parse import urlparse, parse_qs
 
 mimetypes.init()
@@ -121,12 +124,16 @@ def calculate_ai_valuation(f, lot):
 from pathlib import Path
 import re
 from auction_service import AuctionService, AuctionError
-from db_store import DB_ERRORS
+from db_store import DB_ERRORS, SqliteRoomStore
 from online_service import OnlineService, OnlineError
 ROOT = Path(__file__).resolve().parent
 AUCTION_SERVICE = AuctionService(os.environ.get("POWERPLAY_DB_PATH", str(ROOT / ".data" / "auctions.sqlite3")), calculate_ai_valuation)
 AUCTION_ROOMS = AUCTION_SERVICE.rooms
 ONLINE_SERVICE = OnlineService(os.environ.get("POWERPLAY_ONLINE_DB_PATH", str(ROOT / ".data" / "online.sqlite3")))
+ADMIN_STORE = SqliteRoomStore(os.environ.get("POWERPLAY_ADMIN_DB_PATH", str(ROOT / ".data" / "admin.sqlite3")))
+_saved_settings = ADMIN_STORE.load()
+if _saved_settings: CONFIG_DATA['settings'] = _saved_settings[0]['settings']
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
     def log_message(self,format,*args):
@@ -153,7 +160,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except OnlineError as e:
             self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
             self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
-        self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.send_header('Connection','keep-alive');self.end_headers()
+        # The stream closes on room exit; do not let browsers reuse that connection for a POST.
+        self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.send_header('Connection','close');self.end_headers()
         self.connection.settimeout(20)
         cond=ONLINE_SERVICE.conds[r['code']];last_ver=-1;last_key=None
         try:
@@ -220,6 +228,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body=json.loads(self.rfile.read(size))
             if not isinstance(body,dict):raise ValueError()
             path=urlparse(self.path).path
+            if path=='/api/admin':
+                origin = self.headers.get('Origin')
+                if urlparse('http://'+self.headers.get('Host','')).hostname not in ('localhost','127.0.0.1','::1'):
+                    return self.reply(dict(error='Use localhost for admin settings.'),403)
+                if not ipaddress.ip_address(self.client_address[0]).is_loopback or (origin and urlparse(origin).netloc != self.headers.get('Host')):
+                    return self.reply(dict(error='Admin settings are available on this computer only.'),403)
+                admin_key = os.environ.get('ADMIN_KEY','')
+                if admin_key and not hmac.compare_digest(str(body.get('key','')),admin_key):
+                    return self.reply(dict(error='Invalid admin passcode.'),403)
+                if 'settings' in body:
+                    if not isinstance(body['settings'],dict):raise ValueError()
+                    try:proc = subprocess.run(['node',str(ROOT/'tools'/'admin_settings.mjs')],input=json.dumps(body['settings']),text=True,capture_output=True,timeout=15)
+                    except (OSError,subprocess.TimeoutExpired):return self.reply(dict(error='Settings validation is unavailable. Check that Node.js is installed.'),503)
+                    if proc.returncode:raise ValueError()
+                    settings=json.loads(proc.stdout)
+                    ADMIN_STORE.save(dict(code='settings',settings=settings))
+                    CONFIG_DATA['settings']=settings
+                return self.reply(dict(settings=CONFIG_DATA['settings']))
             if path=='/api/auction/create':return self.reply(AUCTION_SERVICE.create(body))
             if path=='/api/auction/join':return self.reply(AUCTION_SERVICE.join(body))
             if path=='/api/auction/act':return self.reply(AUCTION_SERVICE.act(body,self.token()))
@@ -249,4 +275,6 @@ if __name__=='__main__':
     try:
         with ThreadedTCPServer(('',PORT),Handler) as httpd:
             print(f'Serving Powerplay at http://localhost:{PORT}',flush=True);httpd.serve_forever()
-    finally:AUCTION_SERVICE.close()
+    finally:
+        AUCTION_SERVICE.close()
+        ADMIN_STORE.close()

@@ -1,4 +1,6 @@
-# Final local regression report
+# Earlier local regression report
+
+For the current admin, mobile, playback, and request-race changes, see [Local admin and gameplay stability release notes](LOCAL_GAMEPLAY_RELEASE_NOTES.md). The results below describe the earlier verification run.
 
 ## Match playback
 

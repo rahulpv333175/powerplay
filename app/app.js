@@ -588,7 +588,10 @@ function inspect(c, why = blockReason(c, lineup()), action = "pick", wait = null
 function openSheet(html, labelText, cls = "") {
   $sheet.innerHTML = `<div class="sheet-in ${cls}" role="dialog" aria-modal="true" aria-label="${esc(labelText)}">${html}</div>`;
   $sheet.hidden = false;
-  $sheet.querySelector("button")?.focus();
+  const dialog = $sheet.querySelector('.sheet-in');
+  dialog.tabIndex = -1;
+  dialog.focus({ preventScroll: true });
+  dialog.scrollTop = 0;
 }
 const closeSheet = () => { $sheet.hidden = true; $sheet.innerHTML = ""; };
 
@@ -663,10 +666,12 @@ function playback() {
   // shortcut: a rough win predictor (projected score against par or the target), not a fitted model; replace if it ever looks silly
   function prob() {
     const s = cur, left = s.wkts >= 10 ? 0 : 120 - s.legal, proj = s.score + left * 1.57 * Math.max(0.3, 1 - 0.07 * s.wkts * Math.sqrt(left / 120));
+    if (ended) return +(m.winner === inn[0].team);
     const bat = s === inn[0] ? 1 / (1 + Math.exp(-(proj - 188) / 25)) : ended || !left || s.score >= target() ? +(m.winner === s.team) : 1 / (1 + Math.exp(-(proj - target()) / (5 + left * 0.14)));
     return s === inn[0] ? bat : 1 - bat;
   }
-  function paint() {
+  function paint(animate = true) {
+    document.querySelector(".mc").classList.toggle("replay-static", !animate);
     const s = cur, o = inn[s === inn[0] ? 1 : 0], chasing = s === inn[1], left = 120 - s.legal, need = target() - s.score;
     const proj = Math.round(s.score + left * (0.5 * s.score / Math.max(1, s.legal) + 0.785));
     el("m-bug").style.cssText = `--a:${s.kit.a};--b:${s.kit.b}`;
@@ -689,16 +694,17 @@ function playback() {
       <div class="mc-ph">${[["Powerplay", 0, 6], ["Middle", 6, 15], ["Death", 15, 20]].map(([name, a, b]) => { const part = t.bars.slice(a, b); return `<span>${name} <b class="num">${part.length ? `${part.reduce((x, o) => x + o.runs, 0)}/${part.reduce((x, o) => x + o.wk, 0)}` : "–"}</b></span>`; }).join("")}</div>`).join("")}`;
     el("feed").innerHTML = lines.slice(0, 5).map(x => `<div>${esc(x)}</div>`).join("");
   }
-  function finish() {
+  function finish(animate = true) {
+    const firstFinish = !ended;
     clearTimeout(ticker); ticker = null;
     while (k < events.length) apply(events[k++]);
     ended = state.watchDone = true;
     flash = { big: m.winner === state.name ? "YOU WIN" : `${label(m.winner)} WIN`, sub: m.result.replace(m.winner, label(m.winner)), cls: m.winner === state.name ? "six" : "brk" };
-    paint();
+    paint(animate && firstFinish);
     el("pause-match").hidden = el("skip").hidden = el("speed").hidden = true;
     const v = el("verdict");
     v.hidden = false;
-    v.className = "verdict rise " + (m.winner === state.name ? "win" : "");
+    v.className = "verdict " + (animate && firstFinish ? "rise " : "") + (m.winner === state.name ? "win" : "");
     v.innerHTML = `<p class="muted">Player of the match: ${esc(m.playerOfMatch.name)}</p>
       <div class="row" style="justify-content:center"><button class="btn primary big" data-action="after-match">Continue</button><button class="btn" data-action="why" data-watch="1">${icon("question")} ${whyLabel(state.watch)}</button><button class="btn" data-action="scorecard" data-watch="1">${icon("list-numbers")} Scorecard</button>
         <button class="btn ghost" data-action="view-summary">${icon("television-simple")} Summary</button><button class="btn ghost" data-action="view-post">${icon("chat-circle-text")} Post</button></div>`;
@@ -715,7 +721,7 @@ function playback() {
     ticker = setTimeout(step, (wait + (cur.overDone ? 300 : 0)) * SPEEDS[state.speed ?? 1][1]);
   };
   resumePlayback = () => { if (!state.watchDone && !state.matchPaused && !ticker) ticker = setTimeout(step, 900); };
-  redrawPlayback = () => { if (state.watchDone) finish(); else { paint(); resumePlayback(); } };
+  redrawPlayback = () => { if (state.watchDone) finish(false); else { paint(false); resumePlayback(); } };
   resumePlayback();
 }
 
@@ -747,12 +753,12 @@ function playOne() {
 }
 const actions = {
   home() { state.screen = "home"; },
-  auction() { state.screen = "auction"; auction?.actions?.auction?.(); },
+  auction() { online?.actions?.["o-exit"]?.(); state.screen = "auction"; auction?.actions?.auction?.(); },
   "matchday-select"(el) {
     state.viewDay = el.dataset.day === "playoffs" ? "playoffs" : +el.dataset.day;
   },
-  resume() { const o = state.o; state = load(); state.o ??= o; if (state.screen === "match") state.screen = "season"; if (state.screen === "season") buildSeason(); },
-  new() { state = { screen: "draft", picks: [], slots: emptyLineup(), used: [], rerolls: REROLLS, filter: "all", o: state.o, speed: state.speed }; actions.dealPack(); },
+  resume() { const saved = load(); if (!saved) return false; online?.actions?.["o-exit"]?.(); const o = state.o; state = saved; state.o ??= o; if (state.screen === "match") state.screen = "season"; if (state.screen === "season") buildSeason(); },
+  new() { online?.actions?.["o-exit"]?.(); state = { screen: "draft", picks: [], slots: emptyLineup(), used: [], rerolls: REROLLS, filter: "all", o: state.o, speed: state.speed }; actions.dealPack(); },
   dealPack() { const p = deal(allPacks, state.used, lineup()); Object.assign(state, { pack: p.id, filter: "all", fstyle: null, reveal: true }); state.used.push(p.id); },
   reroll() { if (state.rerolls) { state.rerolls--; actions.dealPack(); } },
   filter(el) { state.filter = el.dataset.f; },
@@ -980,8 +986,9 @@ document.addEventListener("input", e => {   // the player search filters as you 
   if (e.target.id === "p-q") { state.pq = e.target.value; document.getElementById("p-grid").innerHTML = playerGrid(); }
 });
 addEventListener("hashchange", () => {
+  if (location.hash === "#admin" && admin) { admin.actions["admin-open"](); render(); }
   if (/^#room-[A-Za-z]{5}$/.test(location.hash) && online && !online.active) { state.screen = "online"; render(); }
-  if (/^#auction/i.test(location.hash)) { state.screen = "auction"; auction?.actions?.auction?.(); render(); }
+  if (/^#auction/i.test(location.hash)) { actions.auction(); render(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$sheet.hidden) closeSheet(); });
 document.addEventListener("change", e => { if (e.target.matches("[data-matchday-select]")) { state.viewDay = ["playoffs", "final"].includes(e.target.value) ? e.target.value : Number(e.target.value); render(); } if (e.target.id === "team-name") state.name = e.target.value.trim().slice(0, 24) || "My XI"; });
@@ -1006,10 +1013,11 @@ try {
   appReady = true;
   document.querySelectorAll('header button[disabled]').forEach(button=>button.disabled=false);
   online.arrive();   // back from Google or an email sign-in link
+  if (location.hash === "#admin") admin.actions["admin-open"]();
   const invite = (location.hash.match(/^#room-([A-Za-z]{5})$/) ?? [])[1]?.toUpperCase();
-  if (/^#auction/i.test(location.hash)) { state.screen = "auction"; auction?.actions?.auction?.(); }
+  if (/^#auction/i.test(location.hash)) actions.auction();
   if (invite && state.o?.code && state.o.code !== invite) delete state.o.code;   // an invite to another room wins over one remembered from before
-  if (state.o?.code || invite) { state.screen = "online"; online.resume(); }   // a refresh, or an invite link
+  if ((state.o?.code || invite) && location.hash !== "#admin") { state.screen = "online"; online.resume(); }   // a refresh, or an invite link
   render();
 } catch (err) {
   $app.innerHTML = `<p class="loading">Rain delay: the game data would not load. ${esc(err.message)}</p>`;

@@ -192,7 +192,7 @@
 /* The Live Auction Room */
 .auction-stage {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 20px;
   max-width: 1140px;
   margin: 0 auto;
@@ -949,14 +949,14 @@
    ========================================================================== */
 .mp-lobby-grid {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 20px;
   margin-top: 14px;
 }
 
 @media (max-width: 860px) {
   .mp-lobby-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1445,4 +1445,22 @@ body:has(#auction-root) .dock,
   }
   .auction-stage { padding-bottom: 310px; }
   .auction-stage .bidding-controls { max-height: 45dvh; overflow-y: auto; }
+}
+
+/* Let lobby content shrink inside the phone viewport rather than being clipped. */
+.auction-hub { width: 100%; min-width: 0; }
+.mp-lobby-grid > *, .mp-lobby-grid .podium-box { min-width: 0; }
+@media (max-width: 600px) {
+  .auction-hub { padding-inline: 0; }
+  .auction-hub .auction-badge { white-space: normal; overflow-wrap: anywhere; }
+  .mp-lobby-grid .row { min-width: 0; }
+}
+
+@media (max-width: 600px) {
+  .auction-hub .auction-badge { display: block; }
+  .auction-hub .auction-badge b, .auction-hub .auction-badge span { white-space: nowrap; }
+  .mp-lobby-teams-grid { grid-template-columns: minmax(0, 1fr); }
+  .mp-lobby-team-card { min-width: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr); }
+  .mp-card-badge-wrap { grid-column: 2; min-width: 0; }
+  .mp-card-badge-wrap .badge { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }

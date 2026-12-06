@@ -1,2 +1,3 @@
 PASS: watched matches persist progress and final-season awards survive refresh without duplicate trophies
 PASS: elimination never auto-skips rounds; Play can watch a fixture without your own team
+PASS: new draft, saved solo season and auction detach background room updates without losing the session

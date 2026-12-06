@@ -47,3 +47,15 @@ assert.equal(context.state.played,1);
 assert.equal(context.state.screen,'match','A manager can watch the next fixture even after elimination or during a bye');
 assert.equal(context.state.watch,neutral);
 console.log('PASS: elimination never auto-skips rounds; Play can watch a fixture without your own team');
+
+let detached=0;
+context.online.actions={'o-exit'(){detached++;delete context.state.o.code;}};
+Object.assign(context,{emptyLineup:()=>Array(12).fill(null),REROLLS:3,allPacks:[],lineup:()=>[],deal:()=>({id:'test-pack'})});
+for(const action of ['resume','new','auction']) {
+  context.state.o={token:'local-session',code:'ROOM'};
+  vm.runInContext(`actions.${action}();`,context);
+  assert.equal(context.state.o.code,undefined,`${action} must detach room updates before changing solo state`);
+  assert.equal(context.state.o.token,'local-session','Switching modes preserves the local session');
+}
+assert.equal(detached,3);
+console.log('PASS: new draft, saved solo season and auction detach background room updates without losing the session');

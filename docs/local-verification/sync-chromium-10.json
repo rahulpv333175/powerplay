@@ -5,12 +5,12 @@
   "matches": 74,
   "firstRoundSharedFixtures": 5,
   "oneMatchToPlaybackSeconds": {
-    "min": 0.223,
-    "max": 1.363
+    "min": 0.163,
+    "max": 1.553
   },
   "batchSimulationSeconds": {
-    "min": 0.693,
-    "max": 2.583
+    "min": 1.09,
+    "max": 4.321
   },
   "errors": [],
   "expectedErrors": [

@@ -8,7 +8,7 @@ export function createOnline(ctx) {
   const { data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post: matchPost, chemLine, badge, traits, cabinet, tray, slotRow, placed, clubCrest, balanceReport, styleNudge } = ctx;
   const club = () => ctx.club();
   const GOOGLE = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;   // Google's own mark, as its sign-in branding asks
-  let room = null, stream = null, error = "", copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", simulation = null, connection = "", chatOpen = false, chatRead = 0, tradeChoice = {};
+  let room = null, stream = null, error = "", copied = false, mode = "h2h", typed = null, swapFrom = null, planTab = "home", myRooms = [], note = "", scoutOpp = null, allRooms = false, bowlTab = "", simulation = null, connection = "", chatOpen = false, chatRead = 0, tradeChoice = {}, entering = false, enteredCode = "";
   // the ways to play; the server (MODES in server/rooms.mjs) enforces the sizes
   const MODES = [["h2h", "sword", "Head to head", "1 v 1", "Two of you, one draft, best of five. No excuses and no net run rate."],
     ["mini", "users-three", "Mini league", "2 to 4 players", "Four teams, home and away, then a final. All-time XIs fill any empty chairs."],
@@ -73,10 +73,10 @@ export function createOnline(ctx) {
   const pendingActions = new Set();
   const act = action => {
     const code = o().code, key = code + JSON.stringify(action);
-    if (pendingActions.has(key)) return Promise.resolve();
+    if (pendingActions.has(key)) return Promise.resolve(false);
     pendingActions.add(key);
     return post(`/api/rooms/${code}/act`, { token: o().token, action })
-      .then(() => { error = ""; }).catch(e => { error = e.message; render(); })
+      .then(() => { if (o()?.code === code) error = ""; return true; }).catch(e => { if (o()?.code === code) { error = e.message; render(); } return false; })
       .finally(() => pendingActions.delete(key));
   };
 
@@ -108,6 +108,7 @@ export function createOnline(ctx) {
     Object.assign(data.cards,next.cards||{});
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
+    const phaseChanged = room && next.phase !== room.phase;
     if (next.closed) {   // the host called the room off
       note = next.by === me()?.name ? `You closed room ${next.code}.` : next.by ? `${next.by} closed room ${next.code}.` : `Room ${next.code} was closed.`;
       leave(); loadProfile(); if (st().screen === "match") st().screen = "online";
@@ -117,7 +118,7 @@ export function createOnline(ctx) {
     if (room.me?.team) st().name = room.me.team;   // so results are drawn from this player's side
     // Broadcasts update the room, never replace a match being watched on this phone.
     chat();
-    if (st().screen === "online") render();        // never redraw under someone watching a match
+    if (st().screen === "online") { render(); if (phaseChanged) scrollTo({ top: 0 }); }        // never redraw under someone watching a match
   }
 
   async function playNext(all = false) {
@@ -177,15 +178,23 @@ export function createOnline(ctx) {
     post(`/api/rooms/${o().code}/act`, { token: o().token, action: { type: "say", text } }).catch(err => { $say.value = text; error = err.message; render(); });
   });
   async function enter(joinCode) {
+    if (entering) return;
     const name = document.getElementById("o-name").value.trim();
     if (!name) { error = "Enter your name first."; return render(); }
+    const owner = st(), selectedMode = mode;
+    const current = () => st() === owner && st().screen === "online";
+    entering = true; typed = name; enteredCode = joinCode ?? ""; error = ""; render();
     try {
       if (o()?.name !== name || !o()?.token) await session(name);
-      o().code = joinCode ? (await post(`/api/rooms/${encodeURIComponent(joinCode)}/join`, { token: o().token })).code : (await post("/api/rooms", { token: o().token, mode })).code;
+      if (!current()) return;
+      const joined = joinCode ? (await post(`/api/rooms/${encodeURIComponent(joinCode)}/join`, { token: o().token })).code : (await post("/api/rooms", { token: o().token, mode: selectedMode })).code;
+      if (!current()) return;
+      o().code = joined;
       error = ""; history.replaceState(null, "", location.pathname);
       connect();
-    } catch (e) { error = e.message; }
-    render();
+    } catch (e) { if (current()) error = e.message; }
+    finally { entering = false; }
+    if (current()) render();
   }
 
   // ---------- account: guest by default, Google or email to keep the profile ----------
@@ -193,6 +202,7 @@ export function createOnline(ctx) {
   async function accountSheet(note = "", extra = "") {
     const close = `<button class="btn icon ghost" data-action="close-sheet" aria-label="Close account">${icon("x")}</button>`;
     openSheet(`<div class="row between"><h2>Account</h2>${close}</div><p class="muted">One moment…</p>`, "Account");
+    const dialog = document.querySelector("#sheet .sheet-in");
     let body;
     try {
       if (!(await auth.enabled())) body = '<div class="panel stack"><h3>Player Profile</h3><p class="muted">You are playing with display names. Your franchise settings, match records, and multiplayer data are saved locally on this device.</p></div>';
@@ -209,10 +219,10 @@ export function createOnline(ctx) {
             <div class="row"><button class="btn ghost" data-action="acct-signout">${icon("sign-out")} Sign out</button></div>`;
       }
     } catch (e) { body = `<p class="chip warn" role="alert">${icon("warning")} ${esc(e.message)}</p>`; }
-    if ($open()) openSheet(`<div class="row between"><h2>Account</h2>${close}</div>${note ? `<p class="chip ok">${icon("check")} ${esc(note)}</p>` : ""}${extra}${body}
+    if ($open(dialog)) openSheet(`<div class="row between"><h2>Account</h2>${close}</div>${note ? `<p class="chip ok">${icon("check")} ${esc(note)}</p>` : ""}${extra}${body}
       ${o()?.admin || location.hash === "#admin" ? `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-action="admin-open" style="min-height:40px;padding:0 14px;font-size:13px">${icon("gear-six")} Admin</button></div>` : ""}`, "Account");
   }
-  const $open = () => !document.getElementById("sheet").hidden;
+  const $open = dialog => !document.getElementById("sheet").hidden && (!dialog || document.querySelector("#sheet .sheet-in") === dialog);
   // Signing in to a profile that already exists would leave this device's guest games behind. Before leaving for Google
   // the guest's sign-in is noted; on the way back the server is shown both sign-ins and moves the guest's games across.
   const CARRY = "powerplay-carry";
@@ -244,7 +254,7 @@ export function createOnline(ctx) {
         : room.phase === "lineup" ? p.ready ? "Lineup ready" : "Preparing lineup"
         : room.phase === "season" || room.phase === "done" ? room.season?.done && p.seasonStep >= progress ? "Season finished" : p.seasonStep < progress ? `${progress - p.seasonStep} matchday${progress - p.seasonStep === 1 ? "" : "s"} behind` : `Up to date · ${p.seasonStep} matchdays`
         : p.id === room.host ? "Host" : "In the lobby";
-      return `<div class="srow"><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Disconnected"}"></span><span class="who"><b>${esc(p.name)}${p.id === room.you ? " (you)" : ""}${p.id === room.host ? " · host" : ""}</b><span>${state}${p.online ? " · Connected" : " · Away"}</span></span>
+      return `<div class="srow manager-row"><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Disconnected"}"></span><span class="who"><b title="${esc(p.name)}">${esc(p.name)}</b><span>${p.id === room.you ? "You · " : ""}${p.id === room.host ? "Host · " : ""}${state}${p.online ? " · Connected" : " · Away"}</span></span>
         ${p.id === room.you && p.aiControl ? `<button class="btn ghost small" data-action="o-reclaim" data-id="${esc(p.id)}">Reclaim control</button>` : room.host === room.you && p.id !== room.you && room.phase === "draft" && !room.auctionCode ? `<button class="btn ghost small" data-action="o-kick" data-id="${esc(p.id)}">Kick</button>` : ""}
         ${room.host === room.you && !p.online && !p.aiControl && ["draft", "lineup"].includes(room.phase) ? `<button class="btn ghost small" data-action="o-takeover" data-id="${esc(p.id)}">AI takeover</button>` : ""}</div>`;
     }).join("")}</div>${room.phase === "draft" ? `<p class="muted">${room.draft.turn === room.you ? "Your turn to draft." : `Waiting for ${esc(nameOf(room.draft.turn))} to pick.`}</p>` : room.phase === "lineup" ? `<p class="muted">${room.players.filter(p => p.ready).length} of ${room.players.length} managers ready.</p>` : ""}</div>`;
@@ -278,7 +288,7 @@ export function createOnline(ctx) {
         <div class="turnbar mine" role="status"><div><small>Room code</small><b>${esc(code.toUpperCase())}</b></div>${icon("users-three")}</div>
         ${who}<input id="o-code" type="hidden" value="${esc(code.toUpperCase())}">
         ${banner()}
-        <div class="row"><button class="btn primary big" data-action="o-join">${icon("sign-in")} Join the room</button></div>
+        <div class="row"><button class="btn primary big" data-action="o-join" ${entering ? "disabled" : ""}>${icon("sign-in")} Join the room</button></div>
         <p class="muted" style="font-size:13px">Not what you wanted? <button class="link" data-action="o-own">Start your own room instead</button></p></section>`;
       return `<section class="stack">
         <h1>Multi<em>player</em></h1>
@@ -287,11 +297,11 @@ export function createOnline(ctx) {
         ${note ? `<p class="chip ok" role="status">${icon("check")} ${esc(note)}</p>` : ""}${banner()}
         <h3>Start a room</h3>
         <div class="modes" role="group" aria-label="Game mode">${MODES.map(([k, ic, name, size, text]) => `<button class="mode" data-action="o-mode" data-m="${k}" aria-pressed="${k === mode}">${icon(ic)}<b>${name}</b><span class="tag">${size}</span><span>${text}</span></button>`).join("")}</div>
-        <div class="row"><button class="btn primary big" data-action="o-create">${icon("plus")} Create room</button><span class="muted">${MODES.find(x => x[0] === mode)[2]}</span></div>
+        <div class="row"><button class="btn primary big" data-action="o-create" ${entering ? "disabled" : ""}>${icon("plus")} Create room</button><span class="muted">${MODES.find(x => x[0] === mode)[2]}</span></div>
         ${roomList()}
         <div class="panel stack"><h3>Got a room code?</h3>
-          <div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 160px">Room code<input id="o-code" maxlength="5" autocapitalize="characters" autocomplete="off"></label>
-            <button class="btn primary" data-action="o-join">${icon("sign-in")} Join room</button></div></div>
+          <div class="row room-code-row" style="align-items:flex-end"><label class="field" style="flex:1 1 160px">Room code<input id="o-code" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(enteredCode)}"></label>
+            <button class="btn primary" data-action="o-join" ${entering ? "disabled" : ""}>${icon("sign-in")} Join room</button></div></div>
         ${profile?.accounts ? `<div class="panel stack"><div class="row between"><h3>Your profile</h3><button class="btn ghost" data-action="account" style="min-height:40px;padding:0 14px;font-size:13px">${icon("user-circle")} Account</button></div>
           <div class="kpis"><div class="kpi"><b>${profile.rooms}</b><span>Rooms finished</span></div><div class="kpi"><b>${profile.titles}</b><span>Titles with friends</span></div>
             <div class="kpi"><b>${profile.won}–${profile.lost}</b><span>Won–lost</span></div><div class="kpi"><b>${profile.solo?.titles ?? 0}</b><span>Solo titles in ${profile.solo?.seasons ?? 0}</span></div></div>
@@ -305,8 +315,8 @@ export function createOnline(ctx) {
         <h3>${esc(room.modeName)} · room code</h3><h1 class="code">${room.code}</h1>
         <div class="row"><button class="btn" data-action="o-copy">${icon(copied ? "check" : "link")} ${copied ? "Link copied" : "Copy invite link"}</button></div>
         <div class="panel stack"><h3>In the room · ${room.players.length} of ${room.max}</h3>
-          <div class="sheetlist">${room.players.map((p, i) => `<div class="srow"><span class="pos num">${i + 1}</span><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Away"}"></span>
-            <span class="who"><b>${esc(p.name)}${p.id === room.you ? " (you)" : ""}</b><span>${p.id === room.host ? "Host" : "Player"}</span></span><span class="here ${p.online ? "on" : ""}">${p.online ? "Here now" : "Away"}</span></div>`).join("")}</div></div>
+          <div class="sheetlist">${room.players.map((p, i) => `<div class="srow lobby-member"><span class="pos num">${i + 1}</span><span class="dot ${p.online ? "on" : ""}" title="${p.online ? "Connected" : "Away"}"></span>
+            <span class="who"><b title="${esc(p.name)}">${esc(p.name)}${p.id === room.you ? " (you)" : ""}</b><span>${p.id === room.host ? "Host" : "Player"} · ${p.online ? "Here now" : "Away"}</span></span></div>`).join("")}</div></div>
         ${(() => { const others = room.players.filter(p => p.id !== room.you), names = others.map(p => esc(p.name)).join(", "), boss = room.players.find(p => p.id === room.host);
           return !others.length ? "" : `<div class="turnbar ${host ? "mine" : ""}" role="status"><div><small>${host ? (others.every(p => !p.online) ? "Not here yet" : `${others.length === 1 ? "Your opponent is" : `${others.length} players are`} in`) : "You're in the room"}</small>
             <b>${host ? (others.every(p => !p.online) ? `Waiting for ${names} to come over` : `${names} ${others.length === 1 ? "has" : "have"} joined`) : boss.online ? `${esc(boss.name)} is here too` : `${esc(boss.name)} has stepped away`}</b></div></div>`; })()}
@@ -336,7 +346,7 @@ export function createOnline(ctx) {
         <div class="cards">${avail.map((c, i) => playerCard(c, { i, why: blockReason(c, squad), action: "o-inspect" })).join("")}</div>
         ${d.taken.length ? `<p class="muted" style="font-size:14px">Taken this round: ${d.taken.map(t => `${esc(data.cards[t.key].name)} (${esc(nameOf(t.by))}${t.auto ? ", on the clock" : ""})`).join(", ")}</p>` : ""}
         <div class="panel stack"><h3>The room</h3><div class="sheetlist">${room.players.map(p => { const cs = p.picks.map(card), avg = cs.length ? Math.round(cs.reduce((s, c) => s + c.overall, 0) / cs.length) : "–";
-          return `<button class="srow" data-action="o-roster" data-id="${p.id}" aria-label="See ${esc(p.name)}'s picks"><span class="pos num">${p.picks.length}</span><span class="ovr">${avg}</span><span class="who"><b>${esc(p.name)}${p.id === room.you ? " (you)" : ""}</b>
+          return `<button class="srow draft-member" data-action="o-roster" data-id="${p.id}" aria-label="See ${esc(p.name)}'s picks"><span class="pos num">${p.picks.length}</span><span class="ovr">${avg}</span><span class="who"><b title="${esc(p.name)}">${esc(p.name)}${p.id === room.you ? " (you)" : ""}</b>
             <span>${cs.slice(-3).reverse().map(c => esc(nameParts(c.name)[1])).join(", ") || "No picks yet"}</span></span><span class="dot ${p.online ? "on" : ""}"></span></button>`; }).join("")}</div>
           <p class="muted" style="font-size:13px">Tap a player to snoop on every pick they have made.</p></div>
       </section>${draftAside(squad)}</div>
@@ -442,7 +452,7 @@ export function createOnline(ctx) {
     if (!room) return `<p class="loading">Joining room ${esc(o().code)}…</p>`;
     const early = ["lobby", "draft", "lineup"].includes(room.phase);
     return `${connection ? `<p class="chip warn" role="status">${esc(connection)}</p>` : ''}<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
-      <span class="row">${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}<button class="btn ghost" data-action="o-sync">Sync room</button></span></div>${early || room.phase === "season" ? managerStatus() : ""}${views[room.phase]()}`;
+      ${early ? `<button class="btn ghost mobile-chat" data-action="o-chat">${icon("chat-circle-dots")} Chat</button>` : ""}<span class="row">${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}<button class="btn ghost" data-action="o-sync">Sync room</button></span></div>${early || room.phase === "season" ? managerStatus() : ""}${views[room.phase]()}`;
   }
 
   // ---------- requests ----------
@@ -452,7 +462,7 @@ export function createOnline(ctx) {
     "o-create"() { enter(null); return false; },
     "o-join"() { const code = document.getElementById("o-code").value.trim().toUpperCase(); if (code.length !== 5) { error = "A room code has five letters."; return; } enter(code); return false; },
     "o-start"() { act({ type: "start" }); return false; },
-    "o-leave"() { act({ type: "leave" }).then(() => { leave(); unhash(); render(); }); return false; },
+    "o-leave"() { const code = o().code; act({ type: "leave" }).then(ok => { if (ok && o()?.code === code) { leave(); unhash(); render(); } }); return false; },
     "o-exit"() { leave(); unhash(); st().screen = "home"; },
     "o-copy"() {
       const link = `${location.origin}/join/${room.code}`;   // its own address, so chat apps show the invite preview rather than the home page's
@@ -506,14 +516,15 @@ export function createOnline(ctx) {
     "o-match-history"() {
       const code = room.code;
       openSheet('<p class="muted">Fetching your played matches…</p>', 'Your played matches');
+      const dialog = document.querySelector('#sheet .sheet-in');
       post(`/api/rooms/${code}/matches`, {token:o().token}).then(result => {
-        if (o()?.code !== code) return;
+        if (o()?.code !== code || !$open(dialog)) return;
         const matches = result.matches;
         openSheet(matches.length ? `<label class="field">Results by matchday<select id="o-history-day" aria-label="Select matchday">${[...new Set(matches.map(m => m.stage))].map(stage => `<option>${esc(stage)}</option>`).join("")}</select></label>` + matches.map((m,i) => `<div class="panel history-match" data-stage="${esc(m.stage)}"><b>${esc(m.stage)}</b> · ${esc(m.result)}<button class="btn" data-action="o-history-scorecard" data-i="${i}">Scorecard</button><button class="btn" data-action="o-history-watch" data-i="${i}">Watch match</button></div>`).join('') : '<p>No matches played yet.</p>', 'Your played matches');
         historyMatches = matches;
         const select = document.getElementById('o-history-day');
         if (select) { select.value = matches.at(-1).stage; filterHistory(select.value); }
-      }, e => { if(o()?.code === code) openSheet(`<p role="alert">${esc(e.message)}</p>`, 'Your played matches'); });
+      }, e => { if(o()?.code === code && $open(dialog)) openSheet(`<p role="alert">${esc(e.message)}</p>`, 'Your played matches'); });
       return false;
     },
     "o-history-scorecard"(el) { const match = historyMatches[+el.dataset.i]; if (match) openSheet(scorecard(match), "Scorecard"); return false; },
@@ -524,7 +535,8 @@ export function createOnline(ctx) {
     "o-chat"() { chatOpen = !chatOpen; chat(); if (chatOpen) { $log.scrollTop = $log.scrollHeight; $say.focus(); } return false; },
     "o-review"() {   // the server sends every match your side played; the review is worked out here
       openSheet(`<p class="muted">Going back through the scorecards…</p>`, "Review");
-      post(`/api/rooms/${o().code}/matches`, { token: o().token }).then(r => reviewSheet(r.matches), e => openSheet(`<p class="chip warn" role="alert">${icon("warning")} ${esc(e.message)}</p><div class="row"><button class="btn ghost" data-action="close-sheet">Close</button></div>`, "Review"));
+      const code = o().code, dialog = document.querySelector('#sheet .sheet-in');
+      post(`/api/rooms/${code}/matches`, { token: o().token }).then(r => { if (o()?.code === code && $open(dialog)) reviewSheet(r.matches); }, e => { if (o()?.code === code && $open(dialog)) openSheet(`<p class="chip warn" role="alert">${icon("warning")} ${esc(e.message)}</p><div class="row"><button class="btn ghost" data-action="close-sheet">Close</button></div>`, "Review"); });
       return false;
     },
     "o-own"() { history.replaceState(null, "", location.pathname); error = ""; },

@@ -1,0 +1,357 @@
+{
+  "date": "2026-12-06",
+  "baselineCommit": "b60e80fbffb75f48575aa402ac0eb9b6eb3118a8",
+  "rawMatrix": "results.json",
+  "effectivePassedGroups": 25,
+  "totalGroups": 25,
+  "pythonCases": 120,
+  "groups": [
+    {
+      "name": "test_admin_http.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_admin_http.py"
+      ],
+      "exitCode": 0,
+      "seconds": 38.983,
+      "tests": 1,
+      "log": "test_admin_http.py.log"
+    },
+    {
+      "name": "test_positions.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_positions.py"
+      ],
+      "exitCode": 0,
+      "seconds": 0.573,
+      "tests": 5,
+      "log": "test_positions.py.log"
+    },
+    {
+      "name": "auction_2026_server.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/auction_2026_server.py"
+      ],
+      "exitCode": 0,
+      "seconds": 8.832,
+      "tests": 40,
+      "log": "auction_2026_server.py.log"
+    },
+    {
+      "name": "test_auction_http.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_auction_http.py"
+      ],
+      "exitCode": 0,
+      "seconds": 4.457,
+      "tests": 4,
+      "log": "test_auction_http.py.log"
+    },
+    {
+      "name": "test_online_http.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_online_http.py"
+      ],
+      "exitCode": 0,
+      "seconds": 1.709,
+      "tests": 1,
+      "log": "test_online_http.py.log"
+    },
+    {
+      "name": "test_online_service.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_online_service.py"
+      ],
+      "exitCode": 0,
+      "seconds": 5.194,
+      "tests": 9,
+      "log": "test_online_service.py.log"
+    },
+    {
+      "name": "test_parallel_simulation.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_parallel_simulation.py"
+      ],
+      "exitCode": 0,
+      "seconds": 44.835,
+      "tests": 15,
+      "log": "test_parallel_simulation.py.log"
+    },
+    {
+      "name": "test_ratings.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_ratings.py"
+      ],
+      "exitCode": 0,
+      "seconds": 0.616,
+      "tests": 18,
+      "log": "test_ratings.py.log"
+    },
+    {
+      "name": "test_card_stats.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_card_stats.py"
+      ],
+      "exitCode": 0,
+      "seconds": 0.183,
+      "tests": 2,
+      "log": "test_card_stats.py.log"
+    },
+    {
+      "name": "test_stabilization.py",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/test_stabilization.py"
+      ],
+      "exitCode": 0,
+      "seconds": 134.69,
+      "tests": 25,
+      "log": "test_stabilization.py.log"
+    },
+    {
+      "name": "rating-audit",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tools/audit_ratings.py"
+      ],
+      "exitCode": 0,
+      "seconds": 0.407,
+      "tests": null,
+      "log": "rating-audit.log"
+    },
+    {
+      "name": "auction-2026.mjs",
+      "command": [
+        "node",
+        "tests/auction-2026.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 2.531,
+      "tests": null,
+      "log": "auction-2026.mjs.log"
+    },
+    {
+      "name": "auction-sets.mjs",
+      "command": [
+        "node",
+        "tests/auction-sets.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.616,
+      "tests": null,
+      "log": "auction-sets.mjs.log"
+    },
+    {
+      "name": "card-stats.mjs",
+      "command": [
+        "node",
+        "tests/card-stats.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.264,
+      "tests": null,
+      "log": "card-stats.mjs.log"
+    },
+    {
+      "name": "franchise-theme.mjs",
+      "command": [
+        "node",
+        "tests/franchise-theme.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.09,
+      "tests": null,
+      "log": "franchise-theme.mjs.log"
+    },
+    {
+      "name": "positions.mjs",
+      "command": [
+        "node",
+        "tests/positions.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.362,
+      "tests": null,
+      "log": "positions.mjs.log"
+    },
+    {
+      "name": "simulation.mjs",
+      "command": [
+        "node",
+        "tests/simulation.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.711,
+      "tests": null,
+      "log": "simulation.mjs.log"
+    },
+    {
+      "name": "season-statistics.mjs",
+      "command": [
+        "node",
+        "tests/season-statistics.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.187,
+      "tests": null,
+      "log": "season-statistics.mjs.log"
+    },
+    {
+      "name": "solo-save.mjs",
+      "command": [
+        "node",
+        "tests/solo-save.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 0.088,
+      "tests": null,
+      "log": "solo-save.mjs.log"
+    },
+    {
+      "name": "simulation-calibration.mjs",
+      "command": [
+        "node",
+        "tests/simulation-calibration.mjs",
+        "--check"
+      ],
+      "exitCode": 0,
+      "seconds": 0.75,
+      "tests": null,
+      "log": "simulation-calibration.mjs.log"
+    },
+    {
+      "name": "stabilization.mjs",
+      "command": [
+        "node",
+        "tests/stabilization.mjs"
+      ],
+      "exitCode": 0,
+      "seconds": 1.681,
+      "tests": null,
+      "log": "stabilization.mjs.log"
+    },
+    {
+      "name": "browser-chromium",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py"
+      ],
+      "exitCode": 0,
+      "seconds": 172.456,
+      "tests": null,
+      "log": "browser-chromium.log"
+    },
+    {
+      "name": "browser-firefox",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py"
+      ],
+      "exitCode": 0,
+      "seconds": null,
+      "tests": null,
+      "log": "browser-firefox-host.log",
+      "initialAttempt": {
+        "name": "browser-firefox",
+        "command": [
+          "-B",
+          "-X",
+          "utf8",
+          "tests/browser_flows.py"
+        ],
+        "exitCode": 1,
+        "seconds": 2.934,
+        "tests": null,
+        "log": "browser-firefox.log"
+      },
+      "executionEnvironment": "Windows host outside sandbox; temporary local server and browser profile",
+      "retryReason": "Firefox cannot initialize its Windows registry profile inside the sandbox"
+    },
+    {
+      "name": "browser-webkit",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_flows.py"
+      ],
+      "exitCode": 0,
+      "seconds": 232.434,
+      "tests": null,
+      "log": "browser-webkit.log"
+    },
+    {
+      "name": "browser-sync-chromium",
+      "command": [
+        "-B",
+        "-X",
+        "utf8",
+        "tests/browser_sync.py"
+      ],
+      "exitCode": 0,
+      "seconds": 28.636,
+      "tests": null,
+      "log": "browser-sync-chromium.log"
+    }
+  ],
+  "concurrency": {
+    "browser": "chromium",
+    "users": 10,
+    "passed": true,
+    "matches": 74,
+    "firstRoundSharedFixtures": 5,
+    "oneMatchToPlaybackSeconds": {
+      "min": 0.163,
+      "max": 1.553
+    },
+    "batchSimulationSeconds": {
+      "min": 1.09,
+      "max": 4.321
+    },
+    "errors": [],
+    "expectedErrors": [
+      "Deliberately aborted one committed simulation response",
+      "Expected request failure: net::ERR_ABORTED"
+    ],
+    "champion": "Mumbai Indians"
+  },
+  "literalButtonActions": 163,
+  "unverified": [
+    "Physical mobile devices and real mobile networks",
+    "Sign-in providers, production database and Render deployment"
+  ]
+}

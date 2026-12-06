@@ -11,6 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: python -B -X utf8 tests/test_admin_http.py
       - run: python -B -X utf8 tests/auction_2026_server.py
       - run: python -B -X utf8 tests/test_auction_http.py
       - run: python -B -X utf8 tests/test_online_http.py
