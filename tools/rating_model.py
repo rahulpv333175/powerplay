@@ -1,4 +1,4 @@
-"""Powerplay Player Rating Engine (powerplay-ovr-v6).
+"""Powerplay Player Rating Engine (powerplay-ovr-v7).
 
 Role-aware, era-aware, context-adjusted IPL rating engine with separate
 evaluation contexts for historical season cards (season-first) and pre-auction
@@ -10,12 +10,12 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
-MODEL_VERSION = "powerplay-ovr-v6"
+MODEL_VERSION = "powerplay-ovr-v7"
 RATING_METHOD = (
     "Era-normalized, context-adjusted ball-by-ball expected-impact model blended "
     "with Bayesian-shrunk role-specific rates. Historical cards prioritize the target "
     "season (85%+ when volume >= 100 balls) while auction ratings use multi-season "
-    "recency decay (50/25/15/6/4) with zero future-data leakage. Sustained target-season batting output receives a gameplay contribution floor, capped at 87."
+    "recency decay (50/25/15/6/4) with zero future-data leakage. Sustained target-season batting output receives a gameplay contribution floor, capped at 87 before monotonic batting-scale calibration (up to 5 points)."
 )
 
 AUCTION_RECENCY_WEIGHTS = {0: 0.50, 1: 0.25, 2: 0.15, 3: 0.06, 4: 0.04}
@@ -156,6 +156,9 @@ def _score_batting(evidence, pid, year, context="season"):
         relative_sr = (100 * runs / balls) / max(1, era_map.get(year, {}).get("sr", 132))
         contribution = 70 + min(12, max(0, season_avg - 20) * 0.4) + min(5, max(0, relative_sr - 0.9) * 20)
         score = max(score, min(87, contribution))
+
+    # Match the batting upper tail to bowling without changing performance ordering.
+    score += min(5.0, max(0.0, (score - 65.0) * 0.2))
 
     grade_val = _clamp(score, 40, 99)
     spread = max(1, round(7.0 * (1.0 - reliability) + 1.5))

@@ -3,9 +3,20 @@ import json,sys,re
 from pathlib import Path
 from rating_model import rate_player,load_evidence,MODEL_VERSION,RATING_METHOD
 from build_card_stats import aggregate,empty
+from team_balance import apply_team_balance,clear_team_balance
+from team_rosters import align_teams
 path=Path('tools/data/cricsheet-card-stats.json')
 source=aggregate(sys.argv[1]) if len(sys.argv)>1 else json.loads(path.read_text(encoding='utf-8'))
 sim=json.loads(Path('sim/data.json').read_text(encoding='utf-8'))
+modern_path=Path('app/auction-2026.mjs')
+prefix,body=modern_path.read_text(encoding='utf8').split('export const SEASON_2026 = ',1)
+modern=json.loads(body.rstrip(';\n'))
+clear_team_balance(sim['cards']);clear_team_balance(modern['cards'])
+membership=json.loads(Path('tools/data/team-membership.json').read_text(encoding='utf8'))
+assert membership['archiveSha256']==source['archiveSha256'],'Membership evidence must match the statistics archive'
+fixes=align_teams([sim['cards'],modern['cards']],membership,modern)
+print('Corrected',len(fixes),'card team labels from archive/contract evidence')
+
 # Supplied 2026 roster roles take precedence for that year in every mode.
 roster=json.loads(Path('tools/data/ipl_2026_auction_squads.json').read_text(encoding='utf8'))
 norm=lambda n:re.sub('[^a-z0-9]','',n.lower())
@@ -33,6 +44,17 @@ for key,r in source['seasons'].items():
     if key not in seasons:
         role='all-rounder' if r['balls']>=60 and r['bowl_balls']>=60 else 'bowler' if r['bowl_balls']>r['balls']*2 else 'batter'
         seasons[key]={**r,**rate_player(rating_evidence,key.split(':')[0],int(key.split(':')[1]),role),'ratingSeason':int(key.split(':')[1])}
+for c in modern['cards'].values():
+    c['role'] = canonical.get((c['id'], c['season']), c['role'])
+    c.update(rate_player(rating_evidence, c['id'], c['season'], c['role']), ratingModel=MODEL_VERSION)
+
+apply_team_balance(sim['cards'],modern['cards'],levels=sim['levels'])
+for c in [*sim['cards'].values(),*modern['cards'].values()]:
+ key=f"{c['id']}:{c['season']}"
+ if key in seasons:
+  for field in ['bat','bowl','overall','ratingInterval','performanceRatings','balanceVersion','teamBalance']:
+   if field in c:seasons[key][field]=c[field]
+
 names={pid:name for name,pid in source['aliases'].items()}
 metadata={c['id']:c for c in sorted(sim['cards'].values(),key=lambda c:c['season'])}
 for key,r in seasons.items():
@@ -65,13 +87,6 @@ for team in sim['teams']:
 Path('sim/data.json').write_text(json.dumps(sim,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 print('Re-rated',len(sim['cards']),'cards;',len(seasons),'season records; no career/season mixing')
 
-# Keep auction cards and their pool/retention copies synchronized with the model.
-modern_path = Path('app/auction-2026.mjs')
-prefix, body = modern_path.read_text(encoding='utf8').split('export const SEASON_2026 = ', 1)
-modern = json.loads(body.rstrip(';\n'))
-for c in modern['cards'].values():
-    c['role'] = canonical.get((c['id'], c['season']), c['role'])
-    c.update(rate_player(rating_evidence, c['id'], c['season'], c['role']), ratingModel=MODEL_VERSION)
 def sync_copies(value):
     if isinstance(value, dict):
         if value.get('key') in modern['cards']:
@@ -84,3 +99,6 @@ sync_copies(modern)
 modern.update(ratingModel=MODEL_VERSION, ratingMethod=RATING_METHOD)
 modern_path.write_text(prefix + 'export const SEASON_2026 = ' + json.dumps(modern, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf8')
 print('Synchronized', len(modern['cards']), 'auction cards and their pool/retention copies')
+
+from build_runtime_assets import build
+build()

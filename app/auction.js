@@ -30,7 +30,7 @@ export function createAuction(ctx) {
   if (ctx.data?.cards) {
     ctx.data.officialContracts2026 = SEASON_2026.finalSquads;
     ctx.data.officialSquads2026 = Object.fromEntries(Object.entries(SEASON_2026.finalSquads).map(([code, squad]) => [SEASON_2026.franchises[code].name, squad.map(p => p.key)]));
-    Object.assign(ctx.data.cards, SEASON_2026.cards);
+    if (!ctx.data.ratingMetadata) Object.assign(ctx.data.cards, SEASON_2026.cards);
     // Every format reads the same performance rating as its displayed card.
     for (const p of [...AUCTION_PLAYERS, ...ALL_PLAYERS_2026]) {
       const c=ctx.data.cards[p.key];

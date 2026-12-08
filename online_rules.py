@@ -41,3 +41,15 @@ def auction_lineup(squad,cards):
   states=updated
  options=[v for k,v in states.items() if k[0]==12 and k[2:]==(5,True)]
  return sorted(max(options,key=lambda v:v[0])[1],key=lambda k:-(cards[k].get('bat') or 0)) if options else []
+
+
+def preferred_slot(card, slots):
+ """Prefer a natural batting position, reserving Impact as a fallback."""
+ preferred=(card.get('spots') or [card.get('pos') or (8 if card.get('role')=='bowler' else 7)])[0]
+ natural=card.get('nat') or [preferred]
+ def rank(n):
+  position=2 if n<=1 else n+1
+  nearest=min(natural,key=lambda home:abs(position-home))
+  drop=0 if card.get('role')=='bowler' or n==11 else {-2:9,-1:3,0:0,1:2,2:7}[max(-2,min(2,position-nearest))]
+  return (n==11,drop,abs(position-preferred),n)
+ return min(slots,key=rank)

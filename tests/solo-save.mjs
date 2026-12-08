@@ -19,7 +19,7 @@ const context=vm.createContext({
   load:()=>JSON.parse(storage.get('powerplay-game-v2')),
   applyFranchiseTheme(){},franchiseCode:()=>null,rememberedFranchise:()=>null,
   clearInterval(){},playback(){},alive:()=>true,isMine:()=>true,
-  buildSeason(){},ticker:null,shown:'',shownPack:null,
+  ensureAuction:()=>Promise.resolve({actions:{auction(){}}}),auctionLoadError:"",buildSeason(){},ticker:null,shown:'',shownPack:null,
 });
 vm.runInContext(section('function playOne() {','const actions = {')+
   section('const actions = {','// The squad on offer')+

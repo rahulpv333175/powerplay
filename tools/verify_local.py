@@ -11,9 +11,10 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'docs'/'local-verification'
 OUTPUT.mkdir(parents=True,exist_ok=True)
-python_tests=['test_admin_http.py','test_positions.py','auction_2026_server.py','test_auction_http.py','test_online_http.py','test_online_service.py','test_parallel_simulation.py','test_ratings.py','test_card_stats.py','test_stabilization.py']
-node_tests=['auction-2026.mjs','auction-sets.mjs','card-stats.mjs','franchise-theme.mjs','positions.mjs','simulation.mjs','season-statistics.mjs','solo-save.mjs','simulation-calibration.mjs','stabilization.mjs']
+python_tests=['test_team_balance.py','test_static_assets.py','test_draft_offers.py','test_draft_timeout.py','test_admin_http.py','test_positions.py','auction_2026_server.py','test_auction_http.py','test_online_http.py','test_online_service.py','test_parallel_simulation.py','test_ratings.py','test_card_stats.py','test_stabilization.py']
+node_tests=['team-balance.mjs','playback-render.mjs','runtime-data.mjs','draft-timeout.mjs','auction-2026.mjs','auction-sets.mjs','card-stats.mjs','franchise-theme.mjs','positions.mjs','simulation.mjs','season-statistics.mjs','solo-save.mjs','simulation-calibration.mjs','stabilization.mjs']
 checks=[(name,[sys.executable,'-B','-X','utf8','tests/'+name],{}) for name in python_tests]
+checks.append(('team-season-audit',[sys.executable,'-B','-X','utf8','tools/audit_team_seasons.py'],{}))
 checks.append(('rating-audit',[sys.executable,'-B','-X','utf8','tools/audit_ratings.py'],{}))
 checks.extend((name,['node','tests/'+name]+(['--check'] if name=='simulation-calibration.mjs' else []),{}) for name in node_tests)
 checks.extend(('browser-'+name,[sys.executable,'-B','-X','utf8','tests/browser_flows.py'],{'POWERPLAY_BROWSER':name}) for name in ('chromium','firefox','webkit'))

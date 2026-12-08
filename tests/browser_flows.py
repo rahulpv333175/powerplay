@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 OBSERVED_ERRORS=[]
 EXPECTED_FAILURES=[]
-def page_for(context,expected_statuses=(401,)):
+def page_for(context,expected_statuses=(401,),expected_requests=None):
  page=context.new_page()
  def console(message):
   if message.type!='error':return
@@ -16,10 +16,12 @@ def page_for(context,expected_statuses=(401,)):
   if any(str(status) in detail for status in expected_statuses) or 'favicon.ico' in (message.location.get('url') or ''):EXPECTED_FAILURES.append(detail)
   else:OBSERVED_ERRORS.append('console: '+detail)
  def failed(request):
+  if expected_requests is not None and request in expected_requests:
+   EXPECTED_FAILURES.append('Deliberately failed request: '+request.url);return
   detail=request.failure or ''
   if not any(word in detail.lower() for word in ('abort','cancel','ns_binding')):OBSERVED_ERRORS.append('network: '+request.url+' '+detail)
  def response(value):
-  if value.status>=500:OBSERVED_ERRORS.append(f'HTTP {value.status}: '+value.url)
+  if value.status>=500 and value.status not in expected_statuses:OBSERVED_ERRORS.append(f'HTTP {value.status}: '+value.url)
  page.on('console',console);page.on('requestfailed',failed);page.on('response',response)
  return page
 
@@ -55,6 +57,7 @@ def solo(page):
  click(page,'auc-start-room');click(page,'auc-end-auction');click(page,'auc-end-auction-confirm')
  click(page,'auc-play-tournament');expect(page.get_by_role('button',name='Sim the league',exact=True)).to_be_visible()
  page.get_by_role('button',name='Quick result',exact=True).click();page.get_by_role('button',name='Quick result',exact=True).click()
+ page.reload();click(page,'resume');expect(page.get_by_role('button',name='Sim the league',exact=True)).to_be_visible()
  selected=page.locator("[data-matchday-select]").first;expect(selected).to_have_value("1")
  selected.select_option("0");expect(page.locator("[data-matchday-select]").first).to_have_value("0")
  expect(page.get_by_role('heading',name='Statistics',exact=True)).to_be_visible()
@@ -173,6 +176,76 @@ def control_regressions(browser):
  context.close()
  print('PASS: duplicate Create, failed Leave retry, delayed dialogs/mode switches and reduced-motion mobile draft',flush=True)
 
+def team_balance_ui(browser):
+ context=browser.new_context(viewport={'width':320,'height':720});page=page_for(context)
+ page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click()
+ page.evaluate("()=>{const key='powerplay-game-v2',s=JSON.parse(localStorage.getItem(key));Object.assign(s,{pack:'Punjab Kings|2016',used:['Punjab Kings|2016'],reveal:false,draftDeadline:Date.now()+120000});localStorage.setItem(key,JSON.stringify(s));}")
+ page.reload();click(page,'resume');expect(page.locator('.packhead h3')).to_contain_text('Pick 1 of 12')
+ page.locator('[data-action="inspect"]').filter(has_text='Vijay').first.click()
+ page.locator('.rating-explanation summary').click()
+ expect(page.locator('.rating-explanation')).to_contain_text('gameplay OVR 79 → 84')
+ expect(page.locator('.rating-explanation')).to_contain_text('three batting and three bowling options rated 80+')
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Balanced card detail overflows a narrow phone'
+ context.close()
+ print('PASS: KXIP 2016 saved draft loads new gameplay rating, original performance explanation and narrow-mobile detail',flush=True)
+
+def draft_timeout_ui(browser):
+ context=browser.new_context(viewport={'width':320,'height':720});page=page_for(context)
+ page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click()
+ expect(page.locator('#draft-clock')).to_have_text(re.compile(r'(2:00|1:[0-5][0-9])'))
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Draft timer overflows a narrow phone'
+ before=page.evaluate("JSON.parse(localStorage.getItem('powerplay-game-v2')).draftDeadline")
+ click(page,'reroll');expect(page.locator('.rolling')).to_have_count(0)
+ assert page.evaluate("JSON.parse(localStorage.getItem('powerplay-game-v2')).draftDeadline")==before
+ expected=page.locator('[data-action="inspect"]:not(.blocked)').first.get_attribute('data-key')
+ page.evaluate("()=>{const key='powerplay-game-v2',s=JSON.parse(localStorage.getItem(key));s.draftDeadline=Date.now()-1;localStorage.setItem(key,JSON.stringify(s));}")
+ page.reload();click(page,'resume');expect(page.locator('.packhead h3')).to_contain_text('Pick 2 of 12')
+ saved=page.evaluate("JSON.parse(localStorage.getItem('powerplay-game-v2'))")
+ assert saved['picks']==[expected],'Timeout did not select the highest legal player'
+ context.close()
+ print('PASS: visible two-minute solo clock, unchanged reroll deadline and automatic highest-legal pick after resume',flush=True)
+
+def performance_smoke(browser):
+ context=browser.new_context(viewport={'width':390,'height':844});page=page_for(context);urls=[]
+ page.on('request',lambda r:urls.append(r.url))
+ started=time.perf_counter();page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ ready=round(time.perf_counter()-started,3);page.wait_for_timeout(250)
+ metrics=page.evaluate("()=>({heap:performance.memory?.usedJSHeapSize??null,resources:performance.getEntriesByType('resource').map(r=>({name:r.name.split('/').pop(),decoded:r.decodedBodySize,transfer:r.transferSize}))})")
+ metrics.update(readySeconds=ready,auctionLoadedBeforeUse=any('/app/auction.js' in u for u in urls))
+ (ROOT/'scratch'/'lightweight-performance.json').write_text(__import__('json').dumps(metrics,indent=2))
+ print('PERFORMANCE:',__import__('json').dumps(metrics),flush=True)
+ context.close()
+
+def lightweight_ui(browser):
+ context=browser.new_context();deliberate=set();page=page_for(context,expected_statuses=(503,),expected_requests=deliberate);urls=[];fail={'active':True}
+ page.on('request',lambda r:urls.append(r.url))
+ def module_request(route):
+  if fail['active']:
+   deliberate.add(route.request);route.fulfill(status=503,body='Deliberate module-load failure')
+  else:route.continue_()
+ page.route('**/app/auction.js*',module_request)
+ page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ assert not any('/app/auction.js' in u for u in urls),'Auction loaded before it was requested'
+ page.locator('[data-action="auction"]').first.click();expect(page.get_by_role('button',name='Retry',exact=True)).to_be_visible()
+ fail['active']=False;page.get_by_role('button',name='Retry',exact=True).click()
+ expect(page.get_by_role('navigation',name='Franchise tools')).to_be_visible()
+ count=len([u for u in urls if '/app/auction.js' in u])
+ page.locator('[data-action="home"]').first.click();page.locator('[data-action="auction"]').first.click()
+ expect(page.get_by_role('navigation',name='Franchise tools')).to_be_visible()
+ assert len([u for u in urls if '/app/auction.js' in u])==count,'Auction module loaded again after initialization'
+ context.close()
+ context=browser.new_context();page=page_for(context);held=[]
+ page.route('**/app/auction.js*',lambda route:held.append(route))
+ page.goto(BASE+'/app/');page.locator('[data-action="auction"]').first.click()
+ expect(page.get_by_role('status')).to_contain_text('Loading the auction')
+ page.locator('[data-action="home"]').first.click()
+ for route in held:route.continue_()
+ page.unroute('**/app/auction.js*');page.wait_for_timeout(200)
+ expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ page.locator('[data-action="auction"]').first.click();expect(page.get_by_role('navigation',name='Franchise tools')).to_be_visible()
+ context.close()
+ print('PASS: deferred auction loading, failed-load retry, module reuse, cancelled navigation and saved auction access',flush=True)
+
 def pool_and_sets(browser):
  context=browser.new_context(viewport={'width':1280,'height':900});page=page_for(context);errors=[]
  page.on('pageerror',lambda error:(print('BROWSER ERROR:',error.stack,flush=True),errors.append(error.stack)))
@@ -280,7 +353,7 @@ def draft_multiplayer_and_reference_pages(browser):
 def draft_host_kick(browser):
  contexts=[browser.new_context(),browser.new_context()];host,guest=[page_for(c) for c in contexts]
  for page in (host,guest):page.on('dialog',lambda dialog:dialog.accept())
- host.goto(BASE+'/app/');click(host,'o-open');host.locator('#o-name').fill('Draft Host');click(host,'o-create')
+ host.goto(BASE+'/app/');host.locator('[data-action="o-open"]').first.click();host.locator('#o-name').fill('Draft Host');click(host,'o-create')
  code=host.locator('h1.code').inner_text().strip()
  guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Draft Guest');click(guest,'o-join')
  expect(host.locator('body')).to_contain_text('Draft Guest');click(host,'o-start')
@@ -439,6 +512,10 @@ with tempfile.TemporaryDirectory() as folder:
      print('PASS: admin unlock, save, reload, reset, mobile layout and explicit route with a remembered room',flush=True)
     context.close()
     if not selected or '--controls' in selected:control_regressions(browser)
+    if '--perf' in selected:performance_smoke(browser)
+    if not selected or '--lightweight' in selected:lightweight_ui(browser)
+    if not selected or '--timer' in selected:draft_timeout_ui(browser)
+    if not selected or '--balance' in selected:team_balance_ui(browser)
     if not selected or '--draft' in selected:
      print('Checking complete single-player draft and season',flush=True);single_player_draft(browser)
     if not selected or '--pool' in selected:

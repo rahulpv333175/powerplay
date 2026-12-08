@@ -109,6 +109,8 @@ export function packs(cards) {
   const out = new Map();
   for (const [key, c] of Object.entries(cards)) {
     if (!c.team || c.overall == null || (c.balls < 30 && c.bowl_balls < 24)) continue;
+    const canonical = `${c.id}:${c.season}`;
+    if (key !== canonical && cards[canonical]?.team === c.team) continue;
     const id = `${c.team}|${c.season}`;
     if (!out.has(id)) out.set(id, { id, team: c.team, season: c.season, cards: [] });
     out.get(id).cards.push({ key, ...c, styles:c.styles || [] });
@@ -130,4 +132,10 @@ export function chemistry(squad) {
   const n = {};
   for (const c of squad) n[c.team] = (n[c.team] ?? 0) + 1;
   return Object.fromEntries(squad.map(c => [c.key, n[c.team] >= 5 ? 2 : n[c.team] >= 3 ? 1 : 0]));
+}
+
+// Natural batting places first; Impact is the fallback when those legal places are occupied.
+export function preferredSlot(card, slots) {
+  const preferred = card.spots?.[0] ?? card.pos ?? (card.role === "bowler" ? 8 : 7);
+  return [...slots].sort((a,b) => (a===11)-(b===11) || slotDrop(card,a)-slotDrop(card,b) || Math.abs((a<=1?2:a+1)-preferred)-Math.abs((b<=1?2:b+1)-preferred) || a-b)[0];
 }

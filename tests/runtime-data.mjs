@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {expandRuntimeData} from '../sim/runtime-data.mjs';
+const canonical=JSON.parse(fs.readFileSync('sim/data.json','utf8'));
+const modern=JSON.parse(fs.readFileSync('app/auction-2026.mjs','utf8').split('export const SEASON_2026 = ')[1].replace(/;\s*$/,''));
+const compact=JSON.parse(fs.readFileSync('sim/runtime-data.json','utf8'));
+assert(Object.keys(compact.ratingMetadata).length>=4);
+assert(!('ratingMethod' in Object.values(compact.cards)[0]));
+const expanded=expandRuntimeData(compact);
+assert.deepEqual(expanded.cards,canonical.cards,'Every canonical card must survive compaction exactly');
+assert.deepEqual(expanded.auctionCards,modern.cards,'Every modern card must survive compaction exactly');
+for(const key of Object.keys(canonical).filter(k=>k!=='cards'&&k!=='officialSquads2026'&&k!=='officialContracts2026'))assert.deepEqual(expanded[key],canonical[key],key);
+for(const [code,squad] of Object.entries(modern.finalSquads))assert.deepEqual(expanded.officialSquads2026[modern.franchises[code].name],squad.map(p=>p.key));
+assert(fs.statSync('sim/runtime-data.json').size<fs.statSync('sim/data.json').size*.8,'Browser payload must stay substantially smaller');
+console.log('PASS: all historical/modern fields, official squads, metadata and simulation data preserved by compact runtime catalog');

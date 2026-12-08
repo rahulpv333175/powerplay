@@ -11,6 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: python -B -X utf8 tests/test_team_balance.py
+      - run: python -B -X utf8 tools/audit_team_seasons.py
+      - run: node tests/team-balance.mjs
+      - run: python -B -X utf8 tests/test_static_assets.py
+      - run: python -B -X utf8 tests/test_draft_offers.py
+      - run: python -B -X utf8 tests/test_draft_timeout.py
       - run: python -B -X utf8 tests/test_admin_http.py
       - run: python -B -X utf8 tests/auction_2026_server.py
       - run: python -B -X utf8 tests/test_auction_http.py
@@ -26,6 +32,9 @@ jobs:
       - run: node tests/auction-sets.mjs
       - run: node tests/card-stats.mjs
       - run: node tests/franchise-theme.mjs
+      - run: node tests/playback-render.mjs
+      - run: node tests/runtime-data.mjs
+      - run: node tests/draft-timeout.mjs
       - run: node tests/positions.mjs
       - run: node tests/simulation.mjs
       - run: node tests/season-statistics.mjs

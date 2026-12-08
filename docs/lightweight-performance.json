@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-08",
+  "browser": "Chromium 159",
+  "measurementType": "Single local desktop samples with fresh browser contexts; not a device RAM guarantee",
+  "before": {
+    "readySeconds": 2.516,
+    "sampledHeapBytes": 26000000,
+    "decodedResourceBytes": 10827515,
+    "transferredResourceBytes": 1700713,
+    "auctionLoadedBeforeUse": true
+  },
+  "after": {
+    "readySeconds": 0.181,
+    "sampledHeapBytes": 16100000,
+    "decodedResourceBytes": 7407711,
+    "transferredResourceBytes": 1541809,
+    "auctionLoadedBeforeUse": false
+  },
+  "notes": [
+    "Readiness improvement includes removal of an artificial 2.1-second startup wait.",
+    "Heap values are browser-reported point samples and can vary with garbage collection.",
+    "Decoded resource totals include fonts and logos; modern cards remain available outside auction mode."
+  ],
+  "verification": {
+    "pythonTests": 96,
+    "javascriptSuites": 13,
+    "ratingCardsAudited": 3859,
+    "chromium": "Complete browser journey passed with no unexpected errors",
+    "webkit": "Solo/multiplayer journeys and targeted loading/timer/layout checks passed; ambiguous test selector corrected and host/layout checks rerun",
+    "firefox": "Targeted lazy loading/retry/cancellation and timer checks passed outside Windows sandbox",
+    "concurrentBrowsers": {
+      "browser": "chromium",
+      "users": 10,
+      "passed": true,
+      "matches": 74,
+      "firstRoundSharedFixtures": 5,
+      "oneMatchToPlaybackSeconds": {
+        "min": 0.394,
+        "max": 1.46
+      },
+      "batchSimulationSeconds": {
+        "min": 0.837,
+        "max": 3.781
+      },
+      "errors": [],
+      "expectedErrors": [
+        "Deliberately aborted one committed simulation response",
+        "Expected request failure: net::ERR_ABORTED"
+      ],
+      "champion": "Mumbai Indians"
+    }
+  },
+  "limits": [
+    "No physical low-spec-device or real mobile-network profiling",
+    "No push, sign-in-provider exercise, or Render action"
+  ]
+}

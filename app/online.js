@@ -331,7 +331,7 @@ export function createOnline(ctx) {
       const ball = i => `<span class="ball ${i < d.round - 1 ? "done" : i === d.round - 1 ? "now" : ""}"></span>`;
       return `<div class="split"><section class="stack">
         <div class="row between"><div class="steps" role="img" aria-label="Round ${d.round} of ${d.rounds}">${Array.from({ length: d.rounds }, (_, i) => ball(i)).join("")}</div></div>
-        <div class="turnbar ${myTurn ? "mine" : ""}" role="status"><div><small>${myTurn ? "You're up" : "Not your turn yet"}</small><b>${myTurn ? "Your pick" : `${esc(nameOf(d.turn))} is picking`}</b></div>${clock()}</div>
+        <div class="turnbar ${myTurn ? "mine" : ""}" role="status"><div><small>${myTurn ? "You're up" : "Not your turn yet"}</small><b>${myTurn ? "Your pick" : `${esc(nameOf(d.turn))} is picking`}</b></div>${clock()}</div><p class="muted">Two minutes per pick. If time expires, the highest-rated legal player is picked in his preferred available position.</p>
         <div class="packhead"><h3>Round ${d.round} of ${d.rounds} · ${avail.length} players left in this pack</h3>
           ${slotHead(pack, "o-reroll", mine.rerolls, myTurn && mine.rerolls > 0)}</div>
         <div class="scrollx" aria-label="Picking order"><span class="chip plain">Still to pick this round</span>${d.queue.map((id, i) => `<span class="chip ${i === 0 ? "ok" : ""}">${i + 1}. ${esc(nameOf(id))}</span>`).join("")}</div>
@@ -344,7 +344,7 @@ export function createOnline(ctx) {
         ${(() => { const hints = avail.filter(c => !blockReason(c, squad)).map(c => ({ c, e: matchups(c, rivals()).find(x => x.good) })).filter(x => x.e).sort((a, b) => b.e.weight - a.e.weight).slice(0, 2);
           return hints.length ? `<div class="nudge matchup">${icon("sword")}<span>${hints.map(({ c, e }) => `<b>${esc(c.name)}</b>: ${esc(e.text[0].toLowerCase() + e.text.slice(1))}`).join("<br>")}</span></div>` : ""; })()}
         <div class="cards">${avail.map((c, i) => playerCard(c, { i, why: blockReason(c, squad), action: "o-inspect" })).join("")}</div>
-        ${d.taken.length ? `<p class="muted" style="font-size:14px">Taken this round: ${d.taken.map(t => `${esc(data.cards[t.key].name)} (${esc(nameOf(t.by))}${t.auto ? ", on the clock" : ""})`).join(", ")}</p>` : ""}
+        ${d.taken.length ? `<p class="muted" style="font-size:14px">Taken this round: ${d.taken.map(t => `${esc(data.cards[t.key].name)} (${esc(nameOf(t.by))}${t.auto ? ", automatic pick" : ""})`).join(", ")}</p>` : ""}
         <div class="panel stack"><h3>The room</h3><div class="sheetlist">${room.players.map(p => { const cs = p.picks.map(card), avg = cs.length ? Math.round(cs.reduce((s, c) => s + c.overall, 0) / cs.length) : "–";
           return `<button class="srow draft-member" data-action="o-roster" data-id="${p.id}" aria-label="See ${esc(p.name)}'s picks"><span class="pos num">${p.picks.length}</span><span class="ovr">${avg}</span><span class="who"><b title="${esc(p.name)}">${esc(p.name)}${p.id === room.you ? " (you)" : ""}</b>
             <span>${cs.slice(-3).reverse().map(c => esc(nameParts(c.name)[1])).join(", ") || "No picks yet"}</span></span><span class="dot ${p.online ? "on" : ""}"></span></button>`; }).join("")}</div>

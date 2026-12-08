@@ -10,11 +10,11 @@ class Ratings(unittest.TestCase):
   cls.e=load_evidence()
   cls.sim=json.loads(Path('sim/data.json').read_text(encoding='utf8'))
   cls.modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
- def test_losing_team_still_has_rewarded_individual_contributors(self):
+ def test_poor_team_has_six_balanced_strong_options(self):
   squad=[c for c in self.sim['cards'].values() if c.get('team')=='Kolkata Knight Riders' and c['season']==2009]
   good=[c for c in squad if (c.get('overall') or 0)>=80]
-  self.assertGreaterEqual(len(good),2)
-  for c in good:self.assertGreaterEqual(c['runs'],150)
+  self.assertGreaterEqual(len(good),6)
+  for role in ['batter','bowler']:self.assertGreaterEqual(sum(c['role']==role for c in good),3)
  def delivery(self,runs=0,**kw):
   return dict(batter='a',non_striker='b',bowler='c',runs=dict(batter=runs,total=runs),**kw)
  def test_more_runs_same_context_improves_batting_and_hurts_bowling(self):
@@ -55,7 +55,7 @@ class Ratings(unittest.TestCase):
   for cards in [self.sim['cards'],self.modern['cards']]:
    for c in cards.values():
     expected=rate_player(self.e,c['id'],c['season'],c['role'])
-    for k,v in expected.items():self.assertEqual(c[k],v,(c['full'],c['season'],k))
+    for k,v in expected.items():self.assertEqual(c.get('performanceRatings',{}).get(k,c[k]),v,(c['full'],c['season'],k))
  def test_all_years_and_cross_mode_identity(self):
   self.assertEqual(sorted({c['season'] for c in self.sim['cards'].values()}),list(range(2008,2027)))
   index={(c['id'],c['season']):c for c in self.sim['cards'].values()}
@@ -70,6 +70,12 @@ class Ratings(unittest.TestCase):
  def synthetic(self):
   e=copy.deepcopy(self.e);e['seasons']={}
   return e
+ def test_batting_and_bowling_upper_tails_are_comparable(self):
+  cards=[c for c in self.sim['cards'].values() if c.get('team') and c.get('overall') is not None and (c.get('balls',0)>=30 or c.get('bowl_balls',0)>=24)]
+  bat=sum(c['role']=='batter' and c['overall']>=90 for c in cards)
+  bowl=sum(c['role']=='bowler' and c['overall']>=90 for c in cards)
+  self.assertGreaterEqual(bat/bowl,.8);self.assertLessEqual(bat/bowl,1.25)
+  self.assertEqual(len({(c['team'],c['season']) for c in cards}),166)
  def test_no_evidence_is_not_invented(self):
   self.assertIsNone(rate_player(self.synthetic(),'missing',2026,'batter')['overall'])
  def test_future_player_evidence_cannot_change_past_grade(self):

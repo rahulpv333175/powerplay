@@ -1,18 +1,25 @@
 """Audit all generated ratings, provenance, shared identities and seasonal statistics."""
-import json,math
+import json,math,copy
 from collections import Counter
 from pathlib import Path
 from rating_model import load_evidence,rate_player,MODEL_VERSION
 from build_card_stats import empty
+from team_balance import apply_team_balance,clear_team_balance
 
 sim=json.loads(Path('sim/data.json').read_text(encoding='utf8'))
 modern=json.loads(Path('app/auction-2026.mjs').read_text(encoding='utf8').split('export const SEASON_2026 = ')[1].rstrip(';\n'))
 source=json.loads(Path('tools/data/cricsheet-card-stats.json').read_text(encoding='utf8'))
 evidence=load_evidence();errors=[];rows=[];identities={}
 if source['archiveSha256']!=evidence['archiveSha256']:errors.append(dict(type='archive_mismatch'))
-for group,cards in [('base',sim['cards']),('modern',modern['cards'])]:
+expected_catalogs=[copy.deepcopy(sim['cards']),copy.deepcopy(modern['cards'])]
+for catalog in expected_catalogs:
+ clear_team_balance(catalog)
+ for c in catalog.values():c.update(rate_player(evidence,c['id'],c['season'],c['role']))
+apply_team_balance(*expected_catalogs,levels=sim['levels'])
+for index,(group,cards) in enumerate([('base',sim['cards']),('modern',modern['cards'])]):
  for key,c in cards.items():
-  expected=rate_player(evidence,c['id'],c['season'],c['role'])
+  fields=list(rate_player(evidence,c['id'],c['season'],c['role']))+['performanceRatings','performanceStrengths','teamBalance','balanceVersion','rm','om','em','wm']
+  expected={field:expected_catalogs[index][key].get(field) for field in fields}
   for field,value in expected.items():
    if c.get(field)!=value:errors.append(dict(group=group,key=key,field=field,expected=value,actual=c.get(field)))
   record=source['seasons'].get(f"{c['id']}:{c['season']}",empty())

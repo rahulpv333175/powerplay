@@ -1,6 +1,6 @@
 # Player rating model: context-runs-v1
 
-Every card from 2008–2026 uses this model. It replaces weighted averages of runs,
+Every card from 2008â€“2026 uses this model. It replaces weighted averages of runs,
 average, strike rate and wicket totals, and removes selection of a player's best
 seasons. Ratings are game estimates of IPL contribution, not official ICC ratings.
 
@@ -23,7 +23,7 @@ seasons. Ratings are game estimates of IPL contribution, not official ICC rating
 ## Contribution rather than arbitrary statistic weights
 
 The supplied 1,243-match archive is the performance source. A baseline is estimated
-for season, innings, phase (overs 1–6, 7–15, 16–20), wickets lost (0–2, 3–5, 6+),
+for season, innings, phase (overs 1â€“6, 7â€“15, 16â€“20), wickets lost (0â€“2, 3â€“5, 6+),
 and venue. Expectations exclude the entire match being scored, so a player's own
 match cannot establish its own benchmark. Sparse wicket-state groups pool toward
 the season/innings/phase baseline with 300 deliveries; sparse venue groups use
@@ -39,11 +39,11 @@ of an innings than an early wicket.
 For each delivery:
 
 ```text
-batting contribution = batter runs − expected batter runs
-                     + wicket run value × (expected dismissal − actual dismissal)
+batting contribution = batter runs âˆ’ expected batter runs
+                     + wicket run value Ã— (expected dismissal âˆ’ actual dismissal)
 
-bowling contribution = expected runs conceded − actual runs conceded
-                     + wicket run value × (credited wickets − expected wickets)
+bowling contribution = expected runs conceded âˆ’ actual runs conceded
+                     + wicket run value Ã— (credited wickets âˆ’ expected wickets)
 ```
 
 Non-striker run-outs debit the dismissed batter, never the bowler. Retired-hurt
@@ -67,9 +67,9 @@ score. Sparse observations therefore move toward the league norm. Nobody receive
 a name-, reputation- or price-specific adjustment.
 
 Separate batting and bowling decay/prior parameters are selected using training
-years 2011–2020 and development years 2021–2022. The finite search grid is decay
+years 2011â€“2020 and development years 2021â€“2022. The finite search grid is decay
 0.5/0.65/0.8/0.9/1.0 and prior 30/60/120/240/480 deliveries. The five best training
-candidates advance to development selection. Test years 2023–2026 are evaluated
+candidates advance to development selection. Test years 2023â€“2026 are evaluated
 once after selection. Equal player-season error is used, including part-time
 players with at least 30 target-season attempts. The committed report contains
 the parameters, candidate results, errors, and cohort sizes.
@@ -106,7 +106,7 @@ take precedence; other roles retain the database's metadata.
 
 ## Validation and boundaries
 
-`tools/data/rating-validation.json` contains the 2023–2026 held-out comparisons
+`tools/data/rating-validation.json` contains the 2023â€“2026 held-out comparisons
 against zero-contribution league expectation and unshrunk last-season contribution.
 The improvement over league expectation is modest: T20 performance is noisy.
 Passing these checks does not establish that every pair of players is ranked
@@ -140,6 +140,16 @@ The evidence and reports include the source archive SHA-256. No runtime third-pa
 dependencies or external stats services are needed.
 
 
-## Current model version: powerplay-ovr-v6
+## Previous model version: powerplay-ovr-v6
 
 The current implementation is `tools/rating_model.py`. Version 6 adds a retrospective season-only batting contribution floor for at least 150 runs and 100 balls, based on season average and era-relative scoring rate, capped at 87. Team wins, names and franchise identity are not inputs. The separate predictive/auction evaluation context does not apply this floor: backtesting all 1,536 samples retains Spearman 0.1474 versus career 0.1444 and recent-season 0.1152. This is a gameplay presentation adjustment, not evidence of improved prediction. `tools/rate_cricsheet.py` regenerates base and auction cards plus their pool/retention copies together. The versioned audit checks all 3,859 cards.
+
+
+## Current model version: powerplay-ovr-v7
+
+Version 7 retains the source evidence, shrinkage, confidence, and v6 season contribution floor. It adds a monotonic batting display calibration of `min(5, max(0, (score - 65) * 0.2))` points before rounding/capping. Bowling is unchanged. Historical squads keep their real role composition; no team/year-specific player or rating is invented. Base/2026 cards and mirrored pool/retention entries are regenerated together. See [the current balance report](PLAYER_RATING_BALANCE_REPORT.md#current-v7-performance-based-calibration) and [every draft pack](TEAM_SEASON_RATING_BALANCE.csv) for the measured distributions. This is a gameplay scale calibration, not a claim of newly improved predictive accuracy.
+
+
+## Team-season gameplay floor
+
+The performance model remains v7. A separate `team-season-six-v1` layer guarantees three specialist batters and three specialist bowlers rated 80+ per playable pack, with minimums 84/82/80 for the top three in each discipline. It retains original ratings and match strengths, applies the existing bounded rating-strength translation, and restores originals before rebuilding. It does not alter source statistics, roles, preferred positions or card identities. [Policy, source boundaries and verification](PLAYER_RATING_BALANCE_REPORT.md) describe the distinction.

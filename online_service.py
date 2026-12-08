@@ -9,10 +9,11 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from db_store import open_online_store
-from online_rules import open_slots,legal_lineup,positions,is_bowler,auction_lineup
+from db_store import open_online_store, DB_ERRORS
+from online_rules import open_slots,legal_lineup,positions,is_bowler,auction_lineup,preferred_slot
 
 ROOT = Path(__file__).resolve().parent
+DRAFT_SECONDS = 120
 MODES = {
     "h2h": {"name": "Head to head", "min": 2, "max": 2},
     "mini": {"name": "Mini league", "min": 2, "max": 4},
@@ -48,6 +49,38 @@ class OnlineService:
             self._saved_rooms[r["code"]] = json.dumps(r, allow_nan=False)
             self.conds[r["code"]] = threading.Condition(threading.RLock())
 
+    def start(self):
+        self.stop = threading.Event()
+        def loop():
+            while not self.stop.wait(1):
+                for room in list(self.rooms.values()):
+                    try:self.tick(room)
+                    except (DB_ERRORS + (OnlineError,)):continue
+        self.worker = threading.Thread(target=loop, daemon=True, name='draft-clock')
+        self.worker.start()
+
+    def close(self):
+        if hasattr(self, 'stop'):
+            self.stop.set()
+            self.worker.join(timeout=3)
+        self.store.close()
+
+    def tick(self, r, now=None):
+        with self.conds[r['code']]:
+            if r.get('closed') or r['phase'] != 'draft':return
+            now = time.time() if now is None else now
+            if r['draft'].get('deadline') is None:
+                r['draft']['deadline'] = now + DRAFT_SECONDS
+                self._save_room(r)
+                return
+            if now < r['draft']['deadline']:return
+            self.refresh_draft_offer(r)
+            player = next(p for p in r['players'] if p['id'] == r['draft']['turn'])
+            self._ai_draft_pick(r, player)
+            self._advance_draft(r)
+            self._save_room(r)
+            return True
+
     @property
     def db(self):
         return getattr(self.store, "db", None)
@@ -57,6 +90,8 @@ class OnlineService:
         for key, c in self.cards.items():
             if not c.get("team") or not c.get("season") or c.get("overall") is None or (c.get("balls", 0) < 30 and c.get("bowl_balls", 0) < 24):
                 continue
+            canonical = f"{c['id']}:{c['season']}"
+            if key != canonical and self.cards.get(canonical, {}).get("team") == c["team"]:continue
             pid = f"{c['team']}|{c['season']}"
             if pid not in out:
                 out[pid] = {"id": pid, "team": c["team"], "season": c["season"], "cards": []}
@@ -331,11 +366,37 @@ class OnlineService:
         def available(pack):return [c for c in pack['cards'] if c['id'] not in taken]
         def eligible(pack):return any(open_slots(c,player['slots'],self.cards) for c in available(pack))
         exclude=set(exclude_ids or [])
-        candidates=[p for p in self.packs if p['id'] not in exclude and eligible(p)]
+        large=r['mode']=='league' and len(r['players'])>=6
+        current=(r.get('draft') or {}).get('pack',{}).get('id')
+        candidates=[p for p in self.packs if (p['id']!=current if large else p['id'] not in exclude) and eligible(p)]
         if not candidates:candidates=[p for p in self.packs if eligible(p)]
         if not candidates:raise OnlineError('No remaining squad offers a legal pick.')
+        if large:
+            squad=[self.cards[k] for k in player['slots'] if k]
+            late=12-len(squad)<=4
+            keeper=late and not any(c.get('wk') for c in squad)
+            bowlers=late and sum(is_bowler(c) for c in squad)<5
+            def quality(pack):
+                legal=[c for c in available(pack) if open_slots(c,player['slots'],self.cards)]
+                useful=[c for c in legal if keeper and c.get('wk') or bowlers and is_bowler(c)] or legal
+                top=sorted((c['overall'] for c in useful),reverse=True)[:3]
+                coverage=int(keeper and any(c.get('wk') for c in legal))+int(bowlers and any(is_bowler(c) for c in legal))
+                return coverage,min(3,sum(c['overall']>=75 for c in useful)),sum(top)/len(top)
+            scores={p['id']:quality(p) for p in candidates}
+            best=max(scores.values())[:2]
+            candidates=sorted((p for p in candidates if scores[p['id']][:2]==best),key=lambda p:scores[p['id']],reverse=True)[:3]
         pack=random.choice(candidates)
         return {'id':pack['id']},[c['key'] for c in available(pack)]
+
+    def refresh_draft_offer(self, r):
+        if r['phase']!='draft':return False
+        d=r['draft'];player=next(p for p in r['players'] if p['id']==d['turn'])
+        taken={self.cards[k]['id'] for p in r['players'] for k in p['picks']}
+        if any(k in self.cards and self.cards[k]['id'] not in taken and open_slots(self.cards[k],player['slots'],self.cards) for k in d['avail']):return False
+        pack,avail=self._deal_pack(r,d['usedPacks'])
+        d.update(pack=pack,avail=avail);d['usedPacks'].append(pack['id'])
+        self._save_room(r)
+        return True
 
     def _start_draft(self, r):
         ids = [p["id"] for p in r["players"]]
@@ -353,6 +414,7 @@ class OnlineService:
             "avail": avail,
             "usedPacks": [pack["id"]],
             "taken": [],
+            "deadline": time.time() + DRAFT_SECONDS,
         }
 
     def _advance_draft(self, r):
@@ -370,6 +432,7 @@ class OnlineService:
                 d["queue"] = list(d["order"])
                 d["taken"] = []
             d["turn"] = d["queue"][0]
+            d["deadline"] = time.time() + DRAFT_SECONDS
             pack, avail = self._deal_pack(r, d["usedPacks"])
             d["pack"] = pack
             d["usedPacks"].append(pack["id"])
@@ -386,7 +449,7 @@ class OnlineService:
         if not choices:
             raise OnlineError('The AI manager has no legal draft pick. The room was restored; please retry.')
         key, slots = max(choices, key=lambda item: self.cards[item[0]].get('overall') or 0)
-        player['slots'][slots[0]] = key
+        player['slots'][preferred_slot(self.cards[key], slots)] = key
         player['picks'].append(key)
         d['taken'].append({'key': key, 'by': player['id'], 'auto': True})
 
@@ -621,6 +684,10 @@ class OnlineService:
         valid_line=lambda slots:legal_lineup(slots,cards,strict_positions=not r.get('auctionCode'))
         with self.conds[r["code"]]:
             p, s = self._player(r, token)
+            self.refresh_draft_offer(r)
+            timed_out = self.tick(r)
+            if timed_out and action.get("type") in ("pick", "reroll"):
+                raise OnlineError("Time expired. Your highest-rated legal player was picked automatically.")
             session_updates=None
             atype = action.get("type")
             if r.get("closed"):raise OnlineError("This room was closed.")
@@ -921,6 +988,7 @@ class OnlineService:
             "chat": r.get("chat", []),
             "trades": r.get("trades", []),
             "draft": r.get("draft"),
+            "deadline": r["draft"]["deadline"] * 1000 if r["phase"] == "draft" and r.get("draft", {}).get("deadline") else None,
             "season": season_view,
             "rematch": r.get("rematch"),
             "closed": r.get("closed", False),

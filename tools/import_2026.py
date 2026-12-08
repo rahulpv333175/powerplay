@@ -120,3 +120,6 @@ unique=lambda ps:list({p['key']:p for p in reversed(ps)}.values())
 result=dict(cap=125,franchises=franchises,finalSquads=final,pool=unique(pool),cards=cards,unratedPlayers=sorted({c['full'] for c in cards.values() if c['overall'] is None}),ratingMethod=RATING_METHOD,ratingModel=MODEL_VERSION)
 Path('app/auction-2026.mjs').write_text('// Generated from supplied squads and Cricsheet deliveries. No evidence means unrated.\nexport const SEASON_2026 = '+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 print('Generated',len(cards),'cards; unrated',len(result['unratedPlayers']));print('MI starting purse',franchises['MI']['startingPurse'])
+
+# Apply the same ownership corrections and team-season gameplay floors as every rebuild.
+subprocess.run([sys.executable,str(Path(__file__).with_name("rate_cricsheet.py"))],check=True)

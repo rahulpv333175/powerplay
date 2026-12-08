@@ -228,3 +228,9 @@ retiredClient.actions['auc-mode-screen']();assert(!retiredClient.screen().includ
 console.log('PASS: removed auction format is absent from selectors; old saves remain intact until an explicit new-mode action');
 
 globalThis.fetch=realFetch;globalThis.setTimeout=realSetTimeout;globalThis.setInterval=realSetInterval;
+
+const runtimeKey=Object.keys(season.cards)[0], runtimeCard={...season.cards[runtimeKey],bat:99,overall:99};
+const runtimeData={...data,ratingMetadata:{ratingVersion:'test'},cards:{...data.cards,[runtimeKey]:runtimeCard}};
+createAuction({data:runtimeData,card:k=>runtimeData.cards[k],playerCard:()=>'',icon:()=>'',esc:String,place:String,side:()=>({}),nameParts:n=>['',n],openSheet(){},closeSheet(){},render(){},state:()=>state});
+assert.equal(runtimeData.cards[runtimeKey],runtimeCard,'Lazy auction initialization must preserve loaded/admin-modified cards');
+console.log('PASS: lazy auction initialization preserves preloaded card overrides');

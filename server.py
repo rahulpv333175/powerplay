@@ -157,6 +157,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with ONLINE_SERVICE.conds[r['code']]:
                 p,s=ONLINE_SERVICE._player(r,token)
                 ONLINE_SERVICE.recover_host(r,p['id'])
+                ONLINE_SERVICE.refresh_draft_offer(r)
         except OnlineError as e:
             self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
             self.wfile.write(f"event: refused\ndata: {json.dumps(dict(error=str(e)))}\n\n".encode());self.wfile.flush();return
@@ -208,8 +209,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             allowed=clean in ('/','/index.html','/favicon.ico') or clean.startswith(('/app/','/sim/'))
             if not allowed or not target.is_relative_to(ROOT) or any(x.startswith('.') for x in target.relative_to(ROOT).parts):return self.send_error(404)
             if target.is_file() and target.suffix in ('.json','.js','.mjs','.css','.html','.svg') and target.stat().st_size>1024 and 'gzip' in self.headers.get('Accept-Encoding',''):
-                raw=target.read_bytes();comp=gzip.compress(raw,compresslevel=5);ctype=self.guess_type(str(target))
-                self.send_response(200);self.send_header('Content-Type',ctype);self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding');self.send_header('Content-Length',str(len(comp)));self.end_headers();self.wfile.write(comp);return
+                stat=target.stat();etag=f'"{stat.st_mtime_ns:x}-{stat.st_size:x}-gzip"'
+                if self.headers.get('If-None-Match')==etag:
+                    self.send_response(304);self.send_header('ETag',etag);self.send_header('Vary','Accept-Encoding');self.end_headers();return
+                cached=ROOT/'.data/static-gzip'/target.relative_to(ROOT);cached=cached.with_name(cached.name+'.gz')
+                comp=cached.read_bytes() if cached.is_file() and cached.stat().st_mtime_ns>=stat.st_mtime_ns else gzip.compress(target.read_bytes(),compresslevel=5)
+                ctype=self.guess_type(str(target))
+                self.send_response(200);self.send_header('ETag',etag);self.send_header('Content-Type',ctype);self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding');self.send_header('Content-Length',str(len(comp)));self.end_headers();self.wfile.write(comp);return
             return super().do_GET()
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
@@ -271,10 +277,14 @@ class ThreadedTCPServer(socketserver.ThreadingMixIn,socketserver.TCPServer):
     # Browsers open many asset connections together, especially during room joins.
     request_queue_size=128
 if __name__=='__main__':
+    from tools.build_runtime_assets import build
+    build()
     AUCTION_SERVICE.start()
+    ONLINE_SERVICE.start()
     try:
         with ThreadedTCPServer(('',PORT),Handler) as httpd:
             print(f'Serving Powerplay at http://localhost:{PORT}',flush=True);httpd.serve_forever()
     finally:
         AUCTION_SERVICE.close()
+        ONLINE_SERVICE.close()
         ADMIN_STORE.close()

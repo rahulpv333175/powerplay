@@ -10,13 +10,13 @@ import { applySettings } from "../sim/settings.mjs";
 import { createAdmin } from "./admin.js";
 import { STYLES, balance, gaps } from "./styles.mjs";
 import { createSeason, versus } from "../sim/league.mjs";
-import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, REROLLS, SLOTS, isBowler, needs, blockReason, openSlots, slotCost, ratingAt, shifts, emptyLineup, packs, deal, chemistry, configure, swap, swapsFor, setBowlRole, BOWL_ROLES } from "./rules.mjs";
+import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, REROLLS, SLOTS, isBowler, needs, blockReason, openSlots, slotCost, ratingAt, shifts, emptyLineup, packs, deal, chemistry, configure, swap, swapsFor, setBowlRole, BOWL_ROLES, preferredSlot } from "./rules.mjs";
 import { shareImage, drawPost, drawSquad } from "./share.js";
 import { createOnline } from "./online.js";
 import { story, grade, awards } from "./story.mjs";
 import { explain, review } from "./why.mjs";
 import { scout, edges, duel, played } from "./scout.mjs";
-import { createAuction } from "./auction.js?v=context-runs-1";
+import { expandRuntimeData } from "../sim/runtime-data.mjs";
 
 // the mark: a white cricket ball coming in on fire (it reuses the gradients and clip defined once in index.html)
 const MARK = `<svg viewBox="0 2 98 94" aria-hidden="true"><path transform="translate(66 62) rotate(0) scale(1) translate(-66 -62)" fill="url(#fo)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(2) scale(0.85) translate(-66 -62)" fill="url(#fm)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(4) scale(0.7) translate(-66 -62)" fill="#ff5a4a" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(6) scale(0.55) translate(-66 -62)" fill="#ffb9ad" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><circle cx="66" cy="62" r="20.5" fill="url(#wb)"/><g fill="none" clip-path="url(#wbc)"><path d="M61.0 41.5Q71.5 62 65.5 82.5" stroke="#c1121f" stroke-width="11" stroke-dasharray="1 2.4" opacity=".55"/><path d="M57.0 41.5Q67.5 62 61.5 82.5M61.0 41.5Q71.5 62 65.5 82.5M65.0 41.5Q75.5 62 69.5 82.5" stroke="#c1121f" stroke-width="1.35"/></g><circle cx="66" cy="62" r="20.5" fill="none" stroke="#7a0a12" stroke-opacity=".35" stroke-width=".8"/></svg>`;
@@ -68,6 +68,7 @@ let data, sim, allPacks, online, admin, auction, live = null, ticker = null, res
 const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   // the multiplayer server, or "" when this host is it
 let state = { screen: "home" };
 let appReady = false;
+let auctionLoading = null, auctionLoadError = "", auctionRetries = 0;
 const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
 const card = key => ({ key, ...data.cards[key], styles: data.cards[key]?.styles || [], country:data.cards[key]?.country || "Unknown" });
 const squadCards = () => (state.picks ?? []).map(card);
@@ -288,9 +289,9 @@ const screens = {
     const ball = i => `<span class="ball ${i < squad.length ? "done" : i === squad.length ? "now" : ""} ${i === squad.length - 1 && state.reveal ? "new" : ""}"></span>`;
     return `<div class="split"><section class="stack">
       <div class="row between">
-        <div class="steps" role="img" aria-label="Pick ${squad.length + 1} of ${SQUAD}">${SHORT.map((_, i) => ball(i)).join("")}</div></div>
+        <div class="steps" role="img" aria-label="Pick ${squad.length + 1} of ${SQUAD}">${SHORT.map((_, i) => ball(i)).join("")}</div><span class="clock num" id="draft-clock" aria-label="Time left for this pick"></span></div>
       <div class="packhead"><h3>Pick ${squad.length + 1} of ${SQUAD} · who's in, and where does he bat?</h3>
-        ${slotHead(pack, "reroll", state.rerolls, !!state.rerolls)}</div>
+        ${slotHead(pack, "reroll", state.rerolls, !!state.rerolls)}</div><p class="muted">Two minutes per pick. Timeouts select the highest-rated legal player in his preferred available position.</p>
       <div class="row">${xiButton(line)}<span class="chip ${n.keeper ? (n.left <= 3 ? "warn" : "") : "ok"}">${icon(n.keeper ? "hand-palm" : "check")} ${n.keeper ? "Keeper needed" : "Keeper"}</span>
         <span class="chip ${n.bowlers ? (n.bowlers >= n.left - 1 ? "warn" : "") : "ok"}">${icon(n.bowlers ? "target" : "check")} Bowlers ${MIN_BOWLERS - n.bowlers}/${MIN_BOWLERS}</span>
         <span class="chip ${n.overseas >= MAX_OVERSEAS ? "warn" : ""}">${icon("airplane-tilt")} Overseas ${n.overseas}/${MAX_OVERSEAS}</span></div>
@@ -568,13 +569,14 @@ function inspect(c, why = blockReason(c, lineup()), action = "pick", wait = null
     const name = n === 11 ? "Impact" : n <= 1 ? "Opener" : c.role === "bowler" ? "Bowler" : SLOTS[n];
     if (!seen.has(name)) { seen.add(name); choices.push([n, name]); }
   }
+  const uncertainty = c.performanceRatings?.ratingInterval ?? c.ratingInterval;
   const best = Object.entries(c.vn).map(([v, [bat, bowl]]) => [Math.max(bat, bowl), v]).sort((x, y) => y[0] - x[0])[0];
   if (best?.[0] >= 1.5) notes.push(`${icon("map-pin")}Strong record at ${best[1]}`);
   for (const x of extra.slice(0, 3)) notes.push(`${icon(x.good ? "sword" : "shield-warning")}${esc(x.text)}`);
   return `<div class="detail">${playerCard(c)}<div class="stack">
         <div><h2>${esc(full(c))}</h2><p class="muted" style="font-size:14px">${place(c.team, c.season)} ${c.season} · ${c.role}${c.bowl_balls >= 60 ? `, ${c.type}` : ""}</p></div>
         <div class="rated"><div><b>${c.bat ?? "–"}</b><span>Batting</span></div><div><b>${c.bowl ?? "–"}</b><span>Bowling</span></div><div><b>${homeSpot(c)}</b><span>${c.role === "bowler" ? "Bowls" : "Bats best at"}</span></div></div></div></div>
-    <details class="rating-explanation"><summary>How this rating works${c.ratingProvisional ? " · Limited evidence" : ""}</summary><p>OVR measures IPL contribution relative to the conditions a player faced: season, venue, innings, phase and wickets lost. Batting rewards scoring above expectation and preserving wickets. Bowling rewards runs saved and credited wickets; run-outs are not bowler wickets. Every player uses the same model and reference scale across 2008–2026. Recent performances carry more weight, and small samples move toward the league norm. All performances in the six-season window count, with no selected peak seasons or manual player boosts.</p><p>Evidence through IPL ${c.ratingSeason ?? c.season}${c.ratingYears?.length ? ` · Seasons: ${c.ratingYears.join(", ")}` : ""}. The statistics on this card describe IPL ${c.season} only. Batters and wicketkeepers use batting OVR, bowlers use bowling OVR, and all-rounders use their stronger discipline. Keeping and fielding skill are not scored. No IPL delivery evidence means unrated; these are estimates, not official ratings.</p>${c.ratingInterval ? `<p>Estimated model uncertainty ranges: Batting ${c.ratingInterval.bat ? c.ratingInterval.bat.join("–") : "—"}; Bowling ${c.ratingInterval.bowl ? c.ratingInterval.bowl.join("–") : "—"}. Wider ranges mean less certainty. These are approximate model estimates, not guaranteed future performance.</p>` : ""}</details>
+    <details class="rating-explanation"><summary>How this rating works${c.ratingProvisional ? " · Limited evidence" : ""}</summary><p>OVR measures IPL contribution relative to the conditions a player faced: season, venue, innings, phase and wickets lost. Batting rewards scoring above expectation and preserving wickets. Bowling rewards runs saved and credited wickets; run-outs are not bowler wickets. Every player uses the same model and reference scale across 2008–2026. Recent performances carry more weight, and small samples move toward the league norm. All performances in the six-season window count, without hand-picked player exceptions. Marked pack-balance adjustments are applied separately.</p><p>Evidence through IPL ${c.ratingSeason ?? c.season}${c.ratingYears?.length ? ` · Seasons: ${c.ratingYears.join(", ")}` : ""}. The statistics on this card describe IPL ${c.season} only. Batters and wicketkeepers use batting OVR, bowlers use bowling OVR, and all-rounders use their stronger discipline. Keeping and fielding skill are not scored. No IPL delivery evidence means unrated; these are estimates, not official ratings.</p>${c.teamBalance ? `<p><b>Team-season pack balance:</b> gameplay OVR ${c.performanceRatings.overall} → ${c.overall}. Each pack has at least three batting and three bowling options rated 80+. The original performance rating and statistics are retained; this floor is a gameplay adjustment.</p>` : ""}${uncertainty ? `<p>Estimated model uncertainty ranges: Batting ${uncertainty.bat ? uncertainty.bat.join("–") : "—"}; Bowling ${uncertainty.bowl ? uncertainty.bowl.join("–") : "—"}. Wider ranges mean less certainty. These are approximate model estimates, not guaranteed future performance.</p>` : ""}</details>
     <p class="stats-scope-note">${esc(cardStatsLabel(c))} · ${esc(c.statsSource ?? "Cricsheet")}${c.statsThrough ? ` · Archive through ${esc(c.statsThrough)}` : ""}</p>
     ${cells.length ? `<div class="statgrid">${cells.map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>` : ""}
     ${c.styles.length ? `<div class="styles">${c.styles.map(st => `<div><i class="ph-fill ph-${STYLES[st].icon}" aria-hidden="true"></i><span><b>${st}</b>${STYLES[st].say(c)}</span></div>`).join("")}</div>` : ""}
@@ -670,29 +672,30 @@ function playback() {
     const bat = s === inn[0] ? 1 / (1 + Math.exp(-(proj - 188) / 25)) : ended || !left || s.score >= target() ? +(m.winner === s.team) : 1 / (1 + Math.exp(-(proj - target()) / (5 + left * 0.14)));
     return s === inn[0] ? bat : 1 - bat;
   }
+  const html = (id, value, force = false) => { const node = el(id); if (force || node.innerHTML !== value) node.innerHTML = value; };
   function paint(animate = true) {
     document.querySelector(".mc").classList.toggle("replay-static", !animate);
     const s = cur, o = inn[s === inn[0] ? 1 : 0], chasing = s === inn[1], left = 120 - s.legal, need = target() - s.score;
     const proj = Math.round(s.score + left * (0.5 * s.score / Math.max(1, s.legal) + 0.785));
     el("m-bug").style.cssText = `--a:${s.kit.a};--b:${s.kit.b}`;
-    el("m-bug").innerHTML = `<div class="mc-team">${badge(s.team, true)}<b>${esc(label(s.team))}</b><span>${chasing ? `Chasing ${target()}` : "First innings"}</span></div>
+    html("m-bug", `<div class="mc-team">${badge(s.team, true)}<b>${esc(label(s.team))}</b><span>${chasing ? `Chasing ${target()}` : "First innings"}</span></div>
       <div class="mc-score"><b class="num">${s.score}<i>/</i>${s.wkts}</b><span class="num">${Math.floor(s.legal / 6)}.${s.legal % 6} overs</span></div>
       <div class="mc-eq">${ended ? esc(m.result.replace(m.winner, label(m.winner))) : chasing ? `Need <b>${Math.max(0, need)}</b> off <b>${left}</b> · required rate <b>${left ? (6 * need / left).toFixed(2) : "–"}</b>` : `Run rate <b>${s.legal ? (6 * s.score / s.legal).toFixed(2) : "0.00"}</b> · projected <b>${proj}</b>`}</div>
-      <div class="mc-other">${chasing ? `${esc(label(o.team))} ${o.score}/${o.wkts} (${o.src.overs})` : `${esc(label(o.team))} yet to bat`}</div>`;
-    el("m-flash").innerHTML = `<div class="mc-ball ${flash.cls} ${flash.minor ? "minor" : ""}">${flash.cls === "mile" ? `<i class="ph-fill ph-star" aria-hidden="true"></i>` : ""}<b>${esc(flash.big)}</b><span>${esc(flash.sub)}</span></div>`;
-    el("m-miles").innerHTML = miles.slice(0, 8).map((t, i) => `<span class="${i === 0 && flash.cls === "mile" ? "new" : ""}"><i class="ph-fill ph-star" aria-hidden="true"></i>${esc(t)}</span>`).join("");
+      <div class="mc-other">${chasing ? `${esc(label(o.team))} ${o.score}/${o.wkts} (${o.src.overs})` : `${esc(label(o.team))} yet to bat`}</div>`);
+    html("m-flash", `<div class="mc-ball ${flash.cls} ${flash.minor ? "minor" : ""}">${flash.cls === "mile" ? `<i class="ph-fill ph-star" aria-hidden="true"></i>` : ""}<b>${esc(flash.big)}</b><span>${esc(flash.sub)}</span></div>`, animate);
+    html("m-miles", miles.slice(0, 8).map((t, i) => `<span class="${i === 0 && flash.cls === "mile" ? "new" : ""}"><i class="ph-fill ph-star" aria-hidden="true"></i>${esc(t)}</span>`).join(""));
     const bw = s.bowl[s.bowler];
-    el("m-over").innerHTML = `<div class="row between"><h3>Over ${Math.min(20, Math.floor((s.legal - (s.overDone ? 1 : 0)) / 6) + 1)}${bw ? ` · ${esc(bw.name)}` : ""}</h3>${bw ? `<span class="num muted">${Math.floor(bw.balls / 6)}.${bw.balls % 6}–${bw.runs}–${bw.wickets}</span>` : ""}</div>
-      <div class="mc-balls">${s.over.map(b => `<i class="${b === "W" ? "wkt" : b === "4" ? "four" : b === "6" ? "six" : b === "•" ? "dot" : ""}">${b}</i>`).join("")}${Array.from({ length: Math.max(0, 6 - s.over.filter(b => b !== "wd").length) }, () => '<i class="todo"></i>').join("")}<b class="num">${s.overRuns}</b></div>`;
-    el("m-crease").innerHTML = `<table><thead><tr><th class="l">Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>
+    html("m-over", `<div class="row between"><h3>Over ${Math.min(20, Math.floor((s.legal - (s.overDone ? 1 : 0)) / 6) + 1)}${bw ? ` · ${esc(bw.name)}` : ""}</h3>${bw ? `<span class="num muted">${Math.floor(bw.balls / 6)}.${bw.balls % 6}–${bw.runs}–${bw.wickets}</span>` : ""}</div>
+      <div class="mc-balls">${s.over.map(b => `<i class="${b === "W" ? "wkt" : b === "4" ? "four" : b === "6" ? "six" : b === "•" ? "dot" : ""}">${b}</i>`).join("")}${Array.from({ length: Math.max(0, 6 - s.over.filter(b => b !== "wd").length) }, () => '<i class="todo"></i>').join("")}<b class="num">${s.overRuns}</b></div>`);
+    html("m-crease", `<table><thead><tr><th class="l">Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>
       ${s.crease.filter(i => s.bat[i]).map(i => { const b = s.bat[i]; return `<tr class="${i === s.striker ? "me" : ""}"><td class="l">${esc(b.name)}${i === s.striker ? " *" : ""}</td><td><b>${b.runs}</b></td><td>${b.balls}</td><td>${b.fours}</td><td>${b.sixes}</td><td>${b.balls ? (100 * b.runs / b.balls).toFixed(0) : "–"}</td></tr>`; }).join("")}</tbody></table>
-      <p class="muted">Partnership ${s.part[0]} (${s.part[1]})${s.lastWkt ? ` · last wicket ${esc(s.lastWkt)}` : ""}</p>`;
+      <p class="muted">Partnership ${s.part[0]} (${s.part[1]})${s.lastWkt ? ` · last wicket ${esc(s.lastWkt)}` : ""}</p>`);
     const p = Math.round(100 * prob()), [x, y] = inn;
-    el("m-win").innerHTML = `<h3>Win predictor</h3><div class="mc-prob"><span style="flex-basis:${p}%;--a:${x.kit.a}">${esc(label(x.team))} <b class="num">${p}%</b></span><span style="--a:${y.kit.a}"><b class="num">${100 - p}%</b> ${esc(label(y.team))}</span></div>`;
-    el("m-manh").innerHTML = `<h3>Runs per over</h3>${inn.map(t => `<div class="mc-bars" style="--a:${t.kit.a}"><span>${esc(label(t.team))}</span>${Array.from({ length: 20 }, (_, n) => (t.bars[n]
+    html("m-win", `<h3>Win predictor</h3><div class="mc-prob"><span style="flex-basis:${p}%;--a:${x.kit.a}">${esc(label(x.team))} <b class="num">${p}%</b></span><span style="--a:${y.kit.a}"><b class="num">${100 - p}%</b> ${esc(label(y.team))}</span></div>`);
+    html("m-manh", `<h3>Runs per over</h3>${inn.map(t => `<div class="mc-bars" style="--a:${t.kit.a}"><span>${esc(label(t.team))}</span>${Array.from({ length: 20 }, (_, n) => (t.bars[n]
       ? `<i class="${t.bars[n].wk ? "wk" : ""} ${t === s && n === t.bars.length - 1 && t.overDone ? "new" : ""}" style="height:${Math.min(100, 6 + t.bars[n].runs * 4)}%" title="Over ${n + 1}: ${t.bars[n].runs} runs"></i>` : '<i class="none"></i>')).join("")}</div>
-      <div class="mc-ph">${[["Powerplay", 0, 6], ["Middle", 6, 15], ["Death", 15, 20]].map(([name, a, b]) => { const part = t.bars.slice(a, b); return `<span>${name} <b class="num">${part.length ? `${part.reduce((x, o) => x + o.runs, 0)}/${part.reduce((x, o) => x + o.wk, 0)}` : "–"}</b></span>`; }).join("")}</div>`).join("")}`;
-    el("feed").innerHTML = lines.slice(0, 5).map(x => `<div>${esc(x)}</div>`).join("");
+      <div class="mc-ph">${[["Powerplay", 0, 6], ["Middle", 6, 15], ["Death", 15, 20]].map(([name, a, b]) => { const part = t.bars.slice(a, b); return `<span>${name} <b class="num">${part.length ? `${part.reduce((x, o) => x + o.runs, 0)}/${part.reduce((x, o) => x + o.wk, 0)}` : "–"}</b></span>`; }).join("")}</div>`).join("")}`);
+    html("feed", lines.slice(0, 5).map(x => `<div>${esc(x)}</div>`).join(""));
   }
   function finish(animate = true) {
     const firstFinish = !ended;
@@ -725,6 +728,22 @@ function playback() {
   resumePlayback();
 }
 
+async function ensureAuction() {
+  if (auction) return auction;
+  if (!auctionLoading) {
+    auctionLoadError = "";
+    auctionLoading = import("./auction.js?v=context-runs-1" + (auctionRetries ? `&retry=${auctionRetries}` : "")).then(({createAuction}) => {
+      if (state.screen !== "auction") { auctionLoading = null; return null; }
+  auction = createAuction({
+    data, sim, card, playerCard, icon, esc, place, side, nameParts, openSheet, closeSheet, inspect,
+    render, state: () => state, createSeason, startSeason:buildSeason, seasonResult:()=>live?.done?{champion:live.champion}:null, launchAuctionLeague:room=>online.enterAuctionLeague(room)
+  });
+      return auction;
+    }).catch(error => { auctionLoading = null; auctionRetries++; auctionLoadError = error.message; throw error; });
+  }
+  return auctionLoading;
+}
+
 // ---------- actions ----------
 function buildSeason() {
   if (state.auctionTeams) {
@@ -753,18 +772,19 @@ function playOne() {
 }
 const actions = {
   home() { state.screen = "home"; },
-  auction() { online?.actions?.["o-exit"]?.(); state.screen = "auction"; auction?.actions?.auction?.(); },
+  auction() { online?.actions?.["o-exit"]?.(); state.screen = "auction"; ensureAuction().then(a => { if (state.screen === "auction") { a.actions.auction(); render(); } }, () => { if (state.screen === "auction") render(); }); },
   "matchday-select"(el) {
     state.viewDay = el.dataset.day === "playoffs" ? "playoffs" : +el.dataset.day;
   },
-  resume() { const saved = load(); if (!saved) return false; online?.actions?.["o-exit"]?.(); const o = state.o; state = saved; state.o ??= o; if (state.screen === "match") state.screen = "season"; if (state.screen === "season") buildSeason(); },
+  resume() { const saved = load(); if (!saved) return false; if (saved.auctionTeams && !auction) { state.screen = "auction"; ensureAuction().then(() => { if (state.screen === "auction") { actions.resume(); render(); } }, () => { if (state.screen === "auction") render(); }); return; } online?.actions?.["o-exit"]?.(); const o = state.o; state = saved; state.o ??= o; if (state.screen === "match") state.screen = "season"; if (state.screen === "season") buildSeason(); },
   new() { online?.actions?.["o-exit"]?.(); state = { screen: "draft", picks: [], slots: emptyLineup(), used: [], rerolls: REROLLS, filter: "all", o: state.o, speed: state.speed }; actions.dealPack(); },
-  dealPack() { const p = deal(allPacks, state.used, lineup()); Object.assign(state, { pack: p.id, filter: "all", fstyle: null, reveal: true }); state.used.push(p.id); },
-  reroll() { if (state.rerolls) { state.rerolls--; actions.dealPack(); } },
+  dealPack() { const p = deal(allPacks, state.used, lineup()); Object.assign(state, { pack: p.id, filter: "all", fstyle: null, reveal: true }); state.used.push(p.id); if (state.draftPick !== state.picks.length || !state.draftDeadline) { state.draftPick = state.picks.length; state.draftDeadline = Date.now() + 120000; } },
+  reroll() { if (state.draftDeadline && Date.now() >= state.draftDeadline) { draftTick(); return false; } if (state.rerolls) { state.rerolls--; actions.dealPack(); } },
   filter(el) { state.filter = el.dataset.f; },
   inspect(el) { const c = card(el.dataset.key); openSheet(inspect(c), `${c.name}, ${place(c.team, c.season)} ${c.season}`); return false; },
   "close-sheet"() { closeSheet(); return false; },
   pick(el) {
+    if (state.draftDeadline && Date.now() >= state.draftDeadline) { draftTick(); return false; }
     const c = card(el.dataset.key);
     const slot = +el.dataset.slot;
     if (!openSlots(c, lineup()).includes(slot)) return false;
@@ -946,7 +966,7 @@ function render() {
     }
   }
   for (const b of document.querySelectorAll(".dock button")) b.toggleAttribute("aria-current", b.dataset.on === state.screen);   // the match centre is its own zone   // entrance motion only when the view changes
-  $app.innerHTML = state.screen === "online" ? online.screen() : state.screen === "records" ? online.records() : state.screen === "admin" ? admin.screen() : state.screen === "auction" ? auction.screen() : screens[state.screen]();
+  $app.innerHTML = state.screen === "online" ? online.screen() : state.screen === "records" ? online.records() : state.screen === "admin" ? admin.screen() : state.screen === "auction" ? (auction?.screen() ?? `<section class="stack"><h1>IPL Auction</h1><p role="${auctionLoadError ? "alert" : "status"}">${auctionLoadError ? esc(auctionLoadError) : "Loading the auction…"}</p>${auctionLoadError ? '<button class="btn" data-action="auction">Retry</button>' : ""}<button class="btn ghost" data-action="home">Back</button></section>`) : screens[state.screen]();
   for (const [k, x] of kept) { const el = $app.querySelector(`[data-keep="${k}"]`); if (el) el.scrollLeft = x; }
   const newChat=$app.querySelector('#mp-room-chat-list, #mp-lobby-chat-list');
   if(newChat)newChat.scrollTop=chatScroll?.id===newChat.id&&!chatScroll.bottom?chatScroll.top:newChat.scrollHeight;
@@ -976,6 +996,23 @@ document.addEventListener("click", e => {
   render();
   if (state.screen !== before || ["pick", "reroll", "tab"].includes(el.dataset.action)) scrollTo({ top: 0 });
 });
+// A persisted deadline survives redraws/rerolls; suspended browsers catch up on return.
+function draftTick() {
+  if (!appReady || state.screen !== "draft") return;
+  if (!state.draftDeadline) { state.draftPick = state.picks.length; state.draftDeadline = Date.now() + 120000; render(); }
+  const left = Math.max(0, Math.ceil((state.draftDeadline-Date.now())/1000)), clock = document.getElementById("draft-clock");
+  if (clock) { clock.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`; clock.classList.toggle("low",left<=10); }
+  if (left) return;
+  const line = lineup(), pack = allPacks.find(p=>p.id===state.pack);
+  const choice = pack.cards.find(c=>openSlots(c,line).length);
+  if (!choice) return;
+  state.draftDeadline = null;
+  actions.pick({dataset:{key:choice.key,slot:String(preferredSlot(choice,openSlots(choice,line)))}});
+  render();
+}
+setInterval(draftTick, 500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) draftTick(); });
+
 // cards lean towards the pointer
 if (!reduced && matchMedia("(hover: hover)").matches) document.addEventListener("pointermove", e => {
   const el = e.target.closest?.("button.fc"); if (!el) return;
@@ -996,15 +1033,12 @@ document.addEventListener("change", e => { if (e.target.matches("[data-matchday-
 try {
   // the launch animation gets its full run even when the data arrives at once
   let config;
-  [data, config] = await Promise.all([fetch("../sim/data.json?v=ovr-v3", { cache: "no-store" }).then(r => r.json()), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({})), new Promise(r => setTimeout(r, reduced ? 0 : 2100))]);
+  [data, config] = await Promise.all([fetch("../sim/runtime-data.json").then(r => { if (!r.ok) throw new Error("Player data is unavailable. Please reload."); return r.json(); }).then(expandRuntimeData), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({}))]);
   setNeutral(config.settings?.neutral);
   applySettings(config.settings ?? {}, { data, TUNE, configure });   // whatever the admin has changed: rules, engine, ratings
   sim = createSim(data);
   allPacks = packs(data.cards);
-  auction = createAuction({
-    data, sim, card, playerCard, icon, esc, place, side, nameParts, openSheet, closeSheet, inspect,
-    render, state: () => state, createSeason, startSeason:buildSeason, seasonResult:()=>live?.done?{champion:live.champion}:null, launchAuctionLeague:room=>online.enterAuctionLeague(room)
-  });
+  if (data.auctionCards) { const modern = data.auctionCards; Object.assign(data.cards, modern); delete data.auctionCards; applySettings(config.settings ?? {}, { data: { ...data, cards: modern }, TUNE, configure }); }
   online = createOnline({ state: () => state, data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post, chemLine, badge, traits, cabinet, tray, slotRow, placed,
     balanceReport, styleNudge, club: () => club, clubCrest, openClub(note) { clubDraft = null; clubSheet(note); }, adoptClub(c) { if (!club && c?.team) { saveClub(c); render(); } } });
   try { state.o = JSON.parse(localStorage.getItem(KEEP + "-online")) ?? undefined; } catch {}

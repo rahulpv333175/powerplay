@@ -1,9 +1,9 @@
-# Powerplay · IPL Mega Auction & Franchise Cricket
+# Powerplay Â· IPL Mega Auction & Franchise Cricket
 
 **Powerplay** is a real-time multiplayer IPL Mega Auction and Franchise Cricket Simulator built with vanilla ES Modules on the frontend and Python 3.12 (`ThreadedTCPServer`) on the backend.
 
 - **Live App**: https://powerplay-62mk.onrender.com/app/
-- **CI Status**: GitHub Actions (`Powerplay checks`) — Python, Node.js, and Playwright Chromium E2E suites.
+- **CI Status**: GitHub Actions (`Powerplay checks`) â€” Python, Node.js, and Playwright Chromium E2E suites.
 
 ---
 
@@ -13,7 +13,7 @@
   - Create or join private 6-character rooms (`#auction-room=CODE` invite links).
   - Waiting Lobby with required display names, live name editing, franchise switching, retention management, Ready/Not Ready status, Room Live Chat, **5-minute server-authoritative auto-launch countdown**, and **Host Force-Start** (`Start Auction Anyway?`).
   - Sequential auction sets (`Marquee Set 1` -> `Marquee Set 2` -> Capped -> Uncapped -> Accelerated), 5s Blitz / 10s Standard shot clocks, Quick Bid, Auto-Bid Ceiling, AI bots for unclaimed franchises, and automatic host migration.
-  - Hidden player ratings during active auctions (`Scouted Talent · Rating Hidden` + backend API stripping + frozen `ratingSnapshot`), revealed upon completion.
+  - Hidden player ratings during active auctions (`Scouted Talent Â· Rating Hidden` + backend API stripping + frozen `ratingSnapshot`), revealed upon completion.
 - **3 Auction Formats**:
   - `IPL 2026 Retentions`, `2026 Mega Auction (Max 6)`, `2026 Full Auction`.
 - **Single-Player Draft & Season Mode**:
@@ -21,7 +21,7 @@
 - **Draft & League Multiplayer**:
   - Head-to-Head (best of 5), Mini League (4 teams), and Full League (up to 10 teams) powered by SSE (`online_service.py`).
 - **Player Rating Engine (`powerplay-ovr-v6`)**:
-  - Deterministic, era-normalized, context-adjusted Cricsheet ball-by-ball rating engine (`3,859` audited cards across `2008–2026`) with separate `season` and `auction` evaluation contexts.
+  - Deterministic, era-normalized, context-adjusted Cricsheet ball-by-ball rating engine (`3,859` audited cards across `2008â€“2026`) with separate `season` and `auction` evaluation contexts.
 - **Dual-Backend Persistence (`db_store.py`)**:
   - SQLite WAL for local development/CI and **Neon PostgreSQL** (`DATABASE_URL`) for permanent production room persistence on Render.
 
@@ -73,10 +73,22 @@ Full technical documentation, architecture diagrams, and traceability matrices a
 
 ## Gameplay update
 
-Every draftable franchise-season pack has an 80+ card; the complete team-year audit is in `docs/FRANCHISE_SEASON_RATING_AUDIT.csv`. Batters can move up to two places from their natural batting position with a batting penalty. Rated specialist bowlers remain eligible even below the part-timer 60-delivery threshold. Solo and authoritative multiplayer simulation derive home/away penalties from the same rules.
+Every draftable franchise-season pack has at least six distinct 80+ players, including three specialist batters and three specialist bowlers. The source membership, rating and order audit covers all 166 packs in [the balance report](docs/PLAYER_RATING_BALANCE_REPORT.md) and [audit](docs/TEAM_SEASON_AUDIT.json). Batters can move up to two places from their natural batting position with a batting penalty. Rated specialist bowlers remain eligible even below the part-timer 60-delivery threshold. Solo and authoritative multiplayer simulation derive home/away penalties from the same rules.
 
 The room shows connectivity, readiness and saved progression, with Sync Room, host recovery and explicit host-authorized AI takeover/reclaim for draft and lineup. Playback supports pause/resume and four speeds; matchday/stage dropdowns provide scorecard history. GitHub Actions runs regression checks; Render deployment is manual and the workflow does not call a deploy hook.
 
 ### Local admin settings
 
 On `http://localhost:3000/app/#admin`, open Admin and click Unlock with an empty passcode unless `ADMIN_KEY` is configured. Settings are validated using the shared `sim/settings.mjs` limits (Node.js required), saved in `.data/admin.sqlite3`, and loaded again after a server restart. Set `POWERPLAY_ADMIN_DB_PATH` to use a disposable database for tests. Admin requests accept only loopback clients and localhost hosts; cross-origin writes are rejected. Reload other local browser tabs to load saved settings.
+
+### Draft inactivity failsafe
+
+Solo and multiplayer draft turns have two minutes per pick. If the deadline expires, the highest-rated available legal card is selected automatically in its preferred available position (Impact is a fallback). Rerolls do not reset the clock. Multiplayer deadlines are persisted and enforced by one server worker, even without connected browsers; late manual picks cannot double-pick. Solo deadlines are saved locally and overdue picks apply when the draft resumes; a closed browser cannot run local simulation. Existing drafts without a deadline receive a fresh two-minute window.
+
+The performance-based v7 rating update and complete team/year audit are documented in [Player rating balance](docs/PLAYER_RATING_BALANCE_REPORT.md#current-v7-performance-based-calibration).
+
+### Simple drafts and lighter startup
+
+Full-league rooms with 6â€“10 managers still show one pack. Offers prefer several strong legal options, address missing roles late in the draft, and replace dead offers without spending rerolls. Player uniqueness and squad rules are unchanged.
+
+The browser uses a compact catalog, defers the auction module until needed, and avoids replacing unchanged match panels. `python server.py` builds current runtime data and precompressed assets automatically. After editing canonical data manually, run `python tools/build_runtime_assets.py`. See [implementation and verification notes](docs/LIGHTWEIGHT_DRAFT_NOTES.md).

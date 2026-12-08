@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync('app/app.js','utf8');
+const start=source.indexOf('  const html = (id, value, force');
+const end=source.indexOf('  function paint(',start);
+const nodes=new Map();
+const context=vm.createContext({el(id){if(!nodes.has(id)){let content='';nodes.set(id,{writes:0,get innerHTML(){return content;},set innerHTML(value){content=value;this.writes++;}});}return nodes.get(id);}});
+vm.runInContext(source.slice(start,end),context);
+vm.runInContext('html("flash","FOUR",true);html("flash","FOUR",true);html("flash","FOUR");',context);
+assert.equal(nodes.get('flash').writes,2,'Consecutive identical deliveries animate, paused redraws do not');
+vm.runInContext('html("predictor","100%");html("predictor","100%");html("predictor","0%");',context);
+assert.equal(nodes.get('predictor').writes,2,'Unchanged panels keep their DOM');
+console.log('PASS: unchanged panels retain DOM while repeated real deliveries keep their animation');

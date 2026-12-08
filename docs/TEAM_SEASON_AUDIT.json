@@ -1,0 +1,1671 @@
+{
+  "policy": "team-season-six-v1",
+  "goodRating": 80,
+  "sourceArchiveSha256": "46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495",
+  "packsAudited": 166,
+  "cardsAudited": 3859,
+  "alltimeTeamsAudited": 10,
+  "errors": [],
+  "teams": [
+    {
+      "team": "Chennai Super Kings",
+      "season": 2008,
+      "players": 16,
+      "performance80": 8,
+      "gameplay80": 9,
+      "batters80": 5,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Deccan Chargers",
+      "season": 2008,
+      "players": 18,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2008,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2008,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2008,
+      "players": 19,
+      "performance80": 6,
+      "gameplay80": 9,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 3
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2008,
+      "players": 16,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2008,
+      "players": 16,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2008,
+      "players": 18,
+      "performance80": 2,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2009,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Deccan Chargers",
+      "season": 2009,
+      "players": 18,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2009,
+      "players": 15,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2009,
+      "players": 19,
+      "performance80": 2,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2009,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2009,
+      "players": 17,
+      "performance80": 2,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2009,
+      "players": 19,
+      "performance80": 3,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2009,
+      "players": 20,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2010,
+      "players": 18,
+      "performance80": 9,
+      "gameplay80": 10,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 2
+    },
+    {
+      "team": "Deccan Chargers",
+      "season": 2010,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2010,
+      "players": 20,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2010,
+      "players": 20,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2010,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2010,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2010,
+      "players": 20,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2010,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2011,
+      "players": 14,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Deccan Chargers",
+      "season": 2011,
+      "players": 16,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2011,
+      "players": 18,
+      "performance80": 3,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kochi Tuskers Kerala",
+      "season": 2011,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2011,
+      "players": 14,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2011,
+      "players": 16,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Pune Warriors",
+      "season": 2011,
+      "players": 18,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2011,
+      "players": 15,
+      "performance80": 3,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2011,
+      "players": 16,
+      "performance80": 4,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2011,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2012,
+      "players": 15,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Deccan Chargers",
+      "season": 2012,
+      "players": 19,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2012,
+      "players": 20,
+      "performance80": 6,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2012,
+      "players": 16,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2012,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Pune Warriors",
+      "season": 2012,
+      "players": 19,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2012,
+      "players": 20,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2012,
+      "players": 17,
+      "performance80": 9,
+      "gameplay80": 9,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2012,
+      "players": 15,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2013,
+      "players": 16,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2013,
+      "players": 20,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2013,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2013,
+      "players": 20,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Pune Warriors",
+      "season": 2013,
+      "players": 22,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2013,
+      "players": 21,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2013,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2013,
+      "players": 19,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2013,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2014,
+      "players": 14,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2014,
+      "players": 20,
+      "performance80": 2,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2014,
+      "players": 16,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2014,
+      "players": 18,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2014,
+      "players": 18,
+      "performance80": 9,
+      "gameplay80": 9,
+      "batters80": 5,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2014,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2014,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2014,
+      "players": 15,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2015,
+      "players": 14,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2015,
+      "players": 18,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2015,
+      "players": 15,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2015,
+      "players": 17,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2015,
+      "players": 17,
+      "performance80": 2,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2015,
+      "players": 15,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2015,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2015,
+      "players": 17,
+      "performance80": 3,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2016,
+      "players": 17,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Gujarat Lions",
+      "season": 2016,
+      "players": 15,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2016,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2016,
+      "players": 14,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2016,
+      "players": 19,
+      "performance80": 1,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rising Pune Supergiant",
+      "season": 2016,
+      "players": 22,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2016,
+      "players": 21,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2016,
+      "players": 16,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2017,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Gujarat Lions",
+      "season": 2017,
+      "players": 20,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2017,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2017,
+      "players": 17,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2017,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rising Pune Supergiant",
+      "season": 2017,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2017,
+      "players": 19,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2017,
+      "players": 16,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2018,
+      "players": 17,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2018,
+      "players": 20,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2018,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2018,
+      "players": 14,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2018,
+      "players": 16,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2018,
+      "players": 16,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2018,
+      "players": 20,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2018,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2019,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2019,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2019,
+      "players": 15,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2019,
+      "players": 19,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2019,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 5,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2019,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2019,
+      "players": 20,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2019,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2020,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2020,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 9,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2020,
+      "players": 14,
+      "performance80": 2,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2020,
+      "players": 14,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2020,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2020,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2020,
+      "players": 18,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2020,
+      "players": 19,
+      "performance80": 6,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2021,
+      "players": 15,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2021,
+      "players": 17,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2021,
+      "players": 16,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2021,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2021,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2021,
+      "players": 20,
+      "performance80": 2,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2021,
+      "players": 17,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2021,
+      "players": 23,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2022,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2022,
+      "players": 14,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Gujarat Titans",
+      "season": 2022,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2022,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Lucknow Super Giants",
+      "season": 2022,
+      "players": 15,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2022,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2022,
+      "players": 16,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2022,
+      "players": 14,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2022,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2022,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2023,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2023,
+      "players": 19,
+      "performance80": 6,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Gujarat Titans",
+      "season": 2023,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2023,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Lucknow Super Giants",
+      "season": 2023,
+      "players": 19,
+      "performance80": 8,
+      "gameplay80": 9,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2023,
+      "players": 21,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2023,
+      "players": 17,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2023,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2023,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2023,
+      "players": 21,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2024,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2024,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Gujarat Titans",
+      "season": 2024,
+      "players": 18,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2024,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Lucknow Super Giants",
+      "season": 2024,
+      "players": 18,
+      "performance80": 3,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2024,
+      "players": 21,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2024,
+      "players": 19,
+      "performance80": 3,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2024,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2024,
+      "players": 18,
+      "performance80": 10,
+      "gameplay80": 10,
+      "batters80": 5,
+      "bowlers80": 4,
+      "allRounders80": 1
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2024,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2025,
+      "players": 22,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2025,
+      "players": 17,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Gujarat Titans",
+      "season": 2025,
+      "players": 15,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 5,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2025,
+      "players": 17,
+      "performance80": 4,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Lucknow Super Giants",
+      "season": 2025,
+      "players": 18,
+      "performance80": 4,
+      "gameplay80": 6,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2025,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 9,
+      "batters80": 3,
+      "bowlers80": 5,
+      "allRounders80": 1
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2025,
+      "players": 18,
+      "performance80": 9,
+      "gameplay80": 9,
+      "batters80": 5,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2025,
+      "players": 18,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2025,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 7,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 0
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2025,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 4,
+      "bowlers80": 4,
+      "allRounders80": 0
+    },
+    {
+      "team": "Chennai Super Kings",
+      "season": 2026,
+      "players": 20,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Delhi Capitals",
+      "season": 2026,
+      "players": 19,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Gujarat Titans",
+      "season": 2026,
+      "players": 17,
+      "performance80": 8,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Kolkata Knight Riders",
+      "season": 2026,
+      "players": 15,
+      "performance80": 8,
+      "gameplay80": 9,
+      "batters80": 4,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Lucknow Super Giants",
+      "season": 2026,
+      "players": 21,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Mumbai Indians",
+      "season": 2026,
+      "players": 21,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Punjab Kings",
+      "season": 2026,
+      "players": 18,
+      "performance80": 7,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Rajasthan Royals",
+      "season": 2026,
+      "players": 17,
+      "performance80": 5,
+      "gameplay80": 7,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 1
+    },
+    {
+      "team": "Royal Challengers Bengaluru",
+      "season": 2026,
+      "players": 16,
+      "performance80": 9,
+      "gameplay80": 10,
+      "batters80": 5,
+      "bowlers80": 3,
+      "allRounders80": 2
+    },
+    {
+      "team": "Sunrisers Hyderabad",
+      "season": 2026,
+      "players": 17,
+      "performance80": 6,
+      "gameplay80": 8,
+      "batters80": 3,
+      "bowlers80": 3,
+      "allRounders80": 2
+    }
+  ]
+}
