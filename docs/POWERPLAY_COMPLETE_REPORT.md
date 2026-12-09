@@ -1,139 +1,101 @@
-# Powerplay complete technical report
+# Powerplay complete project report
 
-One consolidated report for architecture, software/tools, gameplay rules, ratings, reliability, UX, simulation mathematics, verification, deployment and per-commit history. Consolidated on 9 December 2026.
+Powerplay is a browser-based IPL auction and franchise cricket simulator. You manage a franchise, build a legal squad, set your lineup and bowling plans, and compete through simulated T20 matches and seasons. You can play alone against AI or create a private room and play with friends.
 
-## How to use this report
+This report explains the product first, then how its features are implemented and verified. Development records, imported documents and commit history are collected at the end. It remains the single detailed report for the repository; the README is only a short entry point.
 
-Read the current implementation chapters first. Older reports are retained below as dated historical evidence; they may describe superseded versions, proposals, failures or deployment assumptions. They are not additional current requirements or proof of production behavior. Their filenames are provenance labels, not separate files to maintain.
+## Reading order
 
-The repository keeps only this detailed report plus a short README. Raw JSON results, data and logs remain supporting artifacts rather than independent prose reports.
+- [Part I — Project overview, features and user journeys](#project-overview)
+- [Part II — Technical design and feature implementation](#technical-implementation)
+- [Software and tools](#source-docs-powerplay_engineering_guide-2-software-and-tools)
+- [Architecture and source ownership](#source-docs-powerplay_engineering_guide-3-architecture-and-ownership)
+- [Data, identities and rating mathematics](#source-docs-powerplay_engineering_guide-4-data-identity-and-rating-mathematics)
+- [Drafts, lineups and auctions](#source-docs-powerplay_engineering_guide-5-draft-lineup-and-auction-rules)
+- [Match simulation and form mathematics](#source-docs-powerplay_engineering_guide-13-simulation-delivery-by-delivery)
+- [Server protocols and reliability](#source-docs-powerplay_engineering_guide-6-http-realtime-and-trust-boundaries)
+- [Verification and measured results](#source-docs-powerplay_engineering_guide-18-verification-and-evidence)
+- [Setup, operation and deployment](#source-docs-powerplay_engineering_guide-19-setup-operation-and-deployment)
+- [Detailed source and test reference](#source-docs-engineering_reference)
+- [Part III — Development history and imported records](#historical-material)
+- [Automatically maintained commit history](#version-history)
 
-## Report navigation
+<a id="project-overview"></a>
+## Part I — Project overview
 
-- [Current engineering and learning chapters](#source-docs-powerplay_engineering_guide)
-- [Source ownership and test reference](#source-docs-engineering_reference)
-- [Consolidated historical reports and source notes](#historical-material)
-- [Embedded architecture diagrams](#embedded-diagrams)
-- [Automatically maintained per-commit history](#version-history)
+### What the project is about
 
-## Consolidation and Actions naming
+The game brings together two cricket decisions: choosing players within constraints and using those players in a match. Auctions test purse management and squad construction. Drafts let you select historical season cards. The shared simulation then turns player evidence, batting order, bowling plans, matchups, pitch and seeded variation into delivery-by-delivery results.
 
-The earlier separate documents accumulated through feature-specific work. Their content is now in this file; standalone copies were removed to avoid conflicting entry points. The history generator replaces only its marked section, preserving technical chapters and historical evidence.
+Powerplay is a management simulator rather than a manual batting/bowling action game. Users make franchise and tactical decisions; the engine generates the match. A rating represents underlying ability, not a guaranteed performance in every match.
 
-Future Actions runs are named from the change description in the commit message or pull-request title. The documentation workflow is called Update complete report. Generated report commits also name the source change they document. Existing published commit messages/hashes and past Actions run names are not rewritten.
+### Main goals
 
-Historical titles with little explanation cannot be retroactively made accurate by inventing intent. Exact commits/diffs and authored notes are retained in the version history.
+- Make cricket management playable directly in a browser with a simple interface.
+- Support both solo play and private multiplayer rooms.
+- Ground player abilities and season cards in supplied cricket evidence.
+- Keep squad, positional, purse and ownership rules consistent.
+- Generate varied, reproducible matches while preserving the advantage of better skill over many games.
+- Recover safely from refreshes, disconnects, retries and damaged saves.
+- Keep technical complexity in the implementation rather than adding overwhelming controls.
 
-<a id="historical-reference-limits"></a>
-### Historical reference limits
+### Who uses it
 
-Some imported reports already linked files absent from the checked-out project. Those unavailable local links now lead here instead of leaving broken paths. Original details remain available in Git history; current source and measured evidence take precedence.
+A solo manager drafts or bids against AI and manages a season. Multiplayer managers join a shared room and control their own franchise. The host has specific room-management permissions, such as starting or closing supported phases. AI fills eligible unclaimed teams when the room is configured to use bots. Optional sign-in and local administration are supporting capabilities; they do not replace server membership/permission checks.
 
-## Imported document inventory
+<a id="feature-implementation-map"></a>
+### Features and how they are implemented
 
-The table records each original document and its pre-consolidation SHA-256. The sections preserve its content with normalized heading levels and rebased links. The old version guide is replaced by the live generated history at the end.
-
-| Original source | Consolidated section | Original SHA-256 |
+| Feature | What the user does | Technical implementation and detailed reading |
 | --- | --- | --- |
-| DEPLOYMENT_GUIDE.md | [Open section](#source-deployment_guide) | `2584cbc2a493f963c7bc3a886ce7136d7d48b862c01f60b98186eb335e108e40` |
-| FEATURE_HEALTH_REPORT.md | [Open section](#source-feature_health_report) | `3d79817f89a6feb627bfd475cc0b8721cb23579c173730f5cf92a7e651936471` |
-| IMPROVEMENT_ROADMAP.md | [Open section](#source-improvement_roadmap) | `19e6883410373532b1ac5492d0fabd5e189c94b17d5c0113cbc2f91d4d67668e` |
-| MULTIPLAYER_EXPERIENCE_REVIEW.md | [Open section](#source-multiplayer_experience_review) | `15ed83f16d5e6726f2c3a5b05b479dbd3178dd2a74ea9e4a420dae00387c15e5` |
-| POWERPLAY_BUG_FIX_REPORT.md | [Open section](#source-powerplay_bug_fix_report) | `b3b123bf0a02bc048109ed27aff3c9b49e148fe4579bc3d0fb60320005a99bac` |
-| POWERPLAY_COMPLETE_AUDIT.md | [Open section](#source-powerplay_complete_audit) | `938a3ffbd00a40e82d9bf220a1bad94b08a1cc210383fdbe170f60d118be939d` |
-| POWERPLAY_E2E_TEST_REPORT.md | [Open section](#source-powerplay_e2e_test_report) | `33cb36e16d2ae5e09adb71e4de4cc62b9b849fa6c478a76e725261d136e44736` |
-| POWERPLAY_FULL_VERIFICATION_REPORT.md | [Open section](#source-powerplay_full_verification_report) | `d8fb390fa9b6cc0b2f226eafd484dfd1748b8645918758dfe5a0afb1af67963c` |
-| POWERPLAY_MULTIPLAYER_STABILITY_REPORT.md | [Open section](#source-powerplay_multiplayer_stability_report) | `bded6a2a4521bd8cff45a54b46e4bbcd9ebdf3f65cb47cf028145c86d9e794cc` |
-| PROJECT_CONTEXT.md | [Open section](#source-project_context) | `0d14112e9cc6d7caead9229f0eb830fa19c765f6ee27309598cf263c068c0b5d` |
-| QA_TEST_REPORT.md | [Open section](#source-qa_test_report) | `c2a15f258b4d41a95960c1622054ebf7ce4c031fdabf8dd29441c2027f9d62e4` |
-| README.md | [Open section](#source-readme) | `976431feb0de0157f3aa8230b2d1a177b09596002a7b86e45d5708ffb1c19c86` |
-| app/icons/teams/README.md | [Open section](#source-app-icons-teams-readme) | `a91905a3266487753d4a503ff3bdcb9211464bf84c0fc8956e73267b7d45e9dd` |
-| docs/COMPREHENSIVE_REGRESSION_TEST_REPORT.md | [Open section](#source-docs-comprehensive_regression_test_report) | `e5a6098057694b1f0eb5fe7c8533401e94f6de7a1784202955537445e80ed29e` |
-| docs/DRAFT_BALANCE_ANALYSIS.md | [Open section](#source-docs-draft_balance_analysis) | `c8822254ec4c6c205f0d2a9bf31a9daea2f12dd47635db9ac694f4955c3f8da6` |
-| docs/ENGINEERING_REFERENCE.md | [Open section](#source-docs-engineering_reference) | `c2a37ef34d41b06db694327c1fb8edf5d5c13747f55479597135ccac4205988c` |
-| docs/FLEXIBLE_POSITION_SYSTEM_REPORT.md | [Open section](#source-docs-flexible_position_system_report) | `f5ce2899d32d8ea7495762870dfbddc2642cf97e9ed68a57c967b77c7cfffe50` |
-| docs/GAMEPLAY_RELIABILITY_REPORT.md | [Open section](#source-docs-gameplay_reliability_report) | `4c367764d87641884abbc47581116aae65638d675c9c5c778f8e4433ae4a9bf0` |
-| docs/LIGHTWEIGHT_DRAFT_NOTES.md | [Open section](#source-docs-lightweight_draft_notes) | `1e8d40f80360fa86390005ab2caca76da1be71564cd937c2eaee62eeb7d15267` |
-| docs/LOCAL_GAMEPLAY_RELEASE_NOTES.md | [Open section](#source-docs-local_gameplay_release_notes) | `3dae110600a73409ad8227af613c3cd5215d566f98710df087ca43a0def87bd9` |
-| docs/MULTIPLAYER_EXPERIENCE_IMPROVEMENT_REPORT.md | [Open section](#source-docs-multiplayer_experience_improvement_report) | `d904ccae6e6f6304cb04042d8f7709722f1d5b5c4621a62132d71dcf01ae5e52` |
-| docs/PLAYER_RATING_BALANCE_REPORT.md | [Open section](#source-docs-player_rating_balance_report) | `71eba863b1a815322890c168a84feb61d62e3140a1a3bd1480068ff92912c73e` |
-| docs/POWERPLAY_ENGINEERING_GUIDE.md | [Open section](#source-docs-powerplay_engineering_guide) | `ceb1f6ee2951d18c56b9f50f47133831d37c403c6b2d788cffa85df0f73dcabb` |
-| docs/SIMPLE_UX_FAILSAFES.md | [Open section](#source-docs-simple_ux_failsafes) | `9af4df584f3cbea0833ba054897f4587a0ab5b62cde887a609c2235aa9fbddaf` |
-| docs/SIMULATION_VARIETY_AND_UI_REPORT.md | [Open section](#source-docs-simulation_variety_and_ui_report) | `f2fb03acfb302909e6afb1fc832177a891fe127b826353f97745b26123962e2a` |
-| docs/TEAM_BALANCE_VERIFICATION.md | [Open section](#source-docs-team_balance_verification) | `c54ad2dec3a6055341c32f3581593f8d7ec5fb24c3920c34bce0a831c846b0a5` |
-| docs/VERSION_GUIDE.md | [Open section](#version-history) | `cb4b3880bdb1607a645c955d1d01f57c36f065db2501751331d1e2e8fe4227a1` |
-| docs/auction-features.md | [Open section](#source-docs-auction-features) | `eb9c31303d78a9ae7ea5b12ae6389552aaaca97ba9883bb39cbe61c6178852f2` |
-| docs/local-verification/PARALLEL_SIMULATION_FIX.md | [Open section](#source-docs-local-verification-parallel_simulation_fix) | `3b63c557121620fd7d516a84eed4dcff44bf9b5d961c667ec7834d7d7d9f9f53` |
-| docs/local-verification/RECHECK.md | [Open section](#source-docs-local-verification-recheck) | `3aac086976bbc0e4b83549d943047efcaa21a66d6772de5f962d92c76b69c278` |
-| docs/multiplayer-investigation-2026-12-01.md | [Open section](#source-docs-multiplayer-investigation-2026-12-01) | `70cc1357dcc20afffdebcd9fc5caa9b679ebed2bc7900e9df8da3856d616bea1` |
-| docs/project-work-report-2026-11-30.md | [Open section](#source-docs-project-work-report-2026-11-30) | `2d047efdb475dadec4f685479d3f5779b71ddd198a01786482845aa051d955d7` |
-| docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md | [Open section](#source-docs-project_report-powerplay_complete_project_report) | `a51f69bf2cef581d9ba5293ead1c23e33a802d52d72500b6cbb83bceb66d433a` |
-| docs/project_report/diagrams/multiplayer_bidding_sequence.mmd | [Open section](#source-docs-project_report-diagrams-multiplayer_bidding_sequence) | `6577aa3daf670ff14a11f6051c9e94cb3a04576c56a60413c72cbff810766c48` |
-| docs/project_report/diagrams/rating_and_etl_pipeline.mmd | [Open section](#source-docs-project_report-diagrams-rating_and_etl_pipeline) | `d4a4fd9e5fda321181143484e7d0eac95056a14f07bce35fe1ff80777c3ab3c2` |
-| docs/project_report/diagrams/system_architecture.mmd | [Open section](#source-docs-project_report-diagrams-system_architecture) | `aa6a95d268f81826149eba27098b564698a76de59ebfcef11933dc3d9e4e5d29` |
-| docs/rating-model.md | [Open section](#source-docs-rating-model) | `32ba5829535976bec87e37a8b748fabe029288b06a6f311daf82450c62dc402e` |
-| docs/simulation-model.md | [Open section](#source-docs-simulation-model) | `9cbe64e61bfa1ddd09d4b0af6cd831bc8d1708a4dd637bd6b9f5b3e7962833a4` |
+| Auction formats and retentions | Choose a supported 2026 auction mode, manage retained contracts and select a franchise | Catalog/contract data, prepared player sets, purses and mode rules in auction_catalog.py, auction_sets.py, auction_service.py and app/auction.js; [rules](#source-docs-powerplay_engineering_guide-5-draft-lineup-and-auction-rules) |
+| Live bidding | Bid under a 5/10-second clock, use a ceiling and compete with human/AI managers | Server-owned deadlines/lot transitions, resource validation, lot references, AI valuation and pending-action protection; [transactions](#source-docs-powerplay_engineering_guide-7-duplicate-action-protocol-and-transactions) |
+| Private multiplayer rooms | Create/join a room, choose a team, ready up and chat | Authenticated room membership, host rules, versioned long polling for auctions and personalized SSE for drafts/leagues; [protocols](#source-docs-powerplay_engineering_guide-6-http-realtime-and-trust-boundaries) |
+| Historical pack draft | Pick season cards from one pack, reroll or let the timeout choose legally | Evidence-backed packs, legal slot checks, a persisted two-minute turn deadline, automatic picks and exhausted-offer recovery; [draft rules](#source-docs-powerplay_engineering_guide-5-draft-lineup-and-auction-rules) |
+| Playing XII and tactics | Choose keeper/bowlers, batting order, Impact player and phase plans | Shared browser/server legality, stable-identity uniqueness, positional penalties, home/away orders and opponent bowling plans; [rules](#source-docs-powerplay_engineering_guide-5-draft-lineup-and-auction-rules) |
+| Scouting, comparison and shortlist | Compare cards, inspect strengths and maintain targets/budgets | Existing tools in app/auction-features.mjs, scouting modules and catalog statistics; [source reference](#source-docs-engineering_reference) |
+| Player ratings | Assess batting/bowling ability and season evidence | Era-aware, role-aware statistical model, shrinkage, uncertainty and explicit pack floors kept separate from original performance; [rating mathematics](#source-docs-powerplay_engineering_guide-4-data-identity-and-rating-mathematics) |
+| T20 match simulation | Watch or obtain a quick result after setting the team | Shared seeded JS engine, legal bowling plans, delivery probabilities, extras, wickets, pitch, matchups and Super Overs; [engine](#source-docs-powerplay_engineering_guide-13-simulation-delivery-by-delivery) |
+| Match-day variety | See lower-rated players occasionally excel while skill still matters | Rating-independent triangular form, scoring/survival effects and fixture calibration in engine version 2; [mathematics](#source-docs-powerplay_engineering_guide-14-version-2-mathematics-and-calibration) |
+| Leagues, series and playoffs | Advance matchdays and compete for the trophy | Seeded scheduling, standings/NRR, best-of-five series, playoff stages and cap tallies; [seasons](#source-docs-powerplay_engineering_guide-16-seasons-statistics-and-results) |
+| Playback and scorecards | Pause, change speed, skip or replay a completed game | Immutable result/log, derived playback state, bounded checkpoints and one-time completion receipts; [playback](#source-docs-powerplay_engineering_guide-10-playback-and-completion) |
+| Independent online progress | Play at your own pace while others simulate ahead | Generate each matchday once, cache results and track each manager's expectedStep/seasonStep; [progress](#source-docs-powerplay_engineering_guide-8-reconnect-and-independent-progress) |
+| Trades and franchise career | Prepare offers, accept valid trades and continue supported career seasons | Explicit action handlers, ownership/resource validation, career state/history and scoped unsaved form recovery; [edit recovery](#source-docs-powerplay_engineering_guide-11-unfinished-edits-and-simple-ui) |
+| Refresh and reconnect recovery | Return to saved progress after interruption | Persistent room snapshots/receipts, guarded synchronization, validated browser saves and engine-version pinning; [saved data](#source-docs-powerplay_engineering_guide-9-saved-data-and-recovery) and [compatibility](#source-docs-powerplay_engineering_guide-15-compatibility-and-deterministic-replay) |
+| Clear, accessible controls | Understand unavailable actions and use dialogs on smaller screens | Short reasons, pending states, semantic dialogs, focus restoration, responsive layout and reduced-motion handling; [UX](#source-docs-powerplay_engineering_guide-11-unfinished-edits-and-simple-ui) |
+| Diagnostics and local settings | Recover from errors or intentionally tune local configuration | Sanitized error references/rotation, separate validated local admin store and loopback restrictions; [diagnostics](#source-docs-powerplay_engineering_guide-12-diagnostics-and-privacy) and [setup](#source-docs-powerplay_engineering_guide-19-setup-operation-and-deployment) |
 
+### Typical user journeys
+
+**Solo auction:** choose a mode and franchise, review retained players, enter the auction, bid/build a squad, choose a legal XII and launch a tournament. Follow standings, scorecards and playback; use supported franchise-career actions after completion.
+
+**Solo draft:** start a draft, choose historical cards for legal positions, use limited rerolls when useful, finalize the team/tactics and enter the season. The same seed and compatible engine/data allow completed rounds to be reconstructed after refresh.
+
+**Multiplayer:** host or join a private room, identify your manager/team, ready up and complete the auction/draft. After lineup preparation, advance through cached matchdays at your own pace. Reconnect first obtains authoritative state before controls become active.
+
+### How we built the project, logically
+
+The implementation can be understood in layers, even though the actual commit chronology is recorded later:
+
+1. Prepare player identities, season statistics, memberships and modern contracts. Compute statistical ratings while retaining evidence and distinguish generated gameplay floors.
+2. Express squad/position/purse rules so both frontend hints and server decisions agree. Reject illegal teams before simulation.
+3. Build a seeded delivery engine whose scoring and dismissal probabilities depend on players, phases, conditions, plans and match situations.
+4. Add season scheduling, standings and player tallies over immutable match results.
+5. Connect the browser interface to solo state and authoritative multiplayer services, using the same engine through a Node bridge.
+6. Persist results and actions, recover from failures and keep each manager's viewing/navigation separate from shared game state.
+7. Test helpers, services, full browser journeys, concurrency, catalog rebuilds and aggregate simulation behavior before treating the implementation as verified.
+
+The following chapters explain these layers in detail. Technical limits and measured results belong with the implementation; imported records and our working history are kept afterward.
+
+<a id="technical-implementation"></a>
 <a id="source-docs-powerplay_engineering_guide"></a>
-## Powerplay: implementation and learning guide
+## Part II — Technical design and implementation
 
-Original source: `docs/POWERPLAY_ENGINEERING_GUIDE.md`. Current implementation guidance.
+These are the current engineering chapters. Their order follows the system from software and architecture through data/gameplay, simulation, server reliability, user experience, verification and operation. Existing anchor names are retained so links and automatic history updates remain compatible.
 
-<a id="source-docs-powerplay_engineering_guide-powerplay-implementation-and-learning-guide"></a>
-### Powerplay: implementation and learning guide
-
-Written on 9 December 2026 from the source and recorded local verification. This guide explains the architecture, technical logic, reliability improvements, quiet UX safeguards, simulation update, tools and workflow. Existing features are distinguished from changes made during this work. Linked source modules are the executable specification, including every branch not duplicated as prose.
-
-The older [complete project report](#source-docs-project_report-powerplay_complete_project_report) covers the original project. Its dated model/deployment statements are historical. Use this guide, the [engineering reference](#source-docs-engineering_reference) and [per-commit version guide](#version-history) for the current implementation.
-
-<a id="source-docs-powerplay_engineering_guide-contents"></a>
-#### Contents
-
-1. Requirements and decisions
-2. Software and tools
-3. Architecture and ownership
-4. Data, identity and rating mathematics
-5. Draft, lineup and auction rules
-6. HTTP, realtime and trust boundaries
-7. Duplicate-action protocol and transactions
-8. Reconnect and independent progress
-9. Saved data and recovery
-10. Playback and completion
-11. Unfinished edits and simple UI
-12. Diagnostics and privacy
-13. Simulation delivery by delivery
-14. Version 2 mathematics and calibration
-15. Compatibility and deterministic replay
-16. Seasons, statistics and results
-17. Startup, performance and cleanup
-18. Verification and evidence
-19. Setup, operation and deployment
-20. Versions and future commits
-21. Troubleshooting, learning exercises and limits
-
-<a id="source-docs-powerplay_engineering_guide-1-requirements-and-decisions"></a>
-#### 1. Requirements and decisions
-
-The initial request was to inspect and strengthen existing safeguards, not create competing implementations. Later requests selected disabled-control explanations, lightweight failure references and unfinished lineup/trade-edit recovery. The latest request asked for restrained visual polish and lower-rated cards having credible good games while stronger players remain better on average.
-
-The acceptance conditions were:
-
-- Duplicate taps, retries and delayed packets cannot repeat committed mutations.
-- Identity, authority, phase, turn, deadlines, squad and purse checks remain authoritative.
-- Delayed responses cannot replace newer state or affect a different room.
-- Refresh/restart preserves committed results and each manager's personal progress.
-- Damaged saves remain recoverable rather than being silently deleted.
-- Existing timers and legal automatic picks continue working.
-- Recovered form values never silently submit a lineup or trade.
-- Failure feedback remains concise and relevant.
-- More match variation does not force underdog wins or erase skill differences.
-- Old saved seasons keep their original simulation engine.
-- Existing regression thresholds remain unchanged and pass.
-
-We reused existing Python services, room stores, JS engine, browser handlers and CSS. No framework, monitoring vendor, product dependency, gameplay settings, new dashboard or weather simulation was added. Unknown player data is never repaired by guessing.
 
 <a id="source-docs-powerplay_engineering_guide-2-software-and-tools"></a>
-#### 2. Software and tools
+## Software and tools
 
 | Software/tool | Actual role | Version/configuration |
 | --- | --- | --- |
@@ -157,8 +119,10 @@ We reused existing Python services, room stores, JS engine, browser handlers and
 
 There is no npm install step for native engine tests. Playwright is installed separately from the production requirements. Versions describe the measured environment, not a promise that unpinned packages stay unchanged. No third-party monitoring or browser analytics service was added.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-3-architecture-and-ownership"></a>
-#### 3. Architecture and ownership
+## Architecture and ownership
 
 ```mermaid
 flowchart TD
@@ -209,11 +173,98 @@ There are two existing multiplayer products: live auction and historical draft/l
 | [tools/build_runtime_assets.py](../tools/build_runtime_assets.py) | Compact catalog and gzip sidecars |
 | [tools/verify_local.py](../tools/verify_local.py) | Disposable full regression matrix |
 
+
+
+<a id="embedded-diagrams"></a>
+## Embedded architecture diagrams
+
+<a id="source-docs-project_report-diagrams-multiplayer_bidding_sequence"></a>
+### multiplayer bidding sequence
+
+Original source: `docs/project_report/diagrams/multiplayer_bidding_sequence.mmd`.
+
+```mermaid
+sequenceDiagram
+  participant H as Host Browser
+  participant G as Guest Browser
+  participant S as server.py / AuctionService
+  participant DB as db_store (SQLite / Neon Postgres)
+
+  H->>S: POST /api/auction/create (mode, team, playerName, bidTimer)
+  S->>DB: Save room + frozen ratingSnapshot + lobbyDeadline (+300s)
+  S-->>H: code, playerId, sessionToken, view(room)
+  G->>S: POST /api/auction/join (code, team, playerName)
+  S-->>G: playerId, sessionToken, view(room)
+  G->>S: GET /api/auction/poll?code=...&version=V (15s long-poll)
+  H->>S: POST /api/auction/act (start / force=true)
+  S->>DB: Commit phase='room', lotIndex=0
+  S-->>G: Long-poll wakes with updated room
+  H->>S: POST /api/auction/act (bid, lotKey, amount)
+  S->>S: Acquire r['cond'], validate lotKey, increment, purse reserve
+  S->>DB: Persist before ack
+  S-->>H: 200 OK (version V+1)
+  S-->>G: Long-poll wakes with version V+1
+```
+
+<a id="source-docs-project_report-diagrams-rating_and_etl_pipeline"></a>
+### rating and etl pipeline
+
+Original source: `docs/project_report/diagrams/rating_and_etl_pipeline.mmd`.
+
+```mermaid
+flowchart LR
+  A["Cricsheet IPL Ball-by-Ball Archive"] --> B["cricsheet-card-stats.json & rating-evidence.json"]
+  C["ipl_2026_auction_squads.json & ALL_PLAYERS_2026"] --> D["tools/build_canonical_names.py -> canonical-names.json"]
+  B & D --> E["tools/rating_model.py (powerplay-ovr-v5)"]
+  E --> F["sim/data.json (3,452 cards + 10 All-Time XIs)"]
+  C & D & E --> G["tools/import_2026.py -> app/auction-2026.mjs (407 cards, 397 pool)"]
+  E & F & G --> H["tools/audit_ratings.py (3,859 cards, 0 errors)"]
+```
+
+<a id="source-docs-project_report-diagrams-system_architecture"></a>
+### system architecture
+
+Original source: `docs/project_report/diagrams/system_architecture.mmd`.
+
+```mermaid
+flowchart TB
+  subgraph Client["Browser Client (ES Modules, Vanilla JS/CSS)"]
+    UI["app/index.html + app/app.js"]
+    AUC["app/auction.js (Solo & MP Auction)"]
+    ONL["app/online.js (Draft & League MP)"]
+    DATA["app/auction-data.js + app/auction-2026.mjs + sim/data.json"]
+    LS["localStorage (powerplay_auction_v9, powerplay-private-rooms-v1)"]
+  end
+
+  subgraph Server["Python 3.12 ThreadedTCPServer (server.py)"]
+    AS["AuctionService (auction_service.py)"]
+    CAT["Catalog (auction_catalog.py)"]
+    OS["OnlineService (online_service.py)"]
+    DB["db_store.py (Dual-Backend Adapter)"]
+  end
+
+  subgraph Storage["Persistence"]
+    SQL["SQLite WAL (.data/auctions.sqlite3, online.sqlite3)"]
+    PG["Neon PostgreSQL (DATABASE_URL, JSONB)"]
+  end
+
+  UI --> AUC & ONL & DATA
+  AUC <-->|"REST + 15s Long-Poll"| AS
+  ONL <-->|"REST + SSE"| OS
+  AUC <--> LS
+  AS --> CAT & DB
+  OS --> DB
+  DB -->|"Local/CI"| SQL
+  DB -->|"Production"| PG
+```
+
+
+
 <a id="source-docs-powerplay_engineering_guide-4-data-identity-and-rating-mathematics"></a>
-#### 4. Data, identity and rating mathematics
+## Data, identity and rating mathematics
 
 <a id="source-docs-powerplay_engineering_guide-canonical-data-and-independent-versions"></a>
-##### Canonical data and independent versions
+### Canonical data and independent versions
 
 The project uses supplied Cricsheet statistics, membership evidence and the supplied modern roster. Historical cards are in [sim/data.json](../sim/data.json), modern auction cards/contracts in [app/auction-2026.mjs](../app/auction-2026.mjs), and compact browser output in [sim/runtime-data.json](../sim/runtime-data.json). Shared metadata is expanded by [sim/runtime-data.mjs](../sim/runtime-data.mjs).
 
@@ -232,7 +283,7 @@ Stable human identity differs from a season card key. Multiple season cards or a
 Changing one does not automatically migrate all others. The recent simulation work did not rerate players.
 
 <a id="source-docs-powerplay_engineering_guide-existing-rating-model"></a>
-##### Existing rating model
+### Existing rating model
 
 The role/era-aware model combines observed rates with context-adjusted impact, shrinking low samples toward priors. Historical cards use target/prior seasons; auction evaluation uses weights 50/25/15/6/4 over current and four previous years. The loop never reads future years.
 
@@ -271,7 +322,7 @@ statScore = 62
 Bowling uses the same impact/reliability approach and a bounded high-volume/low-economy bonus. Grades round to 40..99. Uncertainty widens with low reliability. Missing evidence returns no grade rather than invented performance. Specialist overall follows its discipline with evidence fallback. All-rounders use the higher discipline plus a bounded bonus only when both disciplines have enough evidence and the weaker grade is at least 70. Exact fallback/confidence metadata is in rate_player.
 
 <a id="source-docs-powerplay_engineering_guide-explicit-pack-floors-and-rebuild-safety"></a>
-##### Explicit pack floors and rebuild safety
+### Explicit pack floors and rebuild safety
 
 Each playable pack must have three distinct specialist batters and three specialist bowlers at 80+. Eligible top-three specialists have minimums 84/82/80 only if below them. Existing stronger values remain. Eligibility requires a rated team/season and 30 batting or 24 bowling balls.
 
@@ -281,8 +332,10 @@ The rebuild checks archive hashes, aligns membership, rates season/auction conte
 
 The rebuild integration test executes the real pipeline twice in a disposable copy and checks stable membership, statistics and ratings. Audits establish supplied-evidence consistency, not independent resolution of uncertain identities.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-5-draft-lineup-and-auction-rules"></a>
-#### 5. Draft, lineup and auction rules
+## Draft, lineup and auction rules
 
 Existing drafts keep one pack visible. Large-room offers prefer useful legal choices, fill missing roles late and replace dead offers without charging rerolls. Rerolls never reset a turn deadline.
 
@@ -298,8 +351,125 @@ The auction already supports sequential sets, retained contracts, 5/10-second cl
 
 New bidBlockReason explains, in order: no lot, paused auction, closing lot, already leading, full squad, overseas cap, insufficient purse and insufficient reserve. It uses capacity 25 and reserves 0.30 Cr per remaining minimum place up to 18 contracts. Example: with 16 contracts, the current bid must leave one minimum contract's reserve after signing this player. This helper explains the UI; server financial checks remain authoritative.
 
+
+
+<a id="source-docs-powerplay_engineering_guide-13-simulation-delivery-by-delivery"></a>
+## Simulation delivery by delivery
+
+<a id="source-docs-powerplay_engineering_guide-preparing-the-match"></a>
+### Preparing the match
+
+createSim returns match, innings, sides and bowlingPlan. match validates engineVersion, seeds Mulberry32, resolves venue and prepares sides. sides requires 12 distinct identities and at most four overseas players. It copies cards, applies chemistry and batting-position shifts, then derives elevens using the existing Impact rule: weakest batter excluded from batting and a different weakest bowler excluded from bowling.
+
+The seed determines toss and the manager's call/ground tendency. Pitch quality uses a lognormal factor from seeded Box-Muller normal draws; pitch lean changes spin/pace help. These existing factors remain.
+
+bowlingPlan builds legal 20 overs with four-over quotas and no consecutive overs per bowler. It uses phase effectiveness, named phase/off preferences and seeded mood. Bounded backtracking tries pools of five to seven bowlers, with a 20,000-step budget for a candidate pool. Impossible attacks throw rather than making illegal allocations.
+
+<a id="source-docs-powerplay_engineering_guide-each-balls-context"></a>
+### Each ball's context
+
+Phases are overs 1..6, 7..15 and 16..20. A bounded wide branch adds an extra without consuming a legal delivery; a chase can finish on a wide. Otherwise the engine combines batter/bowler phase strength, bowling-type/head-to-head matchup, venue history, handedness, innings tendency and match situation.
+
+The situation model compares wickets remaining to an expected curve. More wickets allow aggression; collapse encourages rebuilding. Required rate changes scoring/risk during a chase within bounded extremes. Elite class cushions hostile conditions. Existing skill still matters even with wider form.
+
+<a id="source-docs-powerplay_engineering_guide-dismissal-probability"></a>
+### Dismissal probability
+
+Abbreviating other venue/situation/matchup terms as G:
+
+```text
+batterRisk = phaseBaseOut * batter.om * batter.po[phase] * G / battingForm
+bowlerStrength = bowler.wm * bowlingForm * bowler.pw[phase]
+weight = runOutShare + (1-runOutShare) * bowlerStrength
+P(dismissal) = clamp(batterRisk*weight, 0.004, 0.3)
+P(runOut | dismissal) = runOutShare/weight
+```
+
+Dividing by battingForm is version-2-only. Bowler wicket credit remains separate from run-outs. The innings ends at wicket/over limits or the target; score, balls and figures update from the same event.
+
+<a id="source-docs-powerplay_engineering_guide-scoring-distribution"></a>
+### Scoring distribution
+
+The combined mean multiplier includes batter rm/form/pr, bowler em divided by form, bowling pe, venue/innings factors, type/pair matchups, personal ground history, handedness, pitch/situation and version normalization. Boundary tendencies reshape baseline weights first.
+
+runWeights uses exponential tilting rather than an approximate linear multiplier:
+
+```text
+weight(r) = baselineWeight(r) * exp(lambda*r), r in [0,1,2,3,4,5,6]
+choose lambda so sum(r*weight(r))/sum(weight(r)) approaches targetMean
+```
+
+It performs 14 bisection steps over -8..8 and bounds targetMean to 0.05..5.8. Seeded weighted sampling selects runs. A zero can become a bye/leg-bye through the existing extras branch. Strike changes according to runs/extras and the over boundary.
+
+<a id="source-docs-powerplay_engineering_guide-full-result"></a>
+### Full result
+
+First innings sets target=score+1. Ties use existing Super Overs; abandonment/DLS/no-result simulation was not added. Results include both scorecards, falls, over totals, compact logs, winner/result, toss/pitch and player of the match. Playback and tables consume that result, not independent winner calculations.
+
+
+
+<a id="source-docs-powerplay_engineering_guide-14-version-2-mathematics-and-calibration"></a>
+## Version 2 mathematics and calibration
+
+<a id="source-docs-powerplay_engineering_guide-why-change-form"></a>
+### Why change form
+
+The old form was uniform 0.97..1.03, directly affecting batter scoring but not their survival. Such narrow day-to-day variation limited departures from underlying skill. We wanted credible good/bad days for every card, not a hidden low-rating bonus.
+
+For independent seeded uniform U,V:
+
+```text
+F = 1 + 0.30 * (U + V - 1)
+```
+
+F is triangular, effectively 0.70..1.30, centered at 1. Expected value is exactly 1 because E[U+V-1]=0. Standard deviation=0.30/sqrt(6), about 0.1225; the old uniform standard deviation was 0.06/sqrt(12), about 0.0173. Ordinary days are more common than extremes.
+
+Every rating uses the same distribution. A weaker batter on good form can beat a stronger one on poor form in a match. Underlying rm/om/phase strength remains, so repeated matches favor skill. Better players can also have exceptional days. There is no scripted comeback or forced underdog win.
+
+Batting form multiplies scoring and divides dismissal risk. At F=1.20, pre-clamp scoring strength multiplies by 1.20 and the relevant dismissal component by about 0.833. At F=0.80, scoring drops while that component rises to 1.25. Bowling form multiplies wicket strength and divides the scoring/economy factor against it. These are probability inputs, not promises of exactly 20% more match runs/wickets.
+
+A match-scoped Map holds bat:cardKey and bowl:cardKey. Batting/bowling form are separate disciplines, each constant through that match and Super Overs. Each new match starts a new map. Catalog cards and long-term progression do not mutate.
+
+<a id="source-docs-powerplay_engineering_guide-failed-candidate-and-normalization"></a>
+### Failed candidate and normalization
+
+Centered form does not guarantee centered aggregate cricket output: division by random factors and nonlinear survival/distribution rules change expectation. The first unnormalized candidate produced mean 200.67 and p90=255, failing existing gates. We kept the gates unchanged.
+
+Version-2-only scoring normalization 0.98 restored mean runs near the prior engine while preserving wider form. Version 1 keeps factor 1 and old draws/formulas. This is empirical calibration for the supplied fixtures, not a universal cricket law or proof of out-of-sample accuracy.
+
+<a id="source-docs-powerplay_engineering_guide-controlled-skill-experiment"></a>
+### Controlled skill experiment
+
+[tests/simulation-variety.mjs](../tests/simulation-variety.mjs) builds matched synthetic roles from a real fixture, removes unrelated matchup advantages and supplies distinct skill profiles. It runs 1,000 team matches per engine and 2,000 trials per compared batting/bowling profile. These are controlled benchmarks, not named-team predictions.
+
+| Metric | Engine 1 | Engine 2 |
+| --- | ---: | ---: |
+| Weaker team wins / 1,000 | 39 (3.9%) | 88 (8.8%) |
+| Lower-rated opener average | 26.0635 | 26.4675 |
+| Higher-rated opener average | 36.6150 | 37.2280 |
+| Lower-rated opener fifty rate | 15.85% | 16.35% |
+| Lower-rated bowler three-wicket rate | 4.70% | 5.45% |
+| Higher-rated bowler three-wicket rate | 8.25% | 9.05% |
+
+Tests assert increased upset frequency, stronger team still favored, long-run skill ordering and credible low-skill milestones. Small individual milestone differences are not claimed as statistically established improvements. The deliberately large team skill gap still strongly favors the better team.
+
+100,000 form draws had mean 1.000066, min 0.700947, max 1.298460. A separate 300-match invariant benchmark favored the stronger side 277 times versus 286 previously. These benchmarks differ; do not merge their percentages.
+
+
+
+<a id="source-docs-powerplay_engineering_guide-16-seasons-statistics-and-results"></a>
+## Seasons, statistics and results
+
+The existing season builder accepts 2..10 distinct teams and uses seeded shuffled circle scheduling with home/away fixtures. Two sides play best-of-five, ending at three wins. Larger leagues retain the existing schedule, with 10-team seasons capped at 14 games per side.
+
+Small leagues go directly to a top-two final; six or more use Qualifier 1, Eliminator, Qualifier 2, Final. League standings freeze at playoffs. Wins give two points. Net run rate tracks runs/balls for/against, charging an all-out side its full innings allocation. Cap tallies retain player/team identity, rates and evidence completeness.
+
+Restore state stores table rows, batting/bowling maps, drawn-seed count, played count, playoffs, champion and completion. Restore reconstructs scheduling and advances seeded match draws to the saved count. Multiplayer separately keeps committed scorecards/logs; the restore summary is not falsely treated as a complete delivery archive.
+
+
+
 <a id="source-docs-powerplay_engineering_guide-6-http-realtime-and-trust-boundaries"></a>
-#### 6. HTTP, realtime and trust boundaries
+## HTTP, realtime and trust boundaries
 
 server.py owns the external boundary. POST bodies must be JSON objects of 1..2,000,000 bytes. Validation failures retain useful short messages; storage failures return temporary-storage errors; unexpected failures return safe generic messages plus references.
 
@@ -323,8 +493,10 @@ Identity, permission, turn, phase, lot and purse are server trust boundaries. Na
 
 An existing limitation remains: native EventSource cannot set Authorization headers, so online SSE uses a token in its URL. Query redaction reduces log exposure but is not a cookie/session redesign. Current room locks coordinate threads in one Python process; multiple independent replicas require separate distributed coordination.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-7-duplicate-action-protocol-and-transactions"></a>
-#### 7. Duplicate-action protocol and transactions
+## Duplicate-action protocol and transactions
 
 A successful mutation can lose its response. Blind retry can spend twice. Disabled buttons alone cannot protect other tabs, delayed packets or restarts. The browser therefore sends a unique requestId and observed expectedVersion, using crypto.randomUUID or cryptographic bytes. Transport retries reuse the exact reference/body.
 
@@ -353,8 +525,10 @@ Online Leave has a minimal replay response after membership ends, without disclo
 
 Receipts and room mutations persist together. SQLite transactions and online save_batch keep room/session writes atomic; PostgreSQL uses connection transactions. _saved/_saved_rooms restore memory after errors so the live process agrees with committed storage. Tests inject write failures rather than assuming rollback works.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-8-reconnect-and-independent-progress"></a>
-#### 8. Reconnect and independent progress
+## Reconnect and independent progress
 
 Auction bidPending and online pending sets disable gameplay immediately. Online uses a disabled fieldset, aria-busy and one status message. Cached state can stay visible but remains disabled until authoritative sync.
 
@@ -383,8 +557,10 @@ sequenceDiagram
 
 Profile completion is protected against repeated counting. The ten-manager test loses/delays a response and checks final scores, standings and champion converge.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-9-saved-data-and-recovery"></a>
-#### 9. Saved data and recovery
+## Saved data and recovery
 
 SQLite stores JSON snapshots in rooms/sessions tables with WAL and connection locks. WAL improves reader/writer behavior, not unlimited concurrent writers. Nonempty DATABASE_URL selects PostgreSQL pools (min 1/max 5, connect timeout 10 seconds). Local admin settings keep their separate SQLite store.
 
@@ -396,8 +572,10 @@ Browser validSavedGame checks supported versions, screens, player/pack reference
 
 Malformed/unknown-key saves retain raw text and attempt a recovery copy. Failed backup sets savePreserved=false, blocking ordinary autosave from replacing the original. Download prioritizes the current damaged raw text over older recovery entries. A quota failure must not erase progress or download the wrong save. This preserves data; it does not automatically repair it.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-10-playback-and-completion"></a>
-#### 10. Playback and completion
+## Playback and completion
 
 A match is simulated before viewing. Playback reads an immutable delivery log instead of rerolling outcomes with speed changes. Compact events reference batter/bowler indexes; codes include 0..6 runs, w wide, b bye/leg-bye, W bowler wicket and R run-out.
 
@@ -409,8 +587,10 @@ A checkpoint includes index, paused, completed and seen. seen is a completion re
 
 Committed season progress differs from visual position. Losing a recent checkpoint cannot erase a committed result. Old viewing positions can intentionally expire from bounded storage.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-11-unfinished-edits-and-simple-ui"></a>
-#### 11. Unfinished edits and simple UI
+## Unfinished edits and simple UI
 
 app/edit-drafts.mjs uses powerplay-edits-v1. Rows contain a context key/object value. Malformed reads return null; writes replace the context and keep 16 newest contexts. Exceptions cannot crash gameplay.
 
@@ -426,8 +606,10 @@ Visual polish keeps auction entry dominant and Play with Friends secondary. Mobi
 
 Dialogs contain Tab focus and restore the actual opener. WebKit did not reliably focus clicked buttons first, so dispatch explicitly captures the action opener instead of relying only on document.activeElement. Removed openers are not focused. Existing labels, visible focus, reduced motion, scrollable sheets and keyboard-height layouts remain covered.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-12-diagnostics-and-privacy"></a>
-#### 12. Diagnostics and privacy
+## Diagnostics and privacy
 
 record_failure creates a reference with secrets.token_hex(5): ten hexadecimal characters. It records time, reference, allowlisted method, normalized route, status/category. Unexpected errors add exception class and at most four basename/line/function frames.
 
@@ -445,108 +627,10 @@ Files rotate at 262,144 bytes (256 KiB), with two backups. Approximate file budg
 
 This records HTTP failures, not offline browser errors that never reach the server. No external analytics collector was added. These privacy guarantees apply to new diagnostic records/access-query redaction, not every possible existing platform log.
 
-<a id="source-docs-powerplay_engineering_guide-13-simulation-delivery-by-delivery"></a>
-#### 13. Simulation delivery by delivery
 
-<a id="source-docs-powerplay_engineering_guide-preparing-the-match"></a>
-##### Preparing the match
-
-createSim returns match, innings, sides and bowlingPlan. match validates engineVersion, seeds Mulberry32, resolves venue and prepares sides. sides requires 12 distinct identities and at most four overseas players. It copies cards, applies chemistry and batting-position shifts, then derives elevens using the existing Impact rule: weakest batter excluded from batting and a different weakest bowler excluded from bowling.
-
-The seed determines toss and the manager's call/ground tendency. Pitch quality uses a lognormal factor from seeded Box-Muller normal draws; pitch lean changes spin/pace help. These existing factors remain.
-
-bowlingPlan builds legal 20 overs with four-over quotas and no consecutive overs per bowler. It uses phase effectiveness, named phase/off preferences and seeded mood. Bounded backtracking tries pools of five to seven bowlers, with a 20,000-step budget for a candidate pool. Impossible attacks throw rather than making illegal allocations.
-
-<a id="source-docs-powerplay_engineering_guide-each-balls-context"></a>
-##### Each ball's context
-
-Phases are overs 1..6, 7..15 and 16..20. A bounded wide branch adds an extra without consuming a legal delivery; a chase can finish on a wide. Otherwise the engine combines batter/bowler phase strength, bowling-type/head-to-head matchup, venue history, handedness, innings tendency and match situation.
-
-The situation model compares wickets remaining to an expected curve. More wickets allow aggression; collapse encourages rebuilding. Required rate changes scoring/risk during a chase within bounded extremes. Elite class cushions hostile conditions. Existing skill still matters even with wider form.
-
-<a id="source-docs-powerplay_engineering_guide-dismissal-probability"></a>
-##### Dismissal probability
-
-Abbreviating other venue/situation/matchup terms as G:
-
-```text
-batterRisk = phaseBaseOut * batter.om * batter.po[phase] * G / battingForm
-bowlerStrength = bowler.wm * bowlingForm * bowler.pw[phase]
-weight = runOutShare + (1-runOutShare) * bowlerStrength
-P(dismissal) = clamp(batterRisk*weight, 0.004, 0.3)
-P(runOut | dismissal) = runOutShare/weight
-```
-
-Dividing by battingForm is version-2-only. Bowler wicket credit remains separate from run-outs. The innings ends at wicket/over limits or the target; score, balls and figures update from the same event.
-
-<a id="source-docs-powerplay_engineering_guide-scoring-distribution"></a>
-##### Scoring distribution
-
-The combined mean multiplier includes batter rm/form/pr, bowler em divided by form, bowling pe, venue/innings factors, type/pair matchups, personal ground history, handedness, pitch/situation and version normalization. Boundary tendencies reshape baseline weights first.
-
-runWeights uses exponential tilting rather than an approximate linear multiplier:
-
-```text
-weight(r) = baselineWeight(r) * exp(lambda*r), r in [0,1,2,3,4,5,6]
-choose lambda so sum(r*weight(r))/sum(weight(r)) approaches targetMean
-```
-
-It performs 14 bisection steps over -8..8 and bounds targetMean to 0.05..5.8. Seeded weighted sampling selects runs. A zero can become a bye/leg-bye through the existing extras branch. Strike changes according to runs/extras and the over boundary.
-
-<a id="source-docs-powerplay_engineering_guide-full-result"></a>
-##### Full result
-
-First innings sets target=score+1. Ties use existing Super Overs; abandonment/DLS/no-result simulation was not added. Results include both scorecards, falls, over totals, compact logs, winner/result, toss/pitch and player of the match. Playback and tables consume that result, not independent winner calculations.
-
-<a id="source-docs-powerplay_engineering_guide-14-version-2-mathematics-and-calibration"></a>
-#### 14. Version 2 mathematics and calibration
-
-<a id="source-docs-powerplay_engineering_guide-why-change-form"></a>
-##### Why change form
-
-The old form was uniform 0.97..1.03, directly affecting batter scoring but not their survival. Such narrow day-to-day variation limited departures from underlying skill. We wanted credible good/bad days for every card, not a hidden low-rating bonus.
-
-For independent seeded uniform U,V:
-
-```text
-F = 1 + 0.30 * (U + V - 1)
-```
-
-F is triangular, effectively 0.70..1.30, centered at 1. Expected value is exactly 1 because E[U+V-1]=0. Standard deviation=0.30/sqrt(6), about 0.1225; the old uniform standard deviation was 0.06/sqrt(12), about 0.0173. Ordinary days are more common than extremes.
-
-Every rating uses the same distribution. A weaker batter on good form can beat a stronger one on poor form in a match. Underlying rm/om/phase strength remains, so repeated matches favor skill. Better players can also have exceptional days. There is no scripted comeback or forced underdog win.
-
-Batting form multiplies scoring and divides dismissal risk. At F=1.20, pre-clamp scoring strength multiplies by 1.20 and the relevant dismissal component by about 0.833. At F=0.80, scoring drops while that component rises to 1.25. Bowling form multiplies wicket strength and divides the scoring/economy factor against it. These are probability inputs, not promises of exactly 20% more match runs/wickets.
-
-A match-scoped Map holds bat:cardKey and bowl:cardKey. Batting/bowling form are separate disciplines, each constant through that match and Super Overs. Each new match starts a new map. Catalog cards and long-term progression do not mutate.
-
-<a id="source-docs-powerplay_engineering_guide-failed-candidate-and-normalization"></a>
-##### Failed candidate and normalization
-
-Centered form does not guarantee centered aggregate cricket output: division by random factors and nonlinear survival/distribution rules change expectation. The first unnormalized candidate produced mean 200.67 and p90=255, failing existing gates. We kept the gates unchanged.
-
-Version-2-only scoring normalization 0.98 restored mean runs near the prior engine while preserving wider form. Version 1 keeps factor 1 and old draws/formulas. This is empirical calibration for the supplied fixtures, not a universal cricket law or proof of out-of-sample accuracy.
-
-<a id="source-docs-powerplay_engineering_guide-controlled-skill-experiment"></a>
-##### Controlled skill experiment
-
-[tests/simulation-variety.mjs](../tests/simulation-variety.mjs) builds matched synthetic roles from a real fixture, removes unrelated matchup advantages and supplies distinct skill profiles. It runs 1,000 team matches per engine and 2,000 trials per compared batting/bowling profile. These are controlled benchmarks, not named-team predictions.
-
-| Metric | Engine 1 | Engine 2 |
-| --- | ---: | ---: |
-| Weaker team wins / 1,000 | 39 (3.9%) | 88 (8.8%) |
-| Lower-rated opener average | 26.0635 | 26.4675 |
-| Higher-rated opener average | 36.6150 | 37.2280 |
-| Lower-rated opener fifty rate | 15.85% | 16.35% |
-| Lower-rated bowler three-wicket rate | 4.70% | 5.45% |
-| Higher-rated bowler three-wicket rate | 8.25% | 9.05% |
-
-Tests assert increased upset frequency, stronger team still favored, long-run skill ordering and credible low-skill milestones. Small individual milestone differences are not claimed as statistically established improvements. The deliberately large team skill gap still strongly favors the better team.
-
-100,000 form draws had mean 1.000066, min 0.700947, max 1.298460. A separate 300-match invariant benchmark favored the stronger side 277 times versus 286 previously. These benchmarks differ; do not merge their percentages.
 
 <a id="source-docs-powerplay_engineering_guide-15-compatibility-and-deterministic-replay"></a>
-#### 15. Compatibility and deterministic replay
+## Compatibility and deterministic replay
 
 Changing a default engine without versioning would regenerate old solo matches differently after refresh. Seed alone is insufficient: replay depends on engine logic, input cards, lineups, plans and settings.
 
@@ -569,17 +653,10 @@ Tests compare resumed/uninterrupted seasons for both versions; create legacy/cur
 
 Engine tagging does not freeze every future data/admin override. Appropriate inputs must remain available. Keep version 1 while compatible existing seasons need it; do not remove it merely because 2 is default.
 
-<a id="source-docs-powerplay_engineering_guide-16-seasons-statistics-and-results"></a>
-#### 16. Seasons, statistics and results
 
-The existing season builder accepts 2..10 distinct teams and uses seeded shuffled circle scheduling with home/away fixtures. Two sides play best-of-five, ending at three wins. Larger leagues retain the existing schedule, with 10-team seasons capped at 14 games per side.
-
-Small leagues go directly to a top-two final; six or more use Qualifier 1, Eliminator, Qualifier 2, Final. League standings freeze at playoffs. Wins give two points. Net run rate tracks runs/balls for/against, charging an all-out side its full innings allocation. Cap tallies retain player/team identity, rates and evidence completeness.
-
-Restore state stores table rows, batting/bowling maps, drawn-seed count, played count, playoffs, champion and completion. Restore reconstructs scheduling and advances seeded match draws to the saved count. Multiplayer separately keeps committed scorecards/logs; the restore summary is not falsely treated as a complete delivery archive.
 
 <a id="source-docs-powerplay_engineering_guide-17-startup-performance-and-cleanup"></a>
-#### 17. Startup, performance and cleanup
+## Startup, performance and cleanup
 
 Existing runtime compression hoists common metadata, includes modern auction cards and defers mode-specific auction code. It avoids repeated large catalog fetching/parsing and unchanged match-panel rebuilds. Gzip sidecars/ETags keep delivery light without a framework.
 
@@ -591,11 +668,13 @@ Earlier 200-cycle soak measurements: DOM nodes stayed 6,580 and listeners 31; ga
 
 These are local samples, not proof of no leaks or low-end-phone speed. The latest small UI/engine pass did not repeat the prior 200-cycle soak; current browser journeys and ten-manager checks did run.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-18-verification-and-evidence"></a>
-#### 18. Verification and evidence
+## Verification and evidence
 
 <a id="source-docs-powerplay_engineering_guide-latest-local-matrix"></a>
-##### Latest local matrix
+### Latest local matrix
 
 41/41 command groups passed: 17 Python suites with 159 unittest cases, 18 Node suites, two data audits, three browser groups and a separate ten-manager Chromium group. Node assertions/browser scenarios are additional to the Python case count. A command group is not a count of unique features.
 
@@ -604,7 +683,7 @@ Chromium ran the full journey. Firefox/WebKit ran affected solo, multiplayer, ed
 The first new visual assertion compared a content button to the viewport rather than its padded container. It failed; the assertion was corrected and all three browsers rerun. No product fix was needed for that test error. Previous attempt metadata remains in final results.
 
 <a id="source-docs-powerplay_engineering_guide-archive-calibration"></a>
-##### Archive calibration
+### Archive calibration
 
 164 archived fixtures, five seeds each: 820 simulated matches. Existing gates require mean runs within 7, wickets within 0.6, chase fraction within 0.08, p10/p90 within 20 runs, each phase mean runs within 9, and at least 100 real fixtures.
 
@@ -620,7 +699,7 @@ The first new visual assertion compared a content button to the viewport rather 
 The wider upper tail passes existing tolerance but remains a balance consideration. In-sample calibration is not out-of-sample predictive proof.
 
 <a id="source-docs-powerplay_engineering_guide-what-was-checked"></a>
-##### What was checked
+### What was checked
 
 - Pure helpers: blocked reasons, malformed/quota-limited storage, context isolation/limits.
 - Services: lost/duplicate/stale requests, concurrent actions, rollback, corrupt rows, restarts, eviction, permissions.
@@ -641,8 +720,10 @@ Evidence:
 
 Historical case counts overlap; do not add them. The full tools/verify_local.py now has 43 groups, including the newer variety test, navigation soak and documentation-generator test. The latter was added after the 41-group gameplay run and has its own recorded check. Latest 41-group evidence skipped that already-run soak. Scratch orchestration ran independent groups with up to three workers; the committed full runner is the reproducible entry point. Isolated databases/servers prevented tests mutating production game data.
 
+
+
 <a id="source-docs-powerplay_engineering_guide-19-setup-operation-and-deployment"></a>
-#### 19. Setup, operation and deployment
+## Setup, operation and deployment
 
 From repository root, use Python 3.12+ and Node 22+. Production data is unnecessary.
 
@@ -714,7 +795,7 @@ python tools/audit_ratings.py
 Full rating regeneration is `python tools/rate_cricsheet.py` with supplied aggregated evidence, or its explicit archive-path argument when rebuilding from an archive. It mutates canonical outputs and runs both audits before runtime output. Use a clean/recoverable checkout.
 
 <a id="source-docs-powerplay_engineering_guide-hosting-and-operations"></a>
-##### Hosting and operations
+### Hosting and operations
 
 render.yaml specifies pip install -r requirements.txt and python server.py. Node must also exist for complete multiplayer simulation; Python availability alone is insufficient. Existing Dockerfile starts Python but does not install Node or production requirements, so it is not evidence of a complete PostgreSQL/multiplayer image. Docker deployment was not changed or validated here.
 
@@ -733,28 +814,10 @@ Recovery procedure:
 
 The local tests do not certify the hosting provider's backup/retention setup.
 
-<a id="source-docs-powerplay_engineering_guide-20-versions-and-future-commits"></a>
-#### 20. Versions and future commits
 
-[the version-history section of this report](#version-history) is generated from full Git history by [tools/build_version_guide.py](../tools/build_version_guide.py). Each source commit records full hash, date, subject/body, parents, file statuses, added/deleted line totals, and exact GitHub commit/check links. The [engineering reference](#source-docs-engineering_reference) maps current implementation symbols and checks.
-
-Commit bodies carry why/how/verification/compatibility. Historical title-only commits are marked as lacking extra rationale; the generator never invents test results. [.gitmessage](../.gitmessage) suggests a future commit structure. Optionally configure `git config commit.template .gitmessage`; agents/clients can write equivalent bodies directly.
-
-The [version-guide workflow](../.github/workflows/version-guide.yml) runs on main pushes and manual dispatch, fetches complete history, validates generation, and commits only changed guide output. Generated bookkeeping commits are excluded from their own source-change inventory, avoiding recursive self-documentation. Complete raw history still exists on GitHub. A file cannot contain the final hash of the commit containing itself without changing that hash; a post-push guide update solves this self-reference problem.
-
-The guide links CI checks, but a commit is not evidence that tests passed. Measured evidence is linked only where it exists. If repository policy blocks Actions writes, the workflow fails visibly; generate locally and commit through the normal process. No force push is used. Documentation updates do not automatically deploy the application.
-
-For every future change:
-
-1. Implement the smallest complete code/test change.
-2. Update the learning guide if contracts/behavior change.
-3. Write a descriptive title/body including checks and limits.
-4. Run relevant checks and `python -B -X utf8 tests/test_version_guide.py`.
-5. Commit/push normally; Actions refreshes the per-commit inventory.
-6. Inspect checks and generated guide; resolve failures instead of claiming success in prose.
 
 <a id="source-docs-powerplay_engineering_guide-21-troubleshooting-learning-exercises-and-limits"></a>
-#### 21. Troubleshooting, learning exercises and limits
+## Troubleshooting, learning exercises and limits
 
 | Symptom | Inspect first | Explanation |
 | --- | --- | --- |
@@ -783,14 +846,14 @@ Learning experiments using disposable local state:
 - Change a test-only calibration parameter and observe the unchanged gate fail.
 
 <a id="source-docs-powerplay_engineering_guide-limits"></a>
-##### Limits
+### Limits
 
 Real PostgreSQL outage and physical Android/iPhone checks were explicitly skipped at the user's request. Docker startup failed and was stopped. Mocked adapters are not a live outage; browser resizing is not handset certification. No production deployment, human screen-reader certification, distributed-server validation or zero-bug guarantee is claimed.
 
 Storage/history is bounded and can expire. Browser storage can be cleared/unavailable. Engine compatibility still depends on appropriate input catalog/settings. Audits establish consistency with supplied evidence, not independent verification of every disputed identity. Fixed seeds/scenarios cannot cover every future timing pattern or data change.
 
 <a id="source-docs-powerplay_engineering_guide-glossary"></a>
-##### Glossary
+### Glossary
 
 | Term | Meaning here |
 | --- | --- |
@@ -810,6 +873,8 @@ Storage/history is bounded and can expire. Browser storage can be cleared/unavai
 | Checkpoint | Viewing position separate from committed result |
 | CI | Automated repository checks |
 | Bookkeeping commit | Generated version-guide refresh excluded from its own inventory |
+
+
 
 <a id="source-docs-engineering_reference"></a>
 ## Engineering reference
@@ -1036,10 +1101,176 @@ The runner uses disposable state. The latest 41-group gameplay evidence predates
 
 Gameplay evidence is under [local-verification](local-verification). Version-guide generation/tests and documentation validation have separate records in documentation-checks.json. This symbol inventory is a documentation snapshot, while the version-history section in this same report is regenerated after future commits. Update this reference when ownership or the verification matrix changes.
 
-<a id="historical-material"></a>
-## Consolidated historical reports and source notes
 
-The following material is preserved for completeness. Check its dates and version labels before applying old advice. Newer current chapters supersede conflicting historical descriptions.
+<a id="historical-material"></a>
+## Part III — Development history and imported records
+
+This part explains the work we carried out and preserves the earlier documents. It follows the product and implementation chapters so the reader understands Powerplay before reading the development record.
+
+### Working history at a glance
+
+| Stage | Work recorded | Where to read the details |
+| --- | --- | --- |
+| Original product and earlier iterations | Auctions, historical drafts, ratings, multiplayer, simulation and supporting features | Imported project reports and dated source notes below |
+| Reliability improvements | Persistent receipts, recovery, draft safeguards, playback stability and verification | Development scope below and imported reliability report |
+| Simple UX safeguards | Disabled-control explanations, unfinished edits and sanitized diagnostics | Imported UX report and current technical chapters |
+| Simulation and visual polish | Wider match-day form, engine-version compatibility, calibration and clear main actions | Imported simulation/UI report and current engine chapters |
+| Documentation maintenance | Detailed learning material, automatic commit records, consolidation and project-first ordering | Maintenance notes, provenance inventory and final commit-history section |
+
+Older records can contain superseded versions, proposals or intermediate failures. They are retained as evidence, not current requirements or proof of production deployment. The current implementation and recorded test results take precedence when descriptions differ.
+
+### Development scope and decisions
+
+
+<a id="source-docs-powerplay_engineering_guide-1-requirements-and-decisions"></a>
+## Requirements and decisions
+
+The initial request was to inspect and strengthen existing safeguards, not create competing implementations. Later requests selected disabled-control explanations, lightweight failure references and unfinished lineup/trade-edit recovery. The latest request asked for restrained visual polish and lower-rated cards having credible good games while stronger players remain better on average.
+
+The acceptance conditions were:
+
+- Duplicate taps, retries and delayed packets cannot repeat committed mutations.
+- Identity, authority, phase, turn, deadlines, squad and purse checks remain authoritative.
+- Delayed responses cannot replace newer state or affect a different room.
+- Refresh/restart preserves committed results and each manager's personal progress.
+- Damaged saves remain recoverable rather than being silently deleted.
+- Existing timers and legal automatic picks continue working.
+- Recovered form values never silently submit a lineup or trade.
+- Failure feedback remains concise and relevant.
+- More match variation does not force underdog wins or erase skill differences.
+- Old saved seasons keep their original simulation engine.
+- Existing regression thresholds remain unchanged and pass.
+
+We reused existing Python services, room stores, JS engine, browser handlers and CSS. No framework, monitoring vendor, product dependency, gameplay settings, new dashboard or weather simulation was added. Unknown player data is never repaired by guessing.
+
+
+
+<a id="source-docs-powerplay_engineering_guide-20-versions-and-future-commits"></a>
+## Versions and future commits
+
+[the version-history section of this report](#version-history) is generated from full Git history by [tools/build_version_guide.py](../tools/build_version_guide.py). Each source commit records full hash, date, subject/body, parents, file statuses, added/deleted line totals, and exact GitHub commit/check links. The [engineering reference](#source-docs-engineering_reference) maps current implementation symbols and checks.
+
+Commit bodies carry why/how/verification/compatibility. Historical title-only commits are marked as lacking extra rationale; the generator never invents test results. [.gitmessage](../.gitmessage) suggests a future commit structure. Optionally configure `git config commit.template .gitmessage`; agents/clients can write equivalent bodies directly.
+
+The [version-guide workflow](../.github/workflows/version-guide.yml) runs on main pushes and manual dispatch, fetches complete history, validates generation, and commits only changed guide output. Generated bookkeeping commits are excluded from their own source-change inventory, avoiding recursive self-documentation. Complete raw history still exists on GitHub. A file cannot contain the final hash of the commit containing itself without changing that hash; a post-push guide update solves this self-reference problem.
+
+The guide links CI checks, but a commit is not evidence that tests passed. Measured evidence is linked only where it exists. If repository policy blocks Actions writes, the workflow fails visibly; generate locally and commit through the normal process. No force push is used. Documentation updates do not automatically deploy the application.
+
+For every future change:
+
+1. Implement the smallest complete code/test change.
+2. Update the learning guide if contracts/behavior change.
+3. Write a descriptive title/body including checks and limits.
+4. Run relevant checks and `python -B -X utf8 tests/test_version_guide.py`.
+5. Commit/push normally; Actions refreshes the per-commit inventory.
+6. Inspect checks and generated guide; resolve failures instead of claiming success in prose.
+
+
+
+## Consolidation and Actions naming
+
+The earlier separate documents accumulated through feature-specific work. Their content is now in this file; standalone copies were removed to avoid conflicting entry points. The history generator replaces only its marked section, preserving technical chapters and historical evidence.
+
+Future Actions runs are named from the change description in the commit message or pull-request title. The documentation workflow is called Update complete report. Generated report commits also name the source change they document. Existing published commit messages/hashes and past Actions run names are not rewritten.
+
+Historical titles with little explanation cannot be retroactively made accurate by inventing intent. Exact commits/diffs and authored notes are retained in the version history.
+
+
+<a id="historical-reference-limits"></a>
+### Historical reference limits
+
+Some imported reports already linked files absent from the checked-out project. Those unavailable local links now lead here instead of leaving broken paths. Original details remain available in Git history; current source and measured evidence take precedence.
+
+
+
+<a id="imported-document-inventory"></a>
+## Imported document inventory
+
+The table records each original document and its pre-consolidation SHA-256. The sections preserve its content with normalized heading levels and rebased links. The old version guide is replaced by the live generated history at the end.
+
+| Original source | Consolidated section | Original SHA-256 |
+| --- | --- | --- |
+| DEPLOYMENT_GUIDE.md | [Open section](#source-deployment_guide) | `2584cbc2a493f963c7bc3a886ce7136d7d48b862c01f60b98186eb335e108e40` |
+| FEATURE_HEALTH_REPORT.md | [Open section](#source-feature_health_report) | `3d79817f89a6feb627bfd475cc0b8721cb23579c173730f5cf92a7e651936471` |
+| IMPROVEMENT_ROADMAP.md | [Open section](#source-improvement_roadmap) | `19e6883410373532b1ac5492d0fabd5e189c94b17d5c0113cbc2f91d4d67668e` |
+| MULTIPLAYER_EXPERIENCE_REVIEW.md | [Open section](#source-multiplayer_experience_review) | `15ed83f16d5e6726f2c3a5b05b479dbd3178dd2a74ea9e4a420dae00387c15e5` |
+| POWERPLAY_BUG_FIX_REPORT.md | [Open section](#source-powerplay_bug_fix_report) | `b3b123bf0a02bc048109ed27aff3c9b49e148fe4579bc3d0fb60320005a99bac` |
+| POWERPLAY_COMPLETE_AUDIT.md | [Open section](#source-powerplay_complete_audit) | `938a3ffbd00a40e82d9bf220a1bad94b08a1cc210383fdbe170f60d118be939d` |
+| POWERPLAY_E2E_TEST_REPORT.md | [Open section](#source-powerplay_e2e_test_report) | `33cb36e16d2ae5e09adb71e4de4cc62b9b849fa6c478a76e725261d136e44736` |
+| POWERPLAY_FULL_VERIFICATION_REPORT.md | [Open section](#source-powerplay_full_verification_report) | `d8fb390fa9b6cc0b2f226eafd484dfd1748b8645918758dfe5a0afb1af67963c` |
+| POWERPLAY_MULTIPLAYER_STABILITY_REPORT.md | [Open section](#source-powerplay_multiplayer_stability_report) | `bded6a2a4521bd8cff45a54b46e4bbcd9ebdf3f65cb47cf028145c86d9e794cc` |
+| PROJECT_CONTEXT.md | [Open section](#source-project_context) | `0d14112e9cc6d7caead9229f0eb830fa19c765f6ee27309598cf263c068c0b5d` |
+| QA_TEST_REPORT.md | [Open section](#source-qa_test_report) | `c2a15f258b4d41a95960c1622054ebf7ce4c031fdabf8dd29441c2027f9d62e4` |
+| README.md | [Open section](#source-readme) | `976431feb0de0157f3aa8230b2d1a177b09596002a7b86e45d5708ffb1c19c86` |
+| app/icons/teams/README.md | [Open section](#source-app-icons-teams-readme) | `a91905a3266487753d4a503ff3bdcb9211464bf84c0fc8956e73267b7d45e9dd` |
+| docs/COMPREHENSIVE_REGRESSION_TEST_REPORT.md | [Open section](#source-docs-comprehensive_regression_test_report) | `e5a6098057694b1f0eb5fe7c8533401e94f6de7a1784202955537445e80ed29e` |
+| docs/DRAFT_BALANCE_ANALYSIS.md | [Open section](#source-docs-draft_balance_analysis) | `c8822254ec4c6c205f0d2a9bf31a9daea2f12dd47635db9ac694f4955c3f8da6` |
+| docs/ENGINEERING_REFERENCE.md | [Open section](#source-docs-engineering_reference) | `c2a37ef34d41b06db694327c1fb8edf5d5c13747f55479597135ccac4205988c` |
+| docs/FLEXIBLE_POSITION_SYSTEM_REPORT.md | [Open section](#source-docs-flexible_position_system_report) | `f5ce2899d32d8ea7495762870dfbddc2642cf97e9ed68a57c967b77c7cfffe50` |
+| docs/GAMEPLAY_RELIABILITY_REPORT.md | [Open section](#source-docs-gameplay_reliability_report) | `4c367764d87641884abbc47581116aae65638d675c9c5c778f8e4433ae4a9bf0` |
+| docs/LIGHTWEIGHT_DRAFT_NOTES.md | [Open section](#source-docs-lightweight_draft_notes) | `1e8d40f80360fa86390005ab2caca76da1be71564cd937c2eaee62eeb7d15267` |
+| docs/LOCAL_GAMEPLAY_RELEASE_NOTES.md | [Open section](#source-docs-local_gameplay_release_notes) | `3dae110600a73409ad8227af613c3cd5215d566f98710df087ca43a0def87bd9` |
+| docs/MULTIPLAYER_EXPERIENCE_IMPROVEMENT_REPORT.md | [Open section](#source-docs-multiplayer_experience_improvement_report) | `d904ccae6e6f6304cb04042d8f7709722f1d5b5c4621a62132d71dcf01ae5e52` |
+| docs/PLAYER_RATING_BALANCE_REPORT.md | [Open section](#source-docs-player_rating_balance_report) | `71eba863b1a815322890c168a84feb61d62e3140a1a3bd1480068ff92912c73e` |
+| docs/POWERPLAY_ENGINEERING_GUIDE.md | [Open section](#source-docs-powerplay_engineering_guide) | `ceb1f6ee2951d18c56b9f50f47133831d37c403c6b2d788cffa85df0f73dcabb` |
+| docs/SIMPLE_UX_FAILSAFES.md | [Open section](#source-docs-simple_ux_failsafes) | `9af4df584f3cbea0833ba054897f4587a0ab5b62cde887a609c2235aa9fbddaf` |
+| docs/SIMULATION_VARIETY_AND_UI_REPORT.md | [Open section](#source-docs-simulation_variety_and_ui_report) | `f2fb03acfb302909e6afb1fc832177a891fe127b826353f97745b26123962e2a` |
+| docs/TEAM_BALANCE_VERIFICATION.md | [Open section](#source-docs-team_balance_verification) | `c54ad2dec3a6055341c32f3581593f8d7ec5fb24c3920c34bce0a831c846b0a5` |
+| docs/VERSION_GUIDE.md | [Open section](#version-history) | `cb4b3880bdb1607a645c955d1d01f57c36f065db2501751331d1e2e8fe4227a1` |
+| docs/auction-features.md | [Open section](#source-docs-auction-features) | `eb9c31303d78a9ae7ea5b12ae6389552aaaca97ba9883bb39cbe61c6178852f2` |
+| docs/local-verification/PARALLEL_SIMULATION_FIX.md | [Open section](#source-docs-local-verification-parallel_simulation_fix) | `3b63c557121620fd7d516a84eed4dcff44bf9b5d961c667ec7834d7d7d9f9f53` |
+| docs/local-verification/RECHECK.md | [Open section](#source-docs-local-verification-recheck) | `3aac086976bbc0e4b83549d943047efcaa21a66d6772de5f962d92c76b69c278` |
+| docs/multiplayer-investigation-2026-12-01.md | [Open section](#source-docs-multiplayer-investigation-2026-12-01) | `70cc1357dcc20afffdebcd9fc5caa9b679ebed2bc7900e9df8da3856d616bea1` |
+| docs/project-work-report-2026-11-30.md | [Open section](#source-docs-project-work-report-2026-11-30) | `2d047efdb475dadec4f685479d3f5779b71ddd198a01786482845aa051d955d7` |
+| docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md | [Open section](#source-docs-project_report-powerplay_complete_project_report) | `a51f69bf2cef581d9ba5293ead1c23e33a802d52d72500b6cbb83bceb66d433a` |
+| docs/project_report/diagrams/multiplayer_bidding_sequence.mmd | [Open section](#source-docs-project_report-diagrams-multiplayer_bidding_sequence) | `6577aa3daf670ff14a11f6051c9e94cb3a04576c56a60413c72cbff810766c48` |
+| docs/project_report/diagrams/rating_and_etl_pipeline.mmd | [Open section](#source-docs-project_report-diagrams-rating_and_etl_pipeline) | `d4a4fd9e5fda321181143484e7d0eac95056a14f07bce35fe1ff80777c3ab3c2` |
+| docs/project_report/diagrams/system_architecture.mmd | [Open section](#source-docs-project_report-diagrams-system_architecture) | `aa6a95d268f81826149eba27098b564698a76de59ebfcef11933dc3d9e4e5d29` |
+| docs/rating-model.md | [Open section](#source-docs-rating-model) | `32ba5829535976bec87e37a8b748fabe029288b06a6f311daf82450c62dc402e` |
+| docs/simulation-model.md | [Open section](#source-docs-simulation-model) | `9cbe64e61bfa1ddd09d4b0af6cd831bc8d1708a4dd637bd6b9f5b3e7962833a4` |
+
+
+
+### Original engineering-guide context and chapter inventory
+
+
+## Powerplay: implementation and learning guide
+
+Original source: `docs/POWERPLAY_ENGINEERING_GUIDE.md`. Current implementation guidance.
+
+<a id="source-docs-powerplay_engineering_guide-powerplay-implementation-and-learning-guide"></a>
+### Powerplay: implementation and learning guide
+
+Written on 9 December 2026 from the source and recorded local verification. This guide explains the architecture, technical logic, reliability improvements, quiet UX safeguards, simulation update, tools and workflow. Existing features are distinguished from changes made during this work. Linked source modules are the executable specification, including every branch not duplicated as prose.
+
+The older [complete project report](#source-docs-project_report-powerplay_complete_project_report) covers the original project. Its dated model/deployment statements are historical. Use this guide, the [engineering reference](#source-docs-engineering_reference) and [per-commit version guide](#version-history) for the current implementation.
+
+<a id="source-docs-powerplay_engineering_guide-contents"></a>
+#### Contents
+
+1. Requirements and decisions
+2. Software and tools
+3. Architecture and ownership
+4. Data, identity and rating mathematics
+5. Draft, lineup and auction rules
+6. HTTP, realtime and trust boundaries
+7. Duplicate-action protocol and transactions
+8. Reconnect and independent progress
+9. Saved data and recovery
+10. Playback and completion
+11. Unfinished edits and simple UI
+12. Diagnostics and privacy
+13. Simulation delivery by delivery
+14. Version 2 mathematics and calibration
+15. Compatibility and deterministic replay
+16. Seasons, statistics and results
+17. Startup, performance and cleanup
+18. Verification and evidence
+19. Setup, operation and deployment
+20. Versions and future commits
+21. Troubleshooting, learning exercises and limits
+
+
 
 <a id="source-docs-project_report-powerplay_complete_project_report"></a>
 ## POWERPLAY — IPL MEGA AUCTION & FRANCHISE CRICKET SIMULATOR
@@ -4981,88 +5212,6 @@ Tallies include league and playoff matches and exclude super overs. The same fan
 
 Run `node tests/season-statistics.mjs` to verify totals, rate calculations, not-outs, qualifications, snapshot recovery and independent five/ten-row rendering.
 
-<a id="embedded-diagrams"></a>
-## Embedded architecture diagrams
-
-<a id="source-docs-project_report-diagrams-multiplayer_bidding_sequence"></a>
-### multiplayer bidding sequence
-
-Original source: `docs/project_report/diagrams/multiplayer_bidding_sequence.mmd`.
-
-```mermaid
-sequenceDiagram
-  participant H as Host Browser
-  participant G as Guest Browser
-  participant S as server.py / AuctionService
-  participant DB as db_store (SQLite / Neon Postgres)
-
-  H->>S: POST /api/auction/create (mode, team, playerName, bidTimer)
-  S->>DB: Save room + frozen ratingSnapshot + lobbyDeadline (+300s)
-  S-->>H: code, playerId, sessionToken, view(room)
-  G->>S: POST /api/auction/join (code, team, playerName)
-  S-->>G: playerId, sessionToken, view(room)
-  G->>S: GET /api/auction/poll?code=...&version=V (15s long-poll)
-  H->>S: POST /api/auction/act (start / force=true)
-  S->>DB: Commit phase='room', lotIndex=0
-  S-->>G: Long-poll wakes with updated room
-  H->>S: POST /api/auction/act (bid, lotKey, amount)
-  S->>S: Acquire r['cond'], validate lotKey, increment, purse reserve
-  S->>DB: Persist before ack
-  S-->>H: 200 OK (version V+1)
-  S-->>G: Long-poll wakes with version V+1
-```
-
-<a id="source-docs-project_report-diagrams-rating_and_etl_pipeline"></a>
-### rating and etl pipeline
-
-Original source: `docs/project_report/diagrams/rating_and_etl_pipeline.mmd`.
-
-```mermaid
-flowchart LR
-  A["Cricsheet IPL Ball-by-Ball Archive"] --> B["cricsheet-card-stats.json & rating-evidence.json"]
-  C["ipl_2026_auction_squads.json & ALL_PLAYERS_2026"] --> D["tools/build_canonical_names.py -> canonical-names.json"]
-  B & D --> E["tools/rating_model.py (powerplay-ovr-v5)"]
-  E --> F["sim/data.json (3,452 cards + 10 All-Time XIs)"]
-  C & D & E --> G["tools/import_2026.py -> app/auction-2026.mjs (407 cards, 397 pool)"]
-  E & F & G --> H["tools/audit_ratings.py (3,859 cards, 0 errors)"]
-```
-
-<a id="source-docs-project_report-diagrams-system_architecture"></a>
-### system architecture
-
-Original source: `docs/project_report/diagrams/system_architecture.mmd`.
-
-```mermaid
-flowchart TB
-  subgraph Client["Browser Client (ES Modules, Vanilla JS/CSS)"]
-    UI["app/index.html + app/app.js"]
-    AUC["app/auction.js (Solo & MP Auction)"]
-    ONL["app/online.js (Draft & League MP)"]
-    DATA["app/auction-data.js + app/auction-2026.mjs + sim/data.json"]
-    LS["localStorage (powerplay_auction_v9, powerplay-private-rooms-v1)"]
-  end
-
-  subgraph Server["Python 3.12 ThreadedTCPServer (server.py)"]
-    AS["AuctionService (auction_service.py)"]
-    CAT["Catalog (auction_catalog.py)"]
-    OS["OnlineService (online_service.py)"]
-    DB["db_store.py (Dual-Backend Adapter)"]
-  end
-
-  subgraph Storage["Persistence"]
-    SQL["SQLite WAL (.data/auctions.sqlite3, online.sqlite3)"]
-    PG["Neon PostgreSQL (DATABASE_URL, JSONB)"]
-  end
-
-  UI --> AUC & ONL & DATA
-  AUC <-->|"REST + 15s Long-Poll"| AS
-  ONL <-->|"REST + SSE"| OS
-  AUC <--> LS
-  AS --> CAT & DB
-  OS --> DB
-  DB -->|"Local/CI"| SQL
-  DB -->|"Production"| PG
-```
 
 <a id="version-history"></a>
 <!-- VERSION_HISTORY_START -->

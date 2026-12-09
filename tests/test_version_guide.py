@@ -72,6 +72,17 @@ class VersionGuideTests(unittest.TestCase):
         self.assertFalse([name for name in tracked if (ROOT / name).exists() and name not in allowed])
         report = ROOT / 'docs/POWERPLAY_COMPLETE_REPORT.md'
         text = report.read_text(encoding='utf8')
+        ordered_sections = [
+            '<a id="project-overview"></a>',
+            '<a id="feature-implementation-map"></a>',
+            '<a id="technical-implementation"></a>',
+            '<a id="source-docs-engineering_reference"></a>',
+            '<a id="historical-material"></a>',
+            '<a id="imported-document-inventory"></a>',
+            '<a id="version-history"></a>',
+        ]
+        positions = [text.index(section) for section in ordered_sections]
+        self.assertEqual(positions, sorted(positions), 'Explain the project and implementation before development records')
         self.assertEqual(text.count(guide.HISTORY_START), 1)
         self.assertEqual(text.count(guide.HISTORY_END), 1)
         ids = set(re.findall(r'<a\s+id="([^"]+)"', text))
