@@ -1,5 +1,4 @@
 name: Update complete report
-run-name: "Update report for: ${{ github.event.head_commit.message || 'Manual documentation refresh' }}"
 on:
   push:
     branches: [main]

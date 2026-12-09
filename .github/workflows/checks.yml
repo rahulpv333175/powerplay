@@ -1,5 +1,4 @@
 name: Powerplay checks
-run-name: "Verify change: ${{ github.event.pull_request.title || github.event.head_commit.message || 'Manual gameplay checks' }}"
 on: [push, pull_request]
 jobs:
   gameplay:
