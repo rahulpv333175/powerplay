@@ -1,0 +1,22 @@
+[
+  {
+    "name": "report-regressions",
+    "exitCode": 0,
+    "seconds": 2.089
+  },
+  {
+    "name": "history-refresh",
+    "exitCode": 0,
+    "seconds": 4.013
+  },
+  {
+    "name": "content-inventory-and-markdown",
+    "exitCode": 0,
+    "importedDocumentsAndDiagrams": 38,
+    "validatedLocalLinks": 226,
+    "remainingMarkdownFiles": [
+      "README.md",
+      "docs/POWERPLAY_COMPLETE_REPORT.md"
+    ]
+  }
+]

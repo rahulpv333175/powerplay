@@ -1,7 +1,0 @@
-flowchart LR
-  A["Cricsheet IPL Ball-by-Ball Archive"] --> B["cricsheet-card-stats.json & rating-evidence.json"]
-  C["ipl_2026_auction_squads.json & ALL_PLAYERS_2026"] --> D["tools/build_canonical_names.py -> canonical-names.json"]
-  B & D --> E["tools/rating_model.py (powerplay-ovr-v5)"]
-  E --> F["sim/data.json (3,452 cards + 10 All-Time XIs)"]
-  C & D & E --> G["tools/import_2026.py -> app/auction-2026.mjs (407 cards, 397 pool)"]
-  E & F & G --> H["tools/audit_ratings.py (3,859 cards, 0 errors)"]

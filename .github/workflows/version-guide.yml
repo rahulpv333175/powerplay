@@ -1,9 +1,10 @@
-name: Update version guide
+name: Update complete report
+run-name: "Update report for: ${{ github.event.head_commit.message || 'Manual documentation refresh' }}"
 on:
   push:
     branches: [main]
     paths-ignore:
-      - docs/VERSION_GUIDE.md
+      - docs/POWERPLAY_COMPLETE_REPORT.md
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,11 +28,12 @@ jobs:
       - name: Commit changed guide
         shell: bash
         run: |
-          if git diff --quiet -- docs/VERSION_GUIDE.md; then
+          if git diff --quiet -- docs/POWERPLAY_COMPLETE_REPORT.md; then
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- docs/VERSION_GUIDE.md
-          git commit -m 'docs: refresh version guide'
+          source_title=$(git log -1 --format=%s --invert-grep --grep='^docs: refresh version guide$' --grep='^docs: update report history for ')
+          git add -- docs/POWERPLAY_COMPLETE_REPORT.md
+          git commit -m "docs: update report history for ${source_title}"
           git push origin HEAD:main
