@@ -224,6 +224,14 @@ window.location.hash='';
 const retiredSave=JSON.stringify({...fixture,mode:'legacy',phase:'room',multiplayer:{active:false}});storage.set('powerplay_auction_v9',retiredSave);
 const retiredClient=createAuction({data,card:k=>data.cards[k],playerCard:()=>'',icon:()=>'',esc:String,openSheet:()=>{},closeSheet(){},render(){},state:()=>state});
 assert(retiredClient.screen().includes('format has been retired'));assert.equal(storage.get('powerplay_auction_v9'),retiredSave,'Retired saves must not be silently converted or deleted');
+for (const raw of ['{broken', JSON.stringify({...fixture,pool:{}}), JSON.stringify({...fixture,dataVersion:999}), JSON.stringify({...fixture,pool:[{key:'unknown-player'}]})]) {
+  storage.set('powerplay_auction_v9',raw);
+  const damaged=createAuction({data,card:k=>({key:k,...data.cards[k]}),icon:()=>'',esc:String,place:String,side:()=>({}),nameParts:n=>['',n],openSheet(){},closeSheet(){},render(){},state:()=>state});
+  assert(damaged.screen().includes('Saved auction needs recovery'));
+  assert.equal(storage.get('powerplay_auction_v9'),raw);
+  assert.equal(storage.get('powerplay_auction_v9-recovery'),raw);
+}
+console.log('PASS: damaged JSON, invalid auction fields, unknown players and incompatible catalogs preserve recoverable saves');
 retiredClient.actions['auc-mode-screen']();assert(!retiredClient.screen().includes('data-mode="legacy"'));assert(retiredClient.screen().includes('data-mode="full_2026"'));
 console.log('PASS: removed auction format is absent from selectors; old saves remain intact until an explicit new-mode action');
 

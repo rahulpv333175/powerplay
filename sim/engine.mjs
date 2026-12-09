@@ -17,6 +17,12 @@ const PHASES = ["powerplay", "middle", "death"];
 const RUNS = [0, 1, 2, 3, 4, 5, 6];
 const phaseOf = over => (over < 6 ? 0 : over < 15 ? 1 : 2);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+export const SIMULATION_VERSION = 2;
+
+// Centered, rating-independent form: most days are ordinary; both tails remain possible.
+export function matchDayForm(rand, version=SIMULATION_VERSION) {
+  return version===1 ? .97+rand()*.06 : 1+.30*(rand()+rand()-1);
+}
 
 // Checked against archive fixtures by tests/simulation-calibration.mjs.
 export const TUNE = {
@@ -131,7 +137,7 @@ export function createSim(data) {
     throw new Error("could not fill 20 overs: the side needs at least five bowlers");
   }
 
-  function innings({ bat, bowl, venue, rand, target = null, second = false, maxOvers = 20, maxWickets = 10, pitch = 1, lean = 0 }) {
+  function innings({ bat, bowl, venue, rand, target = null, second = false, maxOvers = 20, maxWickets = 10, pitch = 1, lean = 0, engineVersion=SIMULATION_VERSION, forms }) {
     const plan = bowlingPlan(bowl.bowling, rand, bowl.roles);
     const order = bat.batting;
     const B = order.map(p => ({ player: p, runs: 0, balls: 0, fours: 0, sixes: 0, out: null }));
@@ -141,6 +147,11 @@ export function createSim(data) {
     const fall = [], overs = [], log = [];   // log: every ball as [batter, bowler, code] for the match centre
     const v = venue;
     const innF = second && v ? [v.innings.second.runs / v.overall.runs, v.innings.second.wkts / v.overall.wkts] : [1, 1];
+    const form=key=>{
+      if(!forms)return matchDayForm(rand,engineVersion);
+      if(!forms.has(key))forms.set(key,matchDayForm(rand,engineVersion));
+      return forms.get(key);
+    };
 
     for (let over = 0; over < maxOvers; over++) {
       const bowler = plan[over], fig = figures(bowler), ph = phaseOf(over), base = data.base[ph];
@@ -167,11 +178,10 @@ export function createSim(data) {
         const batClass = 1 - TUNE.class * clamp(((p.bat ?? 0) - 85) / 14, 0, 1), bowlClass = 1 - TUNE.class * clamp(((bowler.bowl ?? 0) - 85) / 14, 0, 1);
         const gRuns = 1 + (vRuns - 1) * (vRuns < 1 ? batClass : bowlClass), gWkts = 1 + (vWkts - 1) * (vWkts > 1 ? batClass : bowlClass);
 
-        // Modest match-day variation applies equally to every player, independent of rating.
-        b.formMultiplier ??= .97 + rand() * .06;
-        fig.formMultiplier ??= .97 + rand() * .06;
+        b.formMultiplier ??= form(`bat:${p.key}`);
+        fig.formMultiplier ??= form(`bowl:${bowler.key}`);
 
-        const batterRisk=base.out*(p.om??1)*(p.po?.[ph]??1)*gWkts*innF[1]*muOut*iOut;
+        const batterRisk=base.out*(p.om??1)*(p.po?.[ph]??1)*gWkts*innF[1]*muOut*iOut/(engineVersion===1?1:b.formMultiplier);
         const bowlerStrength=(bowler.wm??1)*fig.formMultiplier*(bowler.pw?.[ph]??1);
         const dismissal=dismissalChances(batterRisk,bowlerStrength,data.simulation?.extras.runOut??TUNE.runOut);
         ballsThisOver++; legal++; b.balls++; fig.balls++;
@@ -189,7 +199,7 @@ export function createSim(data) {
         // scoring: tilt the phase's run distribution so its average moves by the combined multiplier
         const handRate = v && p.hand && v.hand?.[p.hand] ? v.hand[p.hand].runs / v.overall.runs : 1;
         const M = (p.rm ?? 1.0) * b.formMultiplier * (p.pr?.[ph] ?? 1.0) * ((bowler.em ?? 1.0) / fig.formMultiplier) * (bowler.pe?.[ph] ?? 1.0) * gRuns * innF[0] * muRun * (1 + batHere) * (1 - bowlHere)
-          * handRate * iRun;
+          * handRate * iRun * (engineVersion===1?1:.98); // keep aggregate scoring calibrated with the wider form distribution
         // the ground first reshapes how runs come (more sixes at Chinnaswamy, more fours at Mohali) ...
         const w0 = RUNS.map(r => {
           const x = (base.runs[r] ?? 0) * (v && r === 4 ? v.overall.fours / v.overall.runs : v && r === 6 ? v.overall.sixes / v.overall.runs : 1);
@@ -217,8 +227,10 @@ export function createSim(data) {
              batting, bowling, fall, byOver: overs, log: log.map(([b, f, c]) => [batting.indexOf(b), bowling.indexOf(f), c]) };
   }
 
-  function match({ home, away, venue, seed = 1 }) {
+  function match({ home, away, venue, seed = 1, engineVersion=SIMULATION_VERSION }) {
+    if(![1,SIMULATION_VERSION].includes(engineVersion))throw new Error('Unsupported simulation version.');
     const rand = rng(seed);
+    const forms=engineVersion===1?undefined:new Map();
     const v = venue ? data.venues[venue] : null;
     if (venue && !v) throw new Error(`unknown venue ${venue}`);
     const a = sides(home), b = sides(away);
@@ -232,15 +244,15 @@ export function createSim(data) {
     const lean = TUNE.pitchLean * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
     const pitchReport = (pitch > 1.05 ? "a flat pitch, full of runs" : pitch < 0.95 ? "a pitch with plenty for the bowlers" : "a typical pitch for this ground")
       + (lean > 0.04 ? ", drier than usual and turning" : lean < -0.04 ? ", with a tinge of green for the quicks" : "");
-    const one = innings({ bat: first, bowl: chasing, venue: v, rand, pitch, lean });
-    const two = innings({ bat: chasing, bowl: first, venue: v, rand, target: one.score + 1, second: true, pitch, lean });
+    const one = innings({ bat: first, bowl: chasing, venue: v, rand, pitch, lean, engineVersion, forms });
+    const two = innings({ bat: chasing, bowl: first, venue: v, rand, target: one.score + 1, second: true, pitch, lean, engineVersion, forms });
     let winner, result, superOver = null;
     if (two.score > one.score) { winner = chasing.name; result = `${winner} won by ${10 - two.wickets} wicket${10 - two.wickets === 1 ? "" : "s"} with ${120 - two.balls} ball${120 - two.balls === 1 ? "" : "s"} left`; }
     else if (two.score < one.score) { winner = first.name; result = `${winner} won by ${one.score - two.score} run${one.score - two.score === 1 ? "" : "s"}`; }
     else {   // tie: one-over eliminators until someone wins
       for (;;) {
-        const s1 = innings({ bat: chasing, bowl: first, venue: v, rand, maxOvers: 1, maxWickets: 2 });
-        const s2 = innings({ bat: first, bowl: chasing, venue: v, rand, maxOvers: 1, maxWickets: 2, target: s1.score + 1 });
+        const s1 = innings({ bat: chasing, bowl: first, venue: v, rand, maxOvers: 1, maxWickets: 2, engineVersion, forms });
+        const s2 = innings({ bat: first, bowl: chasing, venue: v, rand, maxOvers: 1, maxWickets: 2, target: s1.score + 1, engineVersion, forms });
         superOver = { [chasing.name]: s1.score, [first.name]: s2.score };
         if (s1.score !== s2.score) { winner = s2.score > s1.score ? first.name : chasing.name; break; }
       }
@@ -248,7 +260,7 @@ export function createSim(data) {
     }
     const best=playerOfMatch({innings:[one,two],winner});
     return { venue: venue ?? "neutral", seed, pitch: pitchReport, toss: `${tossWinner.name} won the toss and chose to ${fieldFirst ? "field" : "bat"}`,
-             innings: [one, two], winner, result, superOver, playerOfMatch: { name: best.name, team: best.team } };
+             innings: [one, two], winner, result, superOver, playerOfMatch: { name: best.name, team: best.team }, ...(engineVersion===1?{}:{engineVersion}) };
   }
 
   return { match, innings, sides, bowlingPlan };

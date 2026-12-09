@@ -18,6 +18,48 @@ class OnlineLifecycle(unittest.TestCase):
  def act(self,identity,kind,**values):
   if kind=='next':values.setdefault('expectedStep',self.service.view(self.room,self.service.sessions[identity['token']]['id'])['seasonStep'])
   return self.service.act(self.code,{'token':identity['token'],'action':{'type':kind,**values}})
+ def test_action_receipt_survives_restart_and_rejects_stale_retries(self):
+  self.create();self.act(self.identities[0],'start')
+  player=next(p for p in self.room['players'] if p['id']==self.room['draft']['turn'])
+  identity=next(s for s in self.identities if self.service.sessions[s['token']]['id']==player['id'])
+  body=dict(token=identity['token'],requestId='lost-reroll',expectedVersion=self.room['version'],action={'type':'reroll'})
+  self.service.act(self.code,body);version=self.room['version'];pack=self.room['draft']['pack'];deadline=self.room['draft']['deadline']
+  from concurrent.futures import ThreadPoolExecutor
+  with ThreadPoolExecutor(max_workers=10) as pool:
+   replies=list(pool.map(lambda _:self.service.act(self.code,body),range(10)))
+  self.assertTrue(all(r['replayed'] for r in replies));self.assertEqual(player['rerolls'],2);self.assertEqual(self.room['version'],version)
+  self.service.db.close();self.service=OnlineService(Path(self.temp.name)/'online.sqlite3');self.room=self.service.rooms[self.code]
+  self.assertTrue(self.service.act(self.code,body)['replayed']);self.assertEqual(self.room['draft']['pack'],pack);self.assertEqual(self.room['draft']['deadline'],deadline)
+  for changed in ({'requestId':'delayed-new-action'},{'action':{'type':'pick','key':'bad','slot':0}},{'expectedVersion':True,'requestId':'invalid-version'}):
+   with self.assertRaises(OnlineError):self.service.act(self.code,body|changed)
+  self.assertEqual(self.room['version'],version)
+  for i in range(130):
+   self.service.act(self.code,dict(token=identity['token'],requestId=f'chat-{i}',expectedVersion=self.room['version'],action={'type':'say','text':str(i)}))
+  self.assertEqual(len(self.room['_actions']),128)
+  with self.assertRaises(OnlineError):self.service.act(self.code,body)
+ def test_failed_action_does_not_consume_receipt(self):
+  self.create()
+  body=dict(token=self.identities[0]['token'],requestId='retry',expectedVersion=self.room['version'],action={'type':'reroll'})
+  with self.assertRaises(OnlineError):self.service.act(self.code,body)
+  self.assertFalse(self.room.get('_actions'))
+  for action in ([], {'type':'say','text':float('nan')}):
+   with self.assertRaises(OnlineError):self.service.act(self.code,body|{'action':action})
+  body['action']={'type':'start'}
+  self.service.act(self.code,body)
+  self.assertTrue(self.service.act(self.code,body)['replayed'])
+ def test_independent_managers_and_rematch_action_versions(self):
+  self.create();version=self.room['version']
+  for i,identity in enumerate(self.identities):
+   self.service.act(self.code,dict(token=identity['token'],requestId='shared-reference',expectedVersion=version,action={'type':'say','text':'hello'}))
+  self.draft()
+  for identity in self.identities:self.act(identity,'ready')
+  self.act(self.identities[0],'next',all=True)
+  body=dict(token=self.identities[0]['token'],requestId='rematch',expectedVersion=self.room['version'],action={'type':'rematch'})
+  result=self.service.act(self.code,body);new_code=result['code']
+  self.assertEqual(self.service.act(self.code,body)['code'],new_code)
+  new_room=self.service.rooms[new_code]
+  self.service.act(new_code,dict(token=body['token'],requestId='start-rematch',expectedVersion=new_room['version'],action={'type':'start'}))
+  self.assertEqual(new_room['phase'],'draft')
  def draft(self):
   self.act(self.identities[0],'start')
   while self.room['phase']=='draft':

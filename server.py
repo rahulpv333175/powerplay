@@ -10,6 +10,7 @@ import subprocess
 import hmac
 import ipaddress
 from urllib.parse import urlparse, parse_qs
+from diagnostics import record_failure
 
 mimetypes.init()
 mimetypes.add_type('application/javascript', '.js')
@@ -130,20 +131,22 @@ ROOT = Path(__file__).resolve().parent
 AUCTION_SERVICE = AuctionService(os.environ.get("POWERPLAY_DB_PATH", str(ROOT / ".data" / "auctions.sqlite3")), calculate_ai_valuation)
 AUCTION_ROOMS = AUCTION_SERVICE.rooms
 ONLINE_SERVICE = OnlineService(os.environ.get("POWERPLAY_ONLINE_DB_PATH", str(ROOT / ".data" / "online.sqlite3")))
-ADMIN_STORE = SqliteRoomStore(os.environ.get("POWERPLAY_ADMIN_DB_PATH", str(ROOT / ".data" / "admin.sqlite3")))
+ADMIN_STORE = SqliteRoomStore(os.environ.get("POWERPLAY_ADMIN_DB_PATH", str(ROOT / ".data" / "admin.sqlite3")),kind='settings')
 _saved_settings = ADMIN_STORE.load()
 if _saved_settings: CONFIG_DATA['settings'] = _saved_settings[0]['settings']
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
     def log_message(self,format,*args):
-        super().log_message('%s',re.sub(r'([?&]token=)[^&\s"]+',r'\1[redacted]',format%args))
+        super().log_message('%s',re.sub(r'(/[^\s?]*)\?[^\s]*',r'\1?[redacted]',format%args))
     def end_headers(self):
         self.send_header('X-Content-Type-Options','nosniff')
         # Revalidate application assets so a reload cannot mix old cards with a new build.
         self.send_header('Cache-Control','no-store' if self.path.startswith('/api/') else 'no-cache')
         super().end_headers()
-    def reply(self,value,status=200):
+    def reply(self,value,status=200,category='request',failure=None):
+        if status>=400 and isinstance(value,dict) and 'error' in value:
+            value={**value,'reference':record_failure(self.command,self.path,status,category,failure)}
         body=json.dumps(value,allow_nan=False).encode()
         self.send_response(status);self.send_header('Content-Type','application/json')
         if len(body)>1024 and 'gzip' in self.headers.get('Accept-Encoding',''):
@@ -220,6 +223,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
         except DB_ERRORS:return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
+        except Exception as error:return self.reply(dict(error='The request could not finish. Sync and try again.'),500,category='internal',failure=error)
     def do_HEAD(self):
         path=urlparse(self.path).path
         from urllib.parse import unquote
@@ -254,7 +258,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(dict(settings=CONFIG_DATA['settings']))
             if path=='/api/auction/create':return self.reply(AUCTION_SERVICE.create(body))
             if path=='/api/auction/join':return self.reply(AUCTION_SERVICE.join(body))
-            if path=='/api/auction/act':return self.reply(AUCTION_SERVICE.act(body,self.token()))
+            if path=='/api/auction/act':return self.reply(AUCTION_SERVICE.act(body,self.token(),require_receipt=True))
             if path=='/api/session':return self.reply(ONLINE_SERVICE.create_session(body))
             if path=='/api/profile':return self.reply(ONLINE_SERVICE.profile(body))
             if path=='/api/rooms':return self.reply(ONLINE_SERVICE.create_room(body))
@@ -265,12 +269,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if m_room:
                 code,sub=m_room.group(1),m_room.group(2)
                 if sub=='join':return self.reply(ONLINE_SERVICE.join_room(code,body))
-                if sub=='act':return self.reply(ONLINE_SERVICE.act(code,body))
+                if sub=='act':return self.reply(ONLINE_SERVICE.act(code,body,require_receipt=True))
                 if sub=='matches':return self.reply(ONLINE_SERVICE.matches(code,body))
             return self.reply(dict(error='Endpoint not found.'),404)
         except (AuctionError,OnlineError) as e:return self.reply(dict(error=str(e)),e.status)
         except (ValueError,TypeError):return self.reply(dict(error='Invalid request.'),400)
         except DB_ERRORS:return self.reply(dict(error='Room storage is temporarily unavailable. Please retry.'),503)
+        except Exception as error:return self.reply(dict(error='The request could not finish. Sync and try again.'),500,category='internal',failure=error)
 class ThreadedTCPServer(socketserver.ThreadingMixIn,socketserver.TCPServer):
     allow_reuse_address=True
     daemon_threads=True

@@ -1,16 +1,34 @@
-Browser test server: http://127.0.0.1:51130
+Browser test server: http://127.0.0.1:58481
 Browser: webkit 27.2
 Checking solo auction and career
 PASS: admin unlock, save, reload, reset, mobile layout and explicit route with a remembered room
 PASS: duplicate Create, failed Leave retry, delayed dialogs/mode switches and reduced-motion mobile draft
-Checking complete single-player draft and season
-PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
-Checking player pool and sets
-Checking multiplayer auction
-Checking profiles, squads, players and full multiplayer draft/series
-PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history
-Checking host removal during a live draft
-Checking stabilization journey
-PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
-Browser console/network checks: 0 unexpected errors; 2 expected unauthorized/favicon responses
-PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history
+PASS: recovery downloads preserve damaged solo/auction saves; lost committed reroll replays once and survives refresh
+Traceback (most recent call last):
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 651, in <module>
+    if not selected or '--accessibility' in selected:accessibility_and_startup(browser)
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Projects\Cricket_Auction\tests\browser_flows.py", line 282, in accessibility_and_startup
+    page.keyboard.press('Escape');expect(dialog).to_have_count(0);expect(opener).to_be_focused()
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 14736, in to_be_focused
+    self._sync(self._impl_obj.to_be_focused(timeout=to_milliseconds(timeout)))
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 890, in to_be_focused
+    await self._expect_impl(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+  File "C:\Users\rahul\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be focused
+Actual value: inactive
+Call log:
+  - Expect "to_be_focused" locator("[data-action=club-open]").first with timeout 5000ms
+  - waiting for locator("[data-action=club-open]").first
+    14 × locator resolved to <button class="tile" data-action="club-open">…</button>
+       - unexpected value "inactive"
+
+Aria snapshot:
+- button "Set up your club Name, colours and crest "

@@ -43,6 +43,25 @@ class ParallelSimulation(unittest.TestCase):
     def view(self, who=0):
         return self.service.view(self.r, self.service.sessions[self.ids[who]['token']]['id'])
 
+    def test_engine_version_survives_restart_and_preserves_cached_matches(self):
+        for version in (1, 2):
+            with self.subTest(version=version):
+                self.room()
+                self.assertEqual(self.r['engineVersion'], 2, 'New seasons use the current engine')
+                if version == 1:
+                    self.r.pop('engineVersion')
+                    self.r['season']['restore'].pop('engineVersion', None)
+                self.play()
+                self.assertEqual(self.r['engineVersion'], version)
+                cached = copy.deepcopy(self.r['matches'])
+                self.service.store.close()
+                self.service = OnlineService(Path(self.temp.name) / 'online.db')
+                self.r = self.service.rooms[self.code]
+                self.play()
+                self.assertEqual(self.r['engineVersion'], version)
+                self.assertEqual(self.r['matches'][:len(cached)], cached)
+                self.assertTrue(all(m.get('engineVersion', 1) == version for m in self.r['matches']))
+
     def play(self, who=0, step=None, all=False):
         if step is None:
             step = self.view(who).get('seasonStep', 0)

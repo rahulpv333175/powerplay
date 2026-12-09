@@ -1,0 +1,20 @@
+PASS: opening squads/purses, release refunds, duplicate-release prevention, latest mega rosters, unchanged full setups, simulation card coverage
+Retention pool: 227
+Mega pool: 357
+PASS: expanded pools survive retention saves; roster HTML and rating provenance
+PASS: ratings and statistics match archive records, unrated cards stay null, official ownership is preserved
+PASS: auction franchise identity carries into the season state
+PASS: legal owned teams, saved planner, shortlist budgets, report, two full 74-match seasons, carried contracts, releases, trades and career progression
+PASS: a different room invite opens even with an existing multiplayer save
+PASS: guest sale screens and live updates hide host-only next-player controls
+PASS: RTM removed and auction room hides ratings
+PASS: paused auction is labeled clearly and auto-bid waits for resume
+PASS: queued auto-bids recheck the paused state before sending
+PASS: delayed responses cannot overwrite a newly selected room
+PASS: pool starts at Set 1, hides ratings, excludes completed sets, and highlights current player
+PASS: host force-start dialog lists unready managers and offers Continue Waiting / Start Auction Anyway
+PASS: final-five-second cues deduplicate chat updates, stop for pause/sale, restart for new lots, obey mute; chat follows newest and preserves older reading position
+PASS: equal-version reconnect restores the clock; cancelled/preset/pass auto-bid intent persists immediately
+PASS: damaged JSON, invalid auction fields, unknown players and incompatible catalogs preserve recoverable saves
+PASS: removed auction format is absent from selectors; old saves remain intact until an explicit new-mode action
+PASS: lazy auction initialization preserves preloaded card overrides

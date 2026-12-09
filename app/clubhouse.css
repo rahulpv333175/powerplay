@@ -78,6 +78,10 @@ tr { border-color:var(--line); }
 .auction-hero::before,.auction-hero::after { display:none; }
 .auction-hero h1 { font-size:clamp(36px,5.8vw,70px); font-style:normal; text-transform:none; line-height:1.08; letter-spacing:-.045em; margin:24px 0 16px; }
 .auction-hero p { max-width:680px; color:var(--dim); }
+.auction-pool-note { margin:12px 0 24px; color:var(--dim); font-size:12px; max-width:680px; }
+.auction-pool-note summary { cursor:pointer; width:fit-content; padding:8px 0; }
+.auction-pool-note p { margin:4px 0 12px; }
+.auction-hub-actions { align-items:stretch; }
 .auction-badge { background:transparent; border:0; border-radius:0; color:var(--dim); letter-spacing:.06em; font-size:11px; padding:0; }
 .mode-selection-grid { gap:20px; }
 .mode-card { padding:28px; transition:border-color .2s,background .2s; }
@@ -123,6 +127,9 @@ tr { border-color:var(--line); }
   .auction-hero { padding:16px 0 24px; }
   .auction-hero>.row:first-child { flex-direction:column; gap:16px; }
   .auction-hero h1 { font-size:40px; }
+  .auction-hub-actions > .btn.primary { flex-basis:100%; }
+  .auction-hub-actions > .btn.ghost { flex:1 1 auto; }
+  .auction-hub-actions > .btn { min-height:44px; }
   .franchise-grid { grid-template-columns:1fr; gap:12px; }
   .franchise-card { padding:20px; }
   .mode-selection-grid { grid-template-columns:1fr !important; }

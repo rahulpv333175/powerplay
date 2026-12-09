@@ -1,0 +1,10 @@
+127.0.0.1 - - [09/Dec/2026 11:01:13] "GET /api/config HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 11:01:13] "GET /app/verify-static-dhq7zyt4/sample.js HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:13] "GET /app/verify-static-dhq7zyt4/sample.js HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 11:01:13] "GET /sim/runtime-data.json HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:13] "GET /sim/runtime-data.json HTTP/1.1" 304 -
+.
+----------------------------------------------------------------------
+Ran 3 tests in 1.228s
+
+OK

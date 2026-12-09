@@ -1,0 +1,67 @@
+{
+  "form": {
+    "minimum": 0.7009468772681431,
+    "maximum": 1.2984604170545935,
+    "mean": 1.0000664586582488
+  },
+  "results": {
+    "1": {
+      "batting": {
+        "Low": {
+          "meanRuns": 26.0635,
+          "fiftyRate": 0.1585,
+          "highest": 131
+        },
+        "High": {
+          "meanRuns": 36.615,
+          "fiftyRate": 0.287,
+          "highest": 163
+        }
+      },
+      "bowling": {
+        "LowBowling": {
+          "wicketsPer24Balls": 0.8710362931788824,
+          "economy": 9.254510604608525,
+          "threeWicketRate": 0.047
+        },
+        "HighBowling": {
+          "wicketsPer24Balls": 1.067044460185841,
+          "economy": 8.289345389391224,
+          "threeWicketRate": 0.0825
+        }
+      },
+      "underdogWins": 39,
+      "matches": 1000,
+      "trials": 2000
+    },
+    "2": {
+      "batting": {
+        "Low": {
+          "meanRuns": 26.4675,
+          "fiftyRate": 0.1635,
+          "highest": 167
+        },
+        "High": {
+          "meanRuns": 37.228,
+          "fiftyRate": 0.2795,
+          "highest": 197
+        }
+      },
+      "bowling": {
+        "LowBowling": {
+          "wicketsPer24Balls": 0.8973365011879455,
+          "economy": 9.317744154057772,
+          "threeWicketRate": 0.0545
+        },
+        "HighBowling": {
+          "wicketsPer24Balls": 1.1101707281482562,
+          "economy": 8.295887098455317,
+          "threeWicketRate": 0.0905
+        }
+      },
+      "underdogWins": 88,
+      "matches": 1000,
+      "trials": 2000
+    }
+  }
+}

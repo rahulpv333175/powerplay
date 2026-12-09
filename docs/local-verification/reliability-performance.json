@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "readySeconds": 0.346,
+    "heapBeforeNavigation": 9232008,
+    "heapAfterNavigation": 13109636,
+    "navigationCycles": 10,
+    "catalogRequests": 1,
+    "auctionModuleRequests": 1
+  },
+  "current": {
+    "readySeconds": 0.347,
+    "heapBeforeNavigation": 9239420,
+    "heapAfterNavigation": 13143312,
+    "navigationCycles": 10,
+    "catalogRequests": 1,
+    "auctionModuleRequests": 1
+  }
+}

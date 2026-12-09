@@ -1,0 +1,8 @@
+Browser test server: http://127.0.0.1:53648
+Browser: chromium 159.0.8154.6
+PASS: startup retry, storage failure warning, reduced-motion dialogs, focus containment/return, labels and keyboard-height layouts at four widths
+Checking complete single-player draft and season
+PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
+Checking multiplayer auction
+Browser console/network checks: 0 unexpected errors; 3 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

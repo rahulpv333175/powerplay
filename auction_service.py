@@ -1,30 +1,17 @@
 """Authenticated, persistent auction rooms with a server-owned clock."""
-import copy,hashlib,json,math,os,secrets,sqlite3,threading,time
-from pathlib import Path
+import copy,hashlib,json,math,os,secrets,threading,time
 from auction_catalog import Catalog
 from auction_sets import prepare_pool
-from db_store import DB_ERRORS, SqliteRoomStore as RoomStore, open_auction_store
+from db_store import DB_ERRORS, SqliteRoomStore as RoomStore, open_auction_store, catalog_compatible
 
 class AuctionError(Exception):
  def __init__(self,message,status=400):super().__init__(message);self.status=status
-
-class RoomStore:
- def __init__(self,path):
-  self.path=str(path);Path(path).parent.mkdir(parents=True,exist_ok=True)
-  self.lock=threading.Lock();self.db=sqlite3.connect(path,check_same_thread=False)
-  self.db.execute('PRAGMA journal_mode=WAL');self.db.execute('CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, body TEXT NOT NULL)');self.db.commit()
- def save(self,room):
-  body=json.dumps({k:v for k,v in room.items() if k!='cond'},allow_nan=False)
-  with self.lock,self.db:self.db.execute('INSERT OR REPLACE INTO rooms VALUES(?,?)',(room['code'],body))
-  return body
- def load(self):
-  with self.lock:return [json.loads(row[0]) for row in self.db.execute('SELECT body FROM rooms')]
- def close(self):self.db.close()
 
 class AuctionService:
  def __init__(self,path,valuation,clock=time.time,catalog=None):
   self.catalog=catalog or Catalog();self.store,self.storage_backend=open_auction_store(path);self.valuation=valuation;self.clock=clock;self.rooms={};self._saved={};self.lock=threading.RLock();self.stop=threading.Event()
   for r in self.store.load():
+   if not catalog_compatible(r,self.catalog.cards,auction=True):self.store.recovery_rooms.add(r['code']);continue
    self._saved[r['code']]=json.dumps(r)
    r['cond']=threading.Condition(threading.RLock())
    # A restarted service gives every active lot a complete clock.
@@ -57,6 +44,7 @@ class AuctionService:
  def _chat(self,r,text):r['chat'].append(dict(sender='System',team='',text=text,time=time.strftime('%H:%M')));r['chat']=r['chat'][-200:]
  def _room(self,code):
   r=self.rooms.get(str(code).upper().strip())
+  if not r and str(code).upper().strip() in getattr(self.store,'recovery_rooms',set()):raise AuctionError('This saved room needs recovery. Its original data is preserved; ask the server owner to restore its backup.',409)
   if not r:raise AuctionError('Auction room not found.',404)
   if r['mode'] not in ('retentions_2026','mega_2026','full_2026'):raise AuctionError('This auction format has been retired. Create a supported 2026 auction.',410)
   return r
@@ -104,7 +92,7 @@ class AuctionService:
   if any(sum(bool(p.get('overseas')) for p in t['squad'])>max_overseas for t in f.values()):raise AuctionError('Retained squads exceed this overseas limit. Choose Full Auction or a higher limit.')
   with self.lock:
    code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
-   while code in self.rooms:code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
+   while code in self.rooms or code in getattr(self.store,'recovery_rooms',set()):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
    snap={p['key']:{'overall':self.catalog.cards.get(p['key'],p).get('overall'),'bat':self.catalog.cards.get(p['key'],p).get('bat'),'bowl':self.catalog.cards.get(p['key'],p).get('bowl')} for p in pool+[p for t in f.values() for p in t['squad']]}
    now=self.clock()
    r=dict(code=code,hostId='',mode=body.get('mode','retentions_2026'),phase='lobby',players=[],franchises=f,pool=pool,ratingSnapshot=snap,lotIndex=0,currentBid=pool[0]['basePrice'] if pool else .3,leadingTeam=None,leadingPlayer=None,gavelCount=0,history=[],chat=[],soldList=[],unsoldList=[],version=1,bidTimer=timer,timerStart=now,lobbyDeadline=now+300,maxOverseas=max_overseas,purseCap=purse_cap,aiEnabled=body.get('aiEnabled',True),speed='normal',_sessions={},_events=[],paused=False,cond=threading.Condition(threading.RLock()))
@@ -280,7 +268,35 @@ class AuctionService:
     elif now>=r['timerStart']+r['bidTimer']:self._finish(r);changed=True
     elif now>=r.get('_aiAt',now+1):changed=self._ai(r) or changed
    if changed:self._commit(r)
- def act(self,body,token):
+ def act(self,body,token,require_receipt=False):
+  r=self._room(body.get('code',''))
+  with r['cond']:
+   p=self._member(r,token)
+   if body.get('action') in ('timeout','tick','ai-check','ping'):return self._act(body,token)
+   request_id=body.get('requestId')
+   if request_id is None:
+    if require_receipt:raise AuctionError('Reload the game before trying this action again.',409)
+    return self._act(body,token)
+   try:
+    if not isinstance(request_id,str) or not 1<=len(request_id)<=100:raise AuctionError('Invalid action reference.')
+    try:action=json.dumps({k:v for k,v in body.items() if k not in ('requestId','expectedVersion')},sort_keys=True,allow_nan=False)
+    except (ValueError,TypeError):raise AuctionError('Choose a valid auction action.')
+    receipts=r.setdefault('_actions',[])
+    previous=next((q for q in receipts if q['player']==p['id'] and q['id']==request_id),None)
+    if previous:
+     if previous['action']!=action:raise AuctionError('Action reference already used.',409)
+     return dict(ok=True,replayed=True,room=self.view(r))
+    expected=body.get('expectedVersion')
+    if type(expected) is not int or not p.get('_actionVersion',0)<=expected<=r['version']:raise AuctionError('The room changed. Sync the room and try again.',409)
+    before=r['version'];p['_actionVersion']=before+1
+    r['_actions']=(receipts+[dict(player=p['id'],id=request_id,action=action)])[-128:]
+    self._act(body,token)
+    if r['version']==before:self._commit(r)
+    return dict(ok=True,room=self.view(r))
+   except Exception:
+    cond=r['cond'];saved=json.loads(self._saved[r['code']]);r.clear();r.update(saved,cond=cond)
+    raise
+ def _act(self,body,token):
   r=self._room(body.get('code',''))
   with r['cond']:
    p=self._member(r,token);action=body.get('action');host=p['id']==r['hostId']

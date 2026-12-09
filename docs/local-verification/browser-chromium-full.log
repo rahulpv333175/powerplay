@@ -1,0 +1,20 @@
+Browser test server: http://127.0.0.1:56723
+Browser: chromium 159.0.8154.6
+Checking solo auction and career
+PASS: admin unlock, save, reload, reset, mobile layout and explicit route with a remembered room
+PASS: duplicate Create, failed Leave retry, delayed dialogs/mode switches and reduced-motion mobile draft
+PASS: recovery downloads preserve damaged solo/auction saves; lost committed reroll replays once and survives refresh
+PASS: deferred auction loading, failed-load retry, module reuse, cancelled navigation and saved auction access
+PASS: visible two-minute solo clock, unchanged reroll deadline and automatic highest-legal pick after resume
+PASS: KXIP 2016 saved draft loads new gameplay rating, original performance explanation and narrow-mobile detail
+Checking complete single-player draft and season
+PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration
+Checking player pool and sets
+Checking multiplayer auction
+Checking profiles, squads, players and full multiplayer draft/series
+PASS: parallel mobile play, duplicate taps, no interrupted playback, refresh/replay, sequential catch-up and complete match history
+Checking host removal during a live draft
+Checking stabilization journey
+PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
+Browser console/network checks: 0 unexpected errors; 6 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

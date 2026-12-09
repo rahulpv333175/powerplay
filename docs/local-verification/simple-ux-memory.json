@@ -1,0 +1,13 @@
+{
+  "reopens": 20,
+  "before": {
+    "documents": 11,
+    "nodes": 7675,
+    "jsEventListeners": 37
+  },
+  "after": {
+    "documents": 11,
+    "nodes": 7668,
+    "jsEventListeners": 37
+  }
+}

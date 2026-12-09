@@ -1,0 +1,130 @@
+[
+  {
+    "name": "test_admin_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_admin_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 3.882,
+    "tests": 1,
+    "log": "test_admin_http.py-final.log"
+  },
+  {
+    "name": "test_catalog_rebuild.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_catalog_rebuild.py"
+    ],
+    "exitCode": 0,
+    "seconds": 7.952,
+    "tests": 1,
+    "log": "test_catalog_rebuild.py-final.log"
+  },
+  {
+    "name": "browser-webkit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 224.448,
+    "tests": null,
+    "log": "browser-webkit-final.log"
+  },
+  {
+    "name": "browser-accessibility-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--accessibility",
+      "--multiplayer",
+      "--draft"
+    ],
+    "exitCode": 0,
+    "seconds": 78.136,
+    "tests": null,
+    "log": "browser-accessibility-chromium-final.log"
+  },
+  {
+    "name": "browser-accessibility-firefox",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--accessibility",
+      "--multiplayer"
+    ],
+    "exitCode": 0,
+    "seconds": 42.908,
+    "tests": null,
+    "log": "browser-accessibility-firefox-final.log"
+  },
+  {
+    "name": "browser-performance",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--perf"
+    ],
+    "exitCode": 0,
+    "seconds": 48.755,
+    "tests": null,
+    "log": "browser-performance-final.log"
+  },
+  {
+    "name": "auction-2026.mjs",
+    "command": [
+      "node",
+      "tests/auction-2026.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 3.852,
+    "tests": null,
+    "log": "auction-2026.mjs-final.log"
+  },
+  {
+    "name": "solo-save.mjs",
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.109,
+    "tests": null,
+    "log": "solo-save.mjs-final.log"
+  },
+  {
+    "name": "saved-game.mjs",
+    "command": [
+      "node",
+      "tests/saved-game.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.102,
+    "tests": null,
+    "log": "saved-game.mjs-final.log"
+  },
+  {
+    "name": "online-actions.mjs",
+    "command": [
+      "node",
+      "tests/online-actions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.109,
+    "tests": null,
+    "log": "online-actions.mjs-final.log"
+  }
+]

@@ -3,14 +3,15 @@
 //   while (!s.done) s.playNext();                    // one matchday (or playoff stage) at a time
 // Teams are read when each match is played, so a side can change its order between matchdays.
 // Run directly for a demo with the draft all-time XIs:   node sim/league.mjs [seed]
-import { rng } from "./engine.mjs";
+import { rng, SIMULATION_VERSION } from "./engine.mjs";
 
 // `restore` (optional) is what state() returned earlier: with the same seed and teams the season carries on exactly
 // where it stopped, which is how a multiplayer room survives a server restart.
 // a side may keep a bowling plan for one opponent: team.bowlVs = { [their name]: plan } is used in place of team.bowl against them
 export const versus = (team, other) => (team.bowlVs?.[other] ? { ...team, bowl: team.bowlVs[other] } : team);
 
-export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmedabad", restore = null } = {}) {
+export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmedabad", restore = null, engineVersion=restore?(restore.engineVersion??1):SIMULATION_VERSION } = {}) {
+  if(![1,SIMULATION_VERSION].includes(engineVersion) || (restore && engineVersion!==(restore.engineVersion??1)))throw new Error('Unsupported or mismatched simulation version.');
   if (teams.length < 2 || teams.length > 10 || new Set(teams.map(t=>t.name)).size !== teams.length) throw new Error("a league needs 2 to 10 distinct teams");
   const rand = rng(seed);
   let drawn = 0;   // match seeds handed out so far
@@ -65,7 +66,7 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
   }
   const play = (f, stage, league) => {
     // a side may name a different order and toss call for away games: team.away = { players, shift, toss }
-    const visitors = byName[f.away], m = sim.match({ home: versus(byName[f.home], f.away), away: versus(visitors.away ? { ...visitors, ...visitors.away } : visitors, f.home), venue: f.venue, seed: nextSeed() });
+    const visitors = byName[f.away], m = sim.match({ home: versus(byName[f.home], f.away), away: versus(visitors.away ? { ...visitors, ...visitors.away } : visitors, f.home), venue: f.venue, seed: nextSeed(), engineVersion });
     record(m, league);
     return { stage, home: f.home, away: f.away, ...m, loser: m.winner === f.home ? f.away : f.home };
   };
@@ -108,7 +109,7 @@ export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmed
       }
       return matches;
     },
-    state: () => structuredClone({ table: [...table.values()], bat: [...bat], bowl: [...bowl], drawn, played: s.played.length, champion: s.champion, done: s.done,
+    state: () => structuredClone({ engineVersion, table: [...table.values()], bat: [...bat], bowl: [...bowl], drawn, played: s.played.length, champion: s.champion, done: s.done,
       playoffs: s.playoffs.map(m => ({ stage: m.stage, home: m.home, away: m.away, winner: m.winner, loser: m.loser })) }),
   };
   if (restore) {

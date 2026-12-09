@@ -1,0 +1,36 @@
+[
+  {
+    "name": "version-guide",
+    "command": [
+      "python",
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_version_guide.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.672,
+    "log": "documentation-version-guide.log"
+  },
+  {
+    "name": "version-generation",
+    "command": [
+      "python",
+      "-B",
+      "-X",
+      "utf8",
+      "tools/build_version_guide.py"
+    ],
+    "exitCode": 0,
+    "seconds": 3.594,
+    "log": "documentation-version-generation.log"
+  },
+  {
+    "name": "documentation-links-fences-ci-coverage",
+    "exitCode": 0,
+    "localLinksChecked": 74,
+    "fullLocalGroups": 43,
+    "pythonSuites": 18,
+    "nodeSuites": 18
+  }
+]

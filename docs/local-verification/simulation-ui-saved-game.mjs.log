@@ -1,0 +1,2 @@
+PASS: older saves, aliases, invalid versions/fields/players, malformed JSON and backup quota failure
+PASS: bounded per-match checkpoints, legacy migration, position validation, completion receipts and unavailable storage

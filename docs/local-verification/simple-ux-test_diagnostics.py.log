@@ -1,0 +1,10 @@
+.{"time":1796794292,"reference":"5b36d07398","method":"POST","route":"/api/rooms/:room/act","status":404,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:32] "POST /api/rooms/PRIVATE/act?[redacted] HTTP/1.1" 404 -
+127.0.0.1 - - [09/Dec/2026 11:01:32] "GET /api/config HTTP/1.1" 200 -
+.{"time":1796794292,"reference":"31c177141b","method":"POST","route":"/api/profile","status":500,"category":"internal","exception":"RuntimeError","frames":[{"file":"server.py","line":263,"function":"do_POST"},{"file":"mock.py","line":1139,"function":"__call__"},{"file":"mock.py","line":1143,"function":"_mock_call"},{"file":"mock.py","line":1198,"function":"_execute_mock_call"}]}
+127.0.0.1 - - [09/Dec/2026 11:01:32] "POST /api/profile?[redacted] HTTP/1.1" 500 -
+.
+----------------------------------------------------------------------
+Ran 3 tests in 1.008s
+
+OK

@@ -1,0 +1,7 @@
+{
+  "livePostgres": "Skipped at user request; local Docker startup failed",
+  "physicalDevices": "Skipped at user request",
+  "postgresAdapterFaultTests": "Passed using a mocked connection; no live database claim",
+  "dockerCleanup": "Docker Desktop stopped; no containers created",
+  "productionDeployment": "Not performed"
+}

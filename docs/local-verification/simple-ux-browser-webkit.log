@@ -1,0 +1,10 @@
+Browser test server: http://127.0.0.1:54921
+Browser: webkit 27.2
+PASS: duplicate Create, failed Leave retry, delayed dialogs/mode switches and reduced-motion mobile draft
+PASS: quiet planner/trade recovery after close and refresh, invalid lineup explanation, and no automatic commits
+PASS: startup retry, storage failure warning, reduced-motion dialogs, focus containment/return, labels and keyboard-height layouts at four widths
+Checking multiplayer auction
+Checking stabilization journey
+PASS: stability browser journey: custom human-only room, rename, escaped chat, force-start, private watchlist, mobile fixed bid controls, kick/revocation, completed auction, two-manager league, unlock, final results and refresh
+Browser console/network checks: 0 unexpected errors; 5 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

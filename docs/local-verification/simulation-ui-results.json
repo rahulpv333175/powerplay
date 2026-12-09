@@ -1,0 +1,526 @@
+[
+  {
+    "name": "test_team_balance.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_team_balance.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.998,
+    "tests": 8,
+    "log": "simulation-ui-test_team_balance.py.log"
+  },
+  {
+    "name": "test_static_assets.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_static_assets.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.024,
+    "tests": 3,
+    "log": "simulation-ui-test_static_assets.py.log"
+  },
+  {
+    "name": "test_draft_timeout.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_timeout.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.567,
+    "tests": 8,
+    "log": "simulation-ui-test_draft_timeout.py.log"
+  },
+  {
+    "name": "test_admin_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_admin_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.644,
+    "tests": 1,
+    "log": "simulation-ui-test_admin_http.py.log"
+  },
+  {
+    "name": "test_positions.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_positions.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.495,
+    "tests": 5,
+    "log": "simulation-ui-test_positions.py.log"
+  },
+  {
+    "name": "test_draft_offers.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_offers.py"
+    ],
+    "exitCode": 0,
+    "seconds": 5.808,
+    "tests": 5,
+    "log": "simulation-ui-test_draft_offers.py.log"
+  },
+  {
+    "name": "test_online_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.505,
+    "tests": 1,
+    "log": "simulation-ui-test_online_http.py.log"
+  },
+  {
+    "name": "test_auction_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_auction_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 4.43,
+    "tests": 4,
+    "log": "simulation-ui-test_auction_http.py.log"
+  },
+  {
+    "name": "auction_2026_server.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/auction_2026_server.py"
+    ],
+    "exitCode": 0,
+    "seconds": 8.347,
+    "tests": 40,
+    "log": "simulation-ui-auction_2026_server.py.log"
+  },
+  {
+    "name": "test_online_service.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_service.py"
+    ],
+    "exitCode": 0,
+    "seconds": 6.05,
+    "tests": 12,
+    "log": "simulation-ui-test_online_service.py.log"
+  },
+  {
+    "name": "test_card_stats.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_card_stats.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.141,
+    "tests": 2,
+    "log": "simulation-ui-test_card_stats.py.log"
+  },
+  {
+    "name": "test_ratings.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.567,
+    "tests": 19,
+    "log": "simulation-ui-test_ratings.py.log"
+  },
+  {
+    "name": "test_remaining_reliability.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_remaining_reliability.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.677,
+    "tests": 6,
+    "log": "simulation-ui-test_remaining_reliability.py.log"
+  },
+  {
+    "name": "test_catalog_rebuild.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_catalog_rebuild.py"
+    ],
+    "exitCode": 0,
+    "seconds": 5.768,
+    "tests": 1,
+    "log": "simulation-ui-test_catalog_rebuild.py.log"
+  },
+  {
+    "name": "test_diagnostics.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_diagnostics.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.375,
+    "tests": 3,
+    "log": "simulation-ui-test_diagnostics.py.log"
+  },
+  {
+    "name": "team-season-audit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tools/audit_team_seasons.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.533,
+    "tests": null,
+    "log": "simulation-ui-team-season-audit.log"
+  },
+  {
+    "name": "rating-audit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tools/audit_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.686,
+    "tests": null,
+    "log": "simulation-ui-rating-audit.log"
+  },
+  {
+    "name": "team-balance.mjs",
+    "command": [
+      "node",
+      "tests/team-balance.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.13,
+    "tests": null,
+    "log": "simulation-ui-team-balance.mjs.log"
+  },
+  {
+    "name": "playback-render.mjs",
+    "command": [
+      "node",
+      "tests/playback-render.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.056,
+    "tests": null,
+    "log": "simulation-ui-playback-render.mjs.log"
+  },
+  {
+    "name": "runtime-data.mjs",
+    "command": [
+      "node",
+      "tests/runtime-data.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.258,
+    "tests": null,
+    "log": "simulation-ui-runtime-data.mjs.log"
+  },
+  {
+    "name": "draft-timeout.mjs",
+    "command": [
+      "node",
+      "tests/draft-timeout.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.057,
+    "tests": null,
+    "log": "simulation-ui-draft-timeout.mjs.log"
+  },
+  {
+    "name": "auction-2026.mjs",
+    "command": [
+      "node",
+      "tests/auction-2026.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 2.217,
+    "tests": null,
+    "log": "simulation-ui-auction-2026.mjs.log"
+  },
+  {
+    "name": "auction-sets.mjs",
+    "command": [
+      "node",
+      "tests/auction-sets.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.452,
+    "tests": null,
+    "log": "simulation-ui-auction-sets.mjs.log"
+  },
+  {
+    "name": "card-stats.mjs",
+    "command": [
+      "node",
+      "tests/card-stats.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.191,
+    "tests": null,
+    "log": "simulation-ui-card-stats.mjs.log"
+  },
+  {
+    "name": "franchise-theme.mjs",
+    "command": [
+      "node",
+      "tests/franchise-theme.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.051,
+    "tests": null,
+    "log": "simulation-ui-franchise-theme.mjs.log"
+  },
+  {
+    "name": "positions.mjs",
+    "command": [
+      "node",
+      "tests/positions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.419,
+    "tests": null,
+    "log": "simulation-ui-positions.mjs.log"
+  },
+  {
+    "name": "simulation.mjs",
+    "command": [
+      "node",
+      "tests/simulation.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.662,
+    "tests": null,
+    "log": "simulation-ui-simulation.mjs.log"
+  },
+  {
+    "name": "season-statistics.mjs",
+    "command": [
+      "node",
+      "tests/season-statistics.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.161,
+    "tests": null,
+    "log": "simulation-ui-season-statistics.mjs.log"
+  },
+  {
+    "name": "solo-save.mjs",
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.059,
+    "tests": null,
+    "log": "simulation-ui-solo-save.mjs.log"
+  },
+  {
+    "name": "simulation-calibration.mjs",
+    "command": [
+      "node",
+      "tests/simulation-calibration.mjs",
+      "--check"
+    ],
+    "exitCode": 0,
+    "seconds": 0.7,
+    "tests": null,
+    "log": "simulation-ui-simulation-calibration.mjs.log"
+  },
+  {
+    "name": "stabilization.mjs",
+    "command": [
+      "node",
+      "tests/stabilization.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 1.399,
+    "tests": null,
+    "log": "simulation-ui-stabilization.mjs.log"
+  },
+  {
+    "name": "online-actions.mjs",
+    "command": [
+      "node",
+      "tests/online-actions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.065,
+    "tests": null,
+    "log": "simulation-ui-online-actions.mjs.log"
+  },
+  {
+    "name": "saved-game.mjs",
+    "command": [
+      "node",
+      "tests/saved-game.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.056,
+    "tests": null,
+    "log": "simulation-ui-saved-game.mjs.log"
+  },
+  {
+    "name": "ux-failsafes.mjs",
+    "command": [
+      "node",
+      "tests/ux-failsafes.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.052,
+    "tests": null,
+    "log": "simulation-ui-ux-failsafes.mjs.log"
+  },
+  {
+    "name": "simulation-variety.mjs",
+    "command": [
+      "node",
+      "tests/simulation-variety.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 5.63,
+    "tests": null,
+    "log": "simulation-ui-simulation-variety.mjs.log"
+  },
+  {
+    "name": "test_parallel_simulation.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_parallel_simulation.py"
+    ],
+    "exitCode": 0,
+    "seconds": 39.025,
+    "tests": 16,
+    "log": "simulation-ui-test_parallel_simulation.py.log"
+  },
+  {
+    "name": "browser-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 170.361,
+    "tests": null,
+    "log": "simulation-ui-browser-chromium.log",
+    "previousAttempt": {
+      "exitCode": 1,
+      "reason": "New visual test compared the button with the viewport instead of its padded content container; assertion corrected."
+    }
+  },
+  {
+    "name": "browser-firefox",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--visual-polish",
+      "--solo",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 79.644,
+    "tests": null,
+    "log": "simulation-ui-browser-firefox.log",
+    "previousAttempt": {
+      "exitCode": 1,
+      "reason": "New visual test compared the button with the viewport instead of its padded content container; assertion corrected."
+    }
+  },
+  {
+    "name": "browser-webkit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--visual-polish",
+      "--solo",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 63.941,
+    "tests": null,
+    "log": "simulation-ui-browser-webkit.log",
+    "previousAttempt": {
+      "exitCode": 1,
+      "reason": "New visual test compared the button with the viewport instead of its padded content container; assertion corrected."
+    }
+  },
+  {
+    "name": "browser-sync-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_sync.py"
+    ],
+    "exitCode": 0,
+    "seconds": 15.457,
+    "tests": null,
+    "log": "simulation-ui-browser-sync-chromium.log"
+  },
+  {
+    "name": "test_stabilization.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_stabilization.py"
+    ],
+    "exitCode": 0,
+    "seconds": 109.908,
+    "tests": 25,
+    "log": "simulation-ui-test_stabilization.py.log"
+  }
+]

@@ -1,5 +1,17 @@
-.
+F
+======================================================================
+FAIL: test_save_reload_reset_and_origin (__main__.AdminHttp.test_save_reload_reset_and_origin)
 ----------------------------------------------------------------------
-Ran 1 test in 38.742s
+Traceback (most recent call last):
+  File "E:\Projects\Cricket_Auction\tests\test_admin_http.py", line 34, in test_save_reload_reset_and_origin
+    self.assertEqual(call({'key':'local-test'})['settings'],saved)
+AssertionError: {'rules': {}, 'clocks': {}, 'engine': {}, 'ratings': {}} != {'rules': {'rerolls': 10}, 'clocks': {}, 'engine': {'runs': 1.1}, 'ratings': {}}
+- {'clocks': {}, 'engine': {}, 'ratings': {}, 'rules': {}}
++ {'clocks': {}, 'engine': {'runs': 1.1}, 'ratings': {}, 'rules': {'rerolls': 10}}
+?                           +++++++++++                            +++++++++++++
 
-OK
+
+----------------------------------------------------------------------
+Ran 1 test in 3.322s
+
+FAILED (failures=1)

@@ -1,0 +1,87 @@
+{
+  "cycles": 200,
+  "samples": [
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 20,
+      "seconds": 43.694,
+      "heap": 13199072
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 40,
+      "seconds": 86.806,
+      "heap": 13355040
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 60,
+      "seconds": 129.21,
+      "heap": 13358792
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 80,
+      "seconds": 171.528,
+      "heap": 13357036
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 100,
+      "seconds": 213.935,
+      "heap": 13407332
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 120,
+      "seconds": 256.8,
+      "heap": 13400988
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 140,
+      "seconds": 299.543,
+      "heap": 13414612
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 160,
+      "seconds": 344.885,
+      "heap": 13412152
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 180,
+      "seconds": 388.35,
+      "heap": 13458684
+    },
+    {
+      "documents": 11,
+      "nodes": 6580,
+      "jsEventListeners": 31,
+      "cycles": 200,
+      "seconds": 431.469,
+      "heap": 13459260
+    }
+  ],
+  "catalogRequests": 1,
+  "auctionModuleRequests": 1
+}

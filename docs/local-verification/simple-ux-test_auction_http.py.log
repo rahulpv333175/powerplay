@@ -1,0 +1,69 @@
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/act HTTP/1.1" 200 -
+{"time":1796794277,"reference":"cbdcc3b68e","method":"POST","route":"/api/auction/act","status":403,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/auction/act HTTP/1.1" 403 -
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/session HTTP/1.1" 200 -
+{"time":1796794277,"reference":"b55b04ce04","method":"POST","route":"/api/rooms/from-auction","status":401,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/rooms/from-auction HTTP/1.1" 401 -
+{"time":1796794277,"reference":"f792571f5a","method":"POST","route":"/api/rooms/from-auction","status":400,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:17] "POST /api/rooms/from-auction HTTP/1.1" 400 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/rooms/from-auction HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/create HTTP/1.1" 200 -
+{"time":1796794278,"reference":"e72c7e2d22","method":"GET","route":"/api/auction/room","status":401,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /api/auction/room?[redacted] HTTP/1.1" 401 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/join HTTP/1.1" 200 -
+{"time":1796794278,"reference":"02255f464c","method":"POST","route":"/api/auction/act","status":403,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 403 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /api/auction/poll?[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /api/auction/history?[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] code 404, message Not Found
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /.data/auctions.sqlite3 HTTP/1.1" 404 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] code 404, message Not Found
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /.git/config HTTP/1.1" 404 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] code 404, message Not Found
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /tools/data/player-aliases.json HTTP/1.1" 404 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] code 404, message Not Found
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /app/../.data/auctions.sqlite3 HTTP/1.1" 404 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] code 404, message Not Found
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /app/%2e%2e/.git/config HTTP/1.1" 404 -
+{"time":1796794278,"reference":"a9d151e283","method":"GET","route":"/other","status":404,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /api/no-such-endpoint HTTP/1.1" 404 -
+{"time":1796794278,"reference":"16899e98e5","method":"POST","route":"/api/auction/create","status":400,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/create HTTP/1.1" 400 -
+{"time":1796794278,"reference":"0ba8b0de3c","method":"POST","route":"/api/auction/create","status":400,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/create HTTP/1.1" 400 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /app/auction-features.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /sim/data.json?[redacted] HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/join HTTP/1.1" 200 -
+{"time":1796794278,"reference":"f492196456","method":"POST","route":"/api/auction/act","status":400,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 400 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 200 -
+{"time":1796794278,"reference":"9c0b9c0f3e","method":"POST","route":"/api/auction/act","status":409,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 409 -
+{"time":1796794278,"reference":"0267ff74e1","method":"POST","route":"/api/auction/act","status":409,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 409 -
+{"time":1796794278,"reference":"10f9b4b5e6","method":"POST","route":"/api/auction/act","status":409,"category":"request"}
+127.0.0.1 - - [09/Dec/2026 11:01:18] "POST /api/auction/act HTTP/1.1" 409 -
+127.0.0.1 - - [09/Dec/2026 11:01:18] "GET /api/auction/room?[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:19] "POST /api/auction/act HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 11:01:19] "POST /api/auction/create HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:19] "POST /api/auction/join HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 11:01:20] "POST /api/auction/act HTTP/1.1" 200 -
+.
+----------------------------------------------------------------------
+Ran 4 tests in 3.637s
+
+OK

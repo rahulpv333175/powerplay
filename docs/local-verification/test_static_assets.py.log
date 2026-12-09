@@ -1,0 +1,10 @@
+127.0.0.1 - - [09/Dec/2026 06:47:26] "GET /api/config HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 06:47:26] "GET /app/verify-static-_mqxbre2/sample.js HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 06:47:26] "GET /app/verify-static-_mqxbre2/sample.js HTTP/1.1" 200 -
+.127.0.0.1 - - [09/Dec/2026 06:47:26] "GET /sim/runtime-data.json HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 06:47:26] "GET /sim/runtime-data.json HTTP/1.1" 304 -
+.
+----------------------------------------------------------------------
+Ran 3 tests in 1.424s
+
+OK

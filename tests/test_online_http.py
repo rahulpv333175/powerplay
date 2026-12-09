@@ -37,6 +37,9 @@ class OnlineHttpTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def post(self, path, body):
+        if path.endswith('/act'):
+            import secrets
+            body=dict(body,requestId=secrets.token_hex(16),expectedVersion=server.ONLINE_SERVICE.rooms[path.split('/')[3]]['version'])
         req = Request(
             f"http://127.0.0.1:{self.port}{path}",
             data=json.dumps(body).encode(),

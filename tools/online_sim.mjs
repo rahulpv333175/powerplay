@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { createSim } from "../sim/engine.mjs";
+import { createSim, SIMULATION_VERSION } from "../sim/engine.mjs";
 import { shifts } from "../app/rules.mjs";
 import { createSeason } from "../sim/league.mjs";
 
@@ -16,6 +16,7 @@ for (const team of input.teams) {
 const s = createSeason(sim, input.teams, {
   seed: input.seed || 1,
   restore: input.restore || null,
+  engineVersion: input.engineVersion ?? (input.restore ? (input.restore.engineVersion??1) : SIMULATION_VERSION),
 });
 
 const playedMatches = [];

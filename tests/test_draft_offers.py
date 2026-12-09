@@ -47,4 +47,14 @@ class DraftOffers(unittest.TestCase):
   picks=[k for p in r['players'] for k in p['picks']]
   self.assertEqual(len(picks),120);self.assertEqual(len({self.service.cards[k]['id'] for k in picks}),120)
   for p in r['players']:self.assertTrue(legal_lineup(p['slots'],self.service.cards))
+ def test_exhausted_pool_stops_timeout_loop_and_host_can_close(self):
+  r=self.room();r['draft']['avail']=[];self.service.packs=[]
+  picks=[p['picks'][:] for p in r['players']]
+  self.service.tick(r,now=r['draft']['deadline'])
+  self.assertIn('host can close',r['draft']['error'])
+  version=r['version'];self.service.tick(r,now=r['draft']['deadline']+1000)
+  self.assertEqual(r['version'],version);self.assertEqual([p['picks'] for p in r['players']],picks)
+  token=next(t for t,s in self.service.sessions.items() if s['id']==r['host'])
+  self.service.act(r['code'],dict(token=token,action={'type':'close'}))
+  self.assertTrue(r['closed']);self.assertEqual([p['picks'] for p in r['players']],picks)
 if __name__=='__main__':unittest.main()

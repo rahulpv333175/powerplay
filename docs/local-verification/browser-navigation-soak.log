@@ -1,0 +1,15 @@
+Browser test server: http://127.0.0.1:62356
+Browser: chromium 159.0.8154.6
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 20, "seconds": 43.694, "heap": 13199072}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 40, "seconds": 86.806, "heap": 13355040}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 60, "seconds": 129.21, "heap": 13358792}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 80, "seconds": 171.528, "heap": 13357036}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 100, "seconds": 213.935, "heap": 13407332}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 120, "seconds": 256.8, "heap": 13400988}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 140, "seconds": 299.543, "heap": 13414612}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 160, "seconds": 344.885, "heap": 13412152}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 180, "seconds": 388.35, "heap": 13458684}
+SOAK: {"documents": 11, "nodes": 6580, "jsEventListeners": 31, "cycles": 200, "seconds": 431.469, "heap": 13459260}
+PASS: 200 navigation cycles with bounded heap, DOM nodes, event listeners and one catalog/module fetch
+Browser console/network checks: 0 unexpected errors; 0 expected unauthorized/favicon responses
+PASS: browser comparison, shortlist, planner, auction, tournament, career, mobile layout, two managers, reconnect and private history

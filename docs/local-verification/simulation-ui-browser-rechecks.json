@@ -1,0 +1,55 @@
+[
+  {
+    "name": "browser-webkit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--visual-polish",
+      "--solo",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 63.941,
+    "tests": null,
+    "log": "simulation-ui-browser-webkit.log"
+  },
+  {
+    "name": "browser-firefox",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--visual-polish",
+      "--solo",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 79.644,
+    "tests": null,
+    "log": "simulation-ui-browser-firefox.log"
+  },
+  {
+    "name": "browser-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 170.361,
+    "tests": null,
+    "log": "simulation-ui-browser-chromium.log"
+  }
+]

@@ -15,4 +15,6 @@ PASS: pool starts at Set 1, hides ratings, excludes completed sets, and highligh
 PASS: host force-start dialog lists unready managers and offers Continue Waiting / Start Auction Anyway
 PASS: final-five-second cues deduplicate chat updates, stop for pause/sale, restart for new lots, obey mute; chat follows newest and preserves older reading position
 PASS: equal-version reconnect restores the clock; cancelled/preset/pass auto-bid intent persists immediately
+PASS: damaged JSON, invalid auction fields, unknown players and incompatible catalogs preserve recoverable saves
 PASS: removed auction format is absent from selectors; old saves remain intact until an explicit new-mode action
+PASS: lazy auction initialization preserves preloaded card overrides

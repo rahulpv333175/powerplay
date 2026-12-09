@@ -1,0 +1,14 @@
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/session HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/profile HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/rooms/QHLAK/join HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/rooms/mine HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "GET /api/rooms/QHLAK/events?[redacted] HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/rooms/QHLAK/act HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 18:16:12] "POST /api/rooms/QHLAK/act HTTP/1.1" 200 -
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.967s
+
+OK

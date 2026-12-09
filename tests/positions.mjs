@@ -35,7 +35,9 @@ for (const name of ['Matt Henry','Swapnil Singh']) {
 const fixtures=JSON.parse(fs.readFileSync('tools/data/simulation-fixtures.json','utf8')).fixtures;
 const teams=fixtures[0].teams.map(t=>({...t,away:{players:[...t.players].reverse()}}));
 const prepared=teams.map(t=>({...t,shift:shifts(t.players.map(key=>({key,...data.cards[key]}))),away:{...t.away,shift:shifts(t.away.players.map(key=>({key,...data.cards[key]})))}}));
-const expected=createSeason(sim,prepared,{seed:193});const matches=expected.playNext();
-const process=spawnSync('node',['tools/online_sim.mjs'],{input:JSON.stringify({teams,seed:193,action:'play'}),encoding:'utf8'});
-assert.equal(process.status,0,process.stderr);assert.deepEqual(JSON.parse(process.stdout).last,matches);
+for(const engineVersion of [1,2]) {
+ const expected=createSeason(sim,prepared,{seed:193,engineVersion});const matches=expected.playNext();
+ const process=spawnSync('node',['tools/online_sim.mjs'],{input:JSON.stringify({teams,seed:193,action:'play',engineVersion}),encoding:'utf8'});
+ assert.equal(process.status,0,process.stderr);assert.deepEqual(JSON.parse(process.stdout).last,matches);
+}
 console.log('PASS: authoritative multiplayer uses the same home/away positional penalties as solo');

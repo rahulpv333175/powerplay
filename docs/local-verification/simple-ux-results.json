@@ -1,0 +1,499 @@
+[
+  {
+    "name": "test_static_assets.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_static_assets.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.542,
+    "tests": 3,
+    "log": "simple-ux-test_static_assets.py.log"
+  },
+  {
+    "name": "test_team_balance.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_team_balance.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.789,
+    "tests": 8,
+    "log": "simple-ux-test_team_balance.py.log"
+  },
+  {
+    "name": "test_draft_timeout.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_timeout.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.419,
+    "tests": 8,
+    "log": "simple-ux-test_draft_timeout.py.log"
+  },
+  {
+    "name": "test_positions.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_positions.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.429,
+    "tests": 5,
+    "log": "simple-ux-test_positions.py.log"
+  },
+  {
+    "name": "test_admin_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_admin_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.62,
+    "tests": 1,
+    "log": "simple-ux-test_admin_http.py.log"
+  },
+  {
+    "name": "test_draft_offers.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_offers.py"
+    ],
+    "exitCode": 0,
+    "seconds": 4.825,
+    "tests": 5,
+    "log": "simple-ux-test_draft_offers.py.log"
+  },
+  {
+    "name": "test_online_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.423,
+    "tests": 1,
+    "log": "simple-ux-test_online_http.py.log"
+  },
+  {
+    "name": "test_auction_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_auction_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 3.918,
+    "tests": 4,
+    "log": "simple-ux-test_auction_http.py.log"
+  },
+  {
+    "name": "auction_2026_server.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/auction_2026_server.py"
+    ],
+    "exitCode": 0,
+    "seconds": 7.075,
+    "tests": 40,
+    "log": "simple-ux-auction_2026_server.py.log"
+  },
+  {
+    "name": "test_online_service.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_service.py"
+    ],
+    "exitCode": 0,
+    "seconds": 5.47,
+    "tests": 12,
+    "log": "simple-ux-test_online_service.py.log"
+  },
+  {
+    "name": "test_card_stats.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_card_stats.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.122,
+    "tests": 2,
+    "log": "simple-ux-test_card_stats.py.log"
+  },
+  {
+    "name": "test_ratings.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.484,
+    "tests": 19,
+    "log": "simple-ux-test_ratings.py.log"
+  },
+  {
+    "name": "test_remaining_reliability.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_remaining_reliability.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.446,
+    "tests": 6,
+    "log": "simple-ux-test_remaining_reliability.py.log"
+  },
+  {
+    "name": "test_catalog_rebuild.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_catalog_rebuild.py"
+    ],
+    "exitCode": 0,
+    "seconds": 5.314,
+    "tests": 1,
+    "log": "simple-ux-test_catalog_rebuild.py.log"
+  },
+  {
+    "name": "test_diagnostics.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_diagnostics.py"
+    ],
+    "exitCode": 0,
+    "seconds": 1.344,
+    "tests": 3,
+    "log": "simple-ux-test_diagnostics.py.log"
+  },
+  {
+    "name": "team-season-audit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tools/audit_team_seasons.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.505,
+    "tests": null,
+    "log": "simple-ux-team-season-audit.log"
+  },
+  {
+    "name": "rating-audit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tools/audit_ratings.py"
+    ],
+    "exitCode": 0,
+    "seconds": 0.692,
+    "tests": null,
+    "log": "simple-ux-rating-audit.log"
+  },
+  {
+    "name": "team-balance.mjs",
+    "command": [
+      "node",
+      "tests/team-balance.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.148,
+    "tests": null,
+    "log": "simple-ux-team-balance.mjs.log"
+  },
+  {
+    "name": "playback-render.mjs",
+    "command": [
+      "node",
+      "tests/playback-render.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.071,
+    "tests": null,
+    "log": "simple-ux-playback-render.mjs.log"
+  },
+  {
+    "name": "runtime-data.mjs",
+    "command": [
+      "node",
+      "tests/runtime-data.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.275,
+    "tests": null,
+    "log": "simple-ux-runtime-data.mjs.log"
+  },
+  {
+    "name": "draft-timeout.mjs",
+    "command": [
+      "node",
+      "tests/draft-timeout.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.073,
+    "tests": null,
+    "log": "simple-ux-draft-timeout.mjs.log"
+  },
+  {
+    "name": "auction-2026.mjs",
+    "command": [
+      "node",
+      "tests/auction-2026.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 2.167,
+    "tests": null,
+    "log": "simple-ux-auction-2026.mjs.log"
+  },
+  {
+    "name": "auction-sets.mjs",
+    "command": [
+      "node",
+      "tests/auction-sets.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.424,
+    "tests": null,
+    "log": "simple-ux-auction-sets.mjs.log"
+  },
+  {
+    "name": "card-stats.mjs",
+    "command": [
+      "node",
+      "tests/card-stats.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.21,
+    "tests": null,
+    "log": "simple-ux-card-stats.mjs.log"
+  },
+  {
+    "name": "franchise-theme.mjs",
+    "command": [
+      "node",
+      "tests/franchise-theme.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.058,
+    "tests": null,
+    "log": "simple-ux-franchise-theme.mjs.log"
+  },
+  {
+    "name": "positions.mjs",
+    "command": [
+      "node",
+      "tests/positions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.283,
+    "tests": null,
+    "log": "simple-ux-positions.mjs.log"
+  },
+  {
+    "name": "simulation.mjs",
+    "command": [
+      "node",
+      "tests/simulation.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.671,
+    "tests": null,
+    "log": "simple-ux-simulation.mjs.log"
+  },
+  {
+    "name": "season-statistics.mjs",
+    "command": [
+      "node",
+      "tests/season-statistics.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.17,
+    "tests": null,
+    "log": "simple-ux-season-statistics.mjs.log"
+  },
+  {
+    "name": "solo-save.mjs",
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.059,
+    "tests": null,
+    "log": "simple-ux-solo-save.mjs.log"
+  },
+  {
+    "name": "simulation-calibration.mjs",
+    "command": [
+      "node",
+      "tests/simulation-calibration.mjs",
+      "--check"
+    ],
+    "exitCode": 0,
+    "seconds": 0.696,
+    "tests": null,
+    "log": "simple-ux-simulation-calibration.mjs.log"
+  },
+  {
+    "name": "stabilization.mjs",
+    "command": [
+      "node",
+      "tests/stabilization.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 1.406,
+    "tests": null,
+    "log": "simple-ux-stabilization.mjs.log"
+  },
+  {
+    "name": "online-actions.mjs",
+    "command": [
+      "node",
+      "tests/online-actions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.063,
+    "tests": null,
+    "log": "simple-ux-online-actions.mjs.log"
+  },
+  {
+    "name": "saved-game.mjs",
+    "command": [
+      "node",
+      "tests/saved-game.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.064,
+    "tests": null,
+    "log": "simple-ux-saved-game.mjs.log"
+  },
+  {
+    "name": "ux-failsafes.mjs",
+    "command": [
+      "node",
+      "tests/ux-failsafes.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.06,
+    "tests": null,
+    "log": "simple-ux-ux-failsafes.mjs.log"
+  },
+  {
+    "name": "test_parallel_simulation.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_parallel_simulation.py"
+    ],
+    "exitCode": 0,
+    "seconds": 36.928,
+    "tests": 15,
+    "log": "simple-ux-test_parallel_simulation.py.log"
+  },
+  {
+    "name": "browser-firefox",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 57.8,
+    "tests": null,
+    "log": "simple-ux-browser-firefox.log"
+  },
+  {
+    "name": "test_stabilization.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_stabilization.py"
+    ],
+    "exitCode": 0,
+    "seconds": 125.524,
+    "tests": 25,
+    "log": "simple-ux-test_stabilization.py.log"
+  },
+  {
+    "name": "browser-webkit",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py",
+      "--simple-ux",
+      "--controls",
+      "--accessibility",
+      "--multiplayer",
+      "--stability"
+    ],
+    "exitCode": 0,
+    "seconds": 47.516,
+    "tests": null,
+    "log": "simple-ux-browser-webkit.log"
+  },
+  {
+    "name": "browser-sync-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_sync.py"
+    ],
+    "exitCode": 0,
+    "seconds": 17.719,
+    "tests": null,
+    "log": "simple-ux-browser-sync-chromium.log"
+  },
+  {
+    "name": "browser-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 165.706,
+    "tests": null,
+    "log": "simple-ux-browser-chromium.log"
+  }
+]

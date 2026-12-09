@@ -1,4 +1,7 @@
 import {auctionAnalytics} from './auction-analytics.mjs';
+import {bidBlockReason} from './action-feedback.mjs';
+import {SIMULATION_VERSION} from '../sim/engine.mjs';
+import {validAuctionSave} from './saved-game.mjs';
 import {aiCompletionReserve} from './auction-ai.mjs';
 import { AUCTION_SET_DEFINITIONS, setId, setCards, preparePool, setProgress } from './auction-sets.mjs';
 import { bestLineup, lineupIssues, completeSquads, auctionConfigurationIssue } from './franchise-tools.mjs';
@@ -293,17 +296,34 @@ export function createAuction(ctx) {
     };
   }
 
+  let auctionSaveRecovery = null, auctionSavePreserved = true, auctionStorageWarning = false;
   function initSession(targetMode = null) {
     let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    } catch {}
+    if (targetMode) {
+      try { const previous = JSON.parse(localStorage.getItem(SAVE_KEY)); if (validAuctionSave(previous, auctionSetCards)) saved = previous; } catch {}
+    }
+    if (!targetMode) {
+      let raw;
+      try {
+        raw = localStorage.getItem(SAVE_KEY);
+        saved = JSON.parse(raw);
+        if (raw && (!validAuctionSave(saved, auctionSetCards) ||
+          (AUCTION_MODES[saved.mode] && saved.dataVersion !== 2026113002))) throw new Error('Incompatible save');
+      } catch {
+        if (raw) {
+          auctionSaveRecovery = raw; auctionSavePreserved = false;
+          try { localStorage.setItem(SAVE_KEY + '-recovery', raw); auctionSavePreserved = true; } catch {auctionStorageWarning=true;}
+          return {...initSession('retentions_2026'), phase: 'recovery'};
+        }
+      }
+    }
 
     if(saved?.mode&&!AUCTION_MODES[saved.mode]&&saved.franchises&&Array.isArray(saved.pool)&&!targetMode)return {...saved,phase:'retired',multiplayer:{...saved.multiplayer,active:false}};
 
     const hasM1 = saved?.pool?.some(p => p.category === "M1" || p.set?.includes("Marquee Set 1"));
     if (saved && saved.franchises && saved.pool && (saved.dataVersion === 2026113002 || (hasM1 && saved.phase === "room")) && !targetMode) {
       if (!saved.bidTimer) saved.bidTimer = 10;
+      if(saved.multiplayer?.active)saved.connectionStatus='Syncing room…';
       return saved;
     }
 
@@ -407,8 +427,8 @@ export function createAuction(ctx) {
           if(!session.events.some(e=>e.signature===signature))session.events.push({...item,signature,time:Date.now(),type:item.type||'auction'});
         }
       }
-      localStorage.setItem(SAVE_KEY, JSON.stringify(session));
-    } catch {}
+      if (auctionSavePreserved) {localStorage.setItem(SAVE_KEY, JSON.stringify(session));auctionStorageWarning=false;}
+    } catch {auctionStorageWarning=true;}
   }
 
   function currentLot() {
@@ -770,6 +790,8 @@ export function createAuction(ctx) {
         `;
       } else {
         const paddleBtn = controlsBox.querySelector(".paddle-btn-primary");
+        const reason=controlsBox.querySelector('#auc-bid-reason');
+        if(reason){reason.textContent=bidPending?'':bidBlockReason(auctionState(),user,lot,nextBid);reason.hidden=!reason.textContent;}
         if (paddleBtn) {
           paddleBtn.disabled = gavelCount !== 0 || !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=(mpRoom?.maxOverseas||8)) || user.purse-nextBid<Math.max(0,18-user.squad.length-1)*.3;
           paddleBtn.innerHTML = `${icon("gavel")} RAISE PADDLE · ${formatPurse(nextBid)}`;
@@ -780,7 +802,9 @@ export function createAuction(ctx) {
           const amount=getQuickBid(curBid,lot.basePrice,!!leadingTeam,inc);
           btn.textContent=`Bid ${formatPurse(amount)}`;
           btn.disabled = gavelCount!==0 || !!mpRoom?.paused || isLeading || user.squad.length>=25 || (lot.overseas && user.squad.filter(p=>p.overseas).length>=(mpRoom?.maxOverseas||8)) || user.purse-amount<Math.max(0,18-user.squad.length-1)*.3;
+          btn.title=bidBlockReason(auctionState(),user,lot,amount);
         });
+        if(reason && !bidPending && !reason.textContent && [...incBtns].some(btn=>btn.disabled)){reason.textContent='Higher bids need more available purse.';reason.hidden=false;}
 
         // Update auto-bid panel
         const autoPanel = controlsBox.querySelector("#auc-autobid-panel");
@@ -1181,31 +1205,35 @@ export function createAuction(ctx) {
   const nextRoomBid = r => r.leadingTeam ? getNextBid(r.currentBid) : r.pool[r.lotIndex]?.basePrice;
 
   // --- MULTIPLAYER API & SYNCHRONIZATION ENGINE ---
-  let bidPending=false;
+  let bidPending=false,mpSync=null;
   async function mpAct(action, payload = {}) {
-    if (!session.multiplayer?.active) return;
-    if(action==='bid'&&bidPending)return;
-    if(action==='bid')bidPending=true;
+    if (!session.multiplayer?.active || bidPending || (session.connectionStatus && session.connectionStatus !== 'Connected')) return false;
+    const mp=session.multiplayer, code=mp.code, requestId=crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+    const body={code,playerId:mp.playerId,action,...payload,requestId,expectedVersion:mp.room?.version,
+      lotKey:['bid','next-lot','skip-player','skip-set','end-auction'].includes(action)?currentLot()?.key:undefined};
+    const current=()=>session.multiplayer===mp && mp.active;
+    bidPending=true;parentRender();
+    const send=async()=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+      try {
+        const res=await fetch('/api/auction/act',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${mp.sessionToken}`},body:JSON.stringify(body),signal:controller.signal});
+        const result=await res.json();
+        if(!res.ok)throw new Error((result.error||'The auction action was rejected.')+(res.status>=500&&result.reference?` (Ref ${result.reference})`:''));
+        return result;
+      } finally {clearTimeout(timer);}
+    };
     try {
-      const res = await fetch("/api/auction/act", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({
-          code: session.multiplayer.code,
-          lotKey: ['bid','next-lot','skip-player','skip-set','end-auction'].includes(action) ? currentLot()?.key : undefined,
-          playerId: session.multiplayer.playerId,
-          action,
-          ...payload
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Auction action failed.");
+      const data=await send().catch(error=>{if(error.name==='AbortError'||error instanceof TypeError)return send();throw error;});
+      if(!current())return false;
       if (data.ok && data.room) {
         onRoomUpdated(data.room);
-        broadcastChannel?.postMessage({ code: session.multiplayer.code, room: data.room });
+        broadcastChannel?.postMessage({ code, room: data.room });
       }
-    } catch (error) { showToast(error.message || "Connection lost. Reconnecting…"); }
-    finally {if(action==='bid')bidPending=false;}
+      return true;
+    } catch (error) {
+      if(current()) {session.connectionStatus='Reconnecting…';showToast(error.name==='AbortError'||error instanceof TypeError?'Connection lost. Checking your saved auction before another action.':error.message);startMpLongPoll(code);}
+      return false;
+    } finally {bidPending=false;if(current()){if(mp.room && session.connectionStatus==='Connected')onRoomUpdated(mp.room,true);parentRender();}}
   }
 
   function onRoomUpdated(room, resync=false) {
@@ -1277,9 +1305,10 @@ export function createAuction(ctx) {
         const myF = userFranchise();
         if (myF.purse >= nextBid) {
           const targetKey=room.pool[room.lotIndex]?.key;
+          const source=session.multiplayer;
           setTimeout(() => {
             const current=session.multiplayer?.room;
-            if (session.multiplayer?.active && current?.code===room.code && currentLot()?.key===targetKey && !current.paused && current.phase==='room' && current.gavelCount===0 && !session.userPassed && current.leadingTeam!==myTeam && session.autoBidMax>=nextRoomBid(current)) {
+            if (session.multiplayer===source && session.multiplayer?.active && userFranchise().code===myTeam && current?.code===room.code && currentLot()?.key===targetKey && !current.paused && current.phase==='room' && current.gavelCount===0 && !session.userPassed && current.leadingTeam!==myTeam && session.autoBidMax>=nextRoomBid(current)) {
               mpAct("bid", { amount: nextRoomBid(session.multiplayer.room) });
             }
           }, 350);
@@ -1321,16 +1350,17 @@ export function createAuction(ctx) {
     pollAbortController = controller;
     while (!controller.signal.aborted && session.multiplayer?.active && session.multiplayer.code === code) {
       try {
-        const res = await fetch(`/api/auction/poll?code=${encodeURIComponent(code)}&version=${session.multiplayer.room?.version || 0}`, {signal:controller.signal,headers:authHeaders()});
+        const res = await fetch(`/api/auction/poll?code=${encodeURIComponent(code)}&version=${session.multiplayer.room?.version || 0}`, {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]),headers:authHeaders()});
         const body = await res.json();
         if (!res.ok) {
           if(res.status === 401) {stopTimer();session.autoBidMax=null;session.connectionStatus='Session expired or removed by host';showToast('Your room session ended. You may have been removed by the host.');parentRender();break;}
           throw new Error(body.error);
         }
-        if (!controller.signal.aborted && body.room) onRoomUpdated(body.room);
+        if (!controller.signal.aborted && body.room) onRoomUpdated(body.room,session.connectionStatus!=='Connected');
       } catch (error) {
         if(controller.signal.aborted)break;
         session.connectionStatus='Reconnecting…';
+        parentRender();
         await new Promise(resolve=>setTimeout(resolve,2000));
       }
     }
@@ -1358,7 +1388,7 @@ export function createAuction(ctx) {
   // --- ACTIONS ---
   const actions = {
     auction() {
-      session.phase = session.multiplayer?.active ? ({lobby:"mp-lobby",room:"room",summary:"summary"}[session.multiplayer.room?.phase] || "mp-hub") : (["room","retired"].includes(session.phase) ? session.phase : "hub");
+      session.phase = session.multiplayer?.active ? ({lobby:"mp-lobby",room:"room",summary:"summary"}[session.multiplayer.room?.phase] || "mp-hub") : (["room","retired","recovery"].includes(session.phase) ? session.phase : "hub");
       appState().screen = "auction";
       parentRender();
       checkUrlInvite();
@@ -1714,11 +1744,16 @@ export function createAuction(ctx) {
     "auc-pause-room"(){mpAct(session.multiplayer?.room?.paused?"resume-clock":"pause");return false;},
     async "auc-resume-room"() {
       if(!session.multiplayer?.sessionToken) {showToast('This saved room predates private sessions. Please create or join a new room.');return false;}
+      const mp=session.multiplayer;
+      if(mpSync===mp)return false;
+      mpSync=mp;session.connectionStatus='Syncing room…';parentRender();
       try {
-        const res=await fetch(`/api/auction/room?code=${encodeURIComponent(session.multiplayer.code)}`,{headers:authHeaders()});
+        const res=await fetch(`/api/auction/room?code=${encodeURIComponent(mp.code)}`,{headers:authHeaders(),signal:AbortSignal.timeout(20000)});
+        if(session.multiplayer!==mp || !mp.active)return false;
         const body=await res.json();if(!res.ok){if(res.status===410){session.phase='retired';session.multiplayer.active=false;parentRender();}throw Error(body.error);}
         onRoomUpdated(body.room,true);startMpLongPoll(session.multiplayer.code);
-      }catch(e){showToast(e.message);}
+      }catch(e){if(session.multiplayer===mp && mp.active){session.connectionStatus='Reconnecting…';showToast('Checking your saved room. Please wait for the connection to return.');startMpLongPoll(mp.code);}}
+      finally {if(mpSync===mp)mpSync=null;if(session.multiplayer===mp)parentRender();}
       return false;
     },
     "auc-create-room"() {
@@ -1739,6 +1774,7 @@ export function createAuction(ctx) {
       saveDisplayName(playerName);
 
       fetch("/api/auction/create", {
+        signal: AbortSignal.timeout(20000),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1854,6 +1890,7 @@ export function createAuction(ctx) {
       saveDisplayName(playerName);
 
       fetch("/api/auction/join", {
+        signal: AbortSignal.timeout(20000),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, playerName, team, spectate: !!opts?.spectate })
@@ -2460,6 +2497,7 @@ export function createAuction(ctx) {
       ast.order = xi;
       ast.opponents = opponents.map(o => o.name);
       ast.seasonSeed = Math.floor(Math.random() * 1000000);
+      ast.engineVersion = SIMULATION_VERSION;
       ast.played = 0;
       ast.tab = "table";
       ast.statisticsExpanded={};
@@ -2605,7 +2643,7 @@ export function createAuction(ctx) {
             <div class="row between" style="align-items:flex-start;">
               <span class="auction-badge">${icon("gavel")} IPL Auction · <b style="color:#fff">${modeInfo.name}</b></span>
               <div class="row" style="gap:8px;">
-                <button class="btn primary small" data-action="auc-multiplayer-hub" style="font-size:13px;padding:6px 14px;border-radius:999px;">
+                <button class="btn ghost small" data-action="auc-multiplayer-hub" style="font-size:13px;padding:6px 14px;border-radius:999px;">
                   ${icon("users-three")} Play with Friends
                 </button>
                 <button class="btn ghost small" data-action="auc-mode-screen" style="font-size:12px;padding:6px 12px;border-radius:999px;">
@@ -2615,8 +2653,8 @@ export function createAuction(ctx) {
             </div>
             <h1>Your franchise.<br><em>Your next chapter.</em></h1>
             <p>${session.mode === "retentions_2026" ? "Start with real 2026 retained contracts and opening purses, release players, then bid from an expanded recent-IPL player pool." : modeInfo.desc}</p>
-            <p class="muted" style="font-size:12px">Auction modes use the expanded 2026 player pool. Ratings use the supplied Cricsheet archive; players without deliveries remain unrated.</p>
-            <div class="row" style="gap:12px;flex-wrap:wrap">
+            <details class="auction-pool-note"><summary>About the player pool</summary><p>Auction modes use the expanded 2026 player pool. Ratings use the supplied Cricsheet archive; players without deliveries remain unrated.</p></details>
+            <div class="row auction-hub-actions" style="gap:12px;flex-wrap:wrap">
               <button class="btn primary big" data-action="auc-start-room">${icon("play")} Enter Auction Room</button>
               <button class="btn ghost" ${(!AUCTION_MODES[session.mode]?.allowCustomRetentions || session.career?.preseason)?"hidden":""} data-action="auc-choose-retentions" style="color:var(--gold);border-color:rgba(255,215,106,0.4)">
                 ${icon("sparkle")} ${session.mode === "retentions_2026" ? "Manage retained squad" : "Choose Retentions"} (${user.retentions.length})
@@ -3012,6 +3050,7 @@ export function createAuction(ctx) {
       const minReserve = +(neededSlots * 0.30).toFixed(2);
       const isPurseShort = (user.purse - nextBid) < minReserve;
       const cannotBid = gavelCount !== 0 || !!mpRoom?.paused || isLeading || isPurseShort || user.purse < nextBid || isOverseasCapped || isSquadCapped;
+      const bidHint=bidPending?'':bidBlockReason(auctionState(),user,lot,nextBid)||([.2,.5,1].some(inc=>user.purse-getQuickBid(curBid,lot.basePrice,!!leadingTeam,inc)<minReserve)?'Higher bids need more available purse.':'');
 
       return `
         <div class="auction-stage">
@@ -3145,27 +3184,12 @@ export function createAuction(ctx) {
                   <span class="muted" style="font-size:12px;">⏱️ Auto-advancing to next player in 2s...</span>
                 </div>
               ` : `
-                ${isOverseasCapped ? `
-                  <div class="alert-pill danger" style="padding:6px 12px;border-radius:8px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#fca5a5;font-size:12px;text-align:center;margin-bottom:8px;">
-                    ⚠️ Overseas limit reached (${overseasCount}/8). You cannot bid on overseas players.
-                  </div>
-                ` : lot.overseas && overseasCount === 7 ? `
-                  <div class="alert-pill warning" style="padding:6px 12px;border-radius:8px;background:rgba(234,179,8,0.15);border:1px solid #eab308;color:#fef08a;font-size:12px;text-align:center;margin-bottom:8px;">
-                    ⚠️ Final Overseas Slot: Winning this lot reaches your 8 overseas player cap.
-                  </div>
-                ` : isSquadCapped ? `
-                  <div class="alert-pill danger" style="padding:6px 12px;border-radius:8px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#fca5a5;font-size:12px;text-align:center;margin-bottom:8px;">
-                    ⚠️ Maximum squad size reached (${userSquad.length}/25 players).
-                  </div>
-                ` : isPurseShort && !isLeading ? `
-                  <div class="alert-pill warning" style="padding:5px 10px;border-radius:8px;background:rgba(245,158,11,0.15);border:1px solid #f59e0b;color:#fde68a;font-size:11px;text-align:center;margin-bottom:8px;">
-                    ⚠️ Purse Warning: Need ₹${minReserve.toFixed(2)} Cr reserve to reach minimum 18 players.
-                  </div>
-                ` : ""}
+                ${!cannotBid && lot.overseas && overseasCount===maxOverseas-1 ? '<p class="muted" style="font-size:12px">This is your final overseas slot.</p>' : ''}
 
-                <button class="paddle-btn-primary" data-action="auc-bid" ${cannotBid ? "disabled" : ""}>
+                <button class="paddle-btn-primary" data-action="auc-bid" aria-describedby="auc-bid-reason" ${cannotBid ? "disabled" : ""}>
                   ${icon("gavel")} RAISE PADDLE · ${formatPurse(nextBid)}
                 </button>
+                <p class="muted" id="auc-bid-reason" role="status" style="font-size:12px;margin:4px 0" ${bidHint?'':'hidden'}>${esc(bidHint)}</p>
 
                 <div class="quick-increments-row">
                   ${[.2,.5,1].map(inc=>{const amount=getQuickBid(curBid,lot.basePrice,!!leadingTeam,inc);return `<button class="quick-inc-btn" data-action="auc-quick-bid" data-inc="${inc}" ${cannotBid||user.purse-amount<minReserve?'disabled':''}>Bid ${formatPurse(amount)}</button>`;}).join('')}
@@ -3419,27 +3443,14 @@ export function createAuction(ctx) {
     // Mobile App Switch & Sleep Resilience: Auto-reconnect on visibility and focus
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && session.multiplayer?.active && session.multiplayer?.code) {
-        fetch(`/api/auction/room?code=${session.multiplayer.code}`, {headers:authHeaders()})
-          .then(res => res.json())
-          .then(data => {
-            if (data.room) {
-              onRoomUpdated(data.room,true);
-              startMpLongPoll(session.multiplayer.code);
-            }
-          })
-          .catch(() => {});
+        actions['auc-resume-room']();
       }
     });
 
     if (typeof window !== "undefined") {
       window.addEventListener("focus", () => {
         if (session.multiplayer?.active && session.multiplayer?.code) {
-          fetch(`/api/auction/room?code=${session.multiplayer.code}`, {headers:authHeaders()})
-            .then(res => res.json())
-            .then(data => {
-              if (data.room) onRoomUpdated(data.room,true);
-            })
-            .catch(() => {});
+          actions['auc-resume-room']();
         }
       });
     }
@@ -3455,6 +3466,7 @@ export function createAuction(ctx) {
   return {
     get teamCode() { return userFranchise()?.code || session.userTeam; },
     screen() {
+      if(session.phase==='recovery')return `<section class="stack"><h1>Saved auction needs recovery</h1><p>Your original save is preserved. It is damaged or uses an incompatible catalog. Download it for recovery, or choose a format to start a new auction.</p><a class="btn" download="powerplay-auction-recovery.json" href="data:application/json;charset=utf-8,${encodeURIComponent(auctionSaveRecovery)}">Download saved auction</a><button class="btn primary" data-action="auc-mode-screen">Choose 2026 auction format</button></section>`;
       if(session.phase==='retired')return `<section class="stack"><h1>This auction format has been retired</h1><p>Your saved auction is preserved on this browser. Choose a supported 2026 format to start a new auction.</p><button class="btn primary" data-action="auc-mode-screen">Choose 2026 auction format</button></section>`;
       applyTeamTheme(userFranchise()?.code || session.userTeam);
       if (typeof window !== "undefined") {
@@ -3491,7 +3503,8 @@ export function createAuction(ctx) {
       if(!session.multiplayer?.active && session.phase==='room' && !bidCountdownInterval && !autoAdvanceTimer && currentLot()) {
         setTimeout(()=>{if(!session.multiplayer?.active && session.phase==='room' && !bidCountdownInterval && !autoAdvanceTimer && currentLot())resumeSoloClock();},0);
       }
-      return features.toolbar() + (screens[session.phase] ? screens[session.phase]() : screens.hub());
+      const view=(bidPending?'<p class="muted" role="status">Checking your last action…</p>':'')+(auctionStorageWarning?'<p class="chip warn" role="alert" style="white-space:normal">Browser storage is unavailable. Keep this tab open; your private session or solo auction may not survive closing it.</p>':'') + features.toolbar() + (screens[session.phase] ? screens[session.phase]() : screens.hub());
+      return session.multiplayer?.active && session.multiplayer.room ? `<fieldset style="border:0;padding:0;margin:0;min-width:0" ${bidPending || (session.connectionStatus && session.connectionStatus!=='Connected') ? 'disabled aria-busy="true"' : ''}>${view}</fieldset>` : view;
     },
     actions,
     get where() {

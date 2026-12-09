@@ -17,6 +17,9 @@ class HttpTests(unittest.TestCase):
  def tearDownClass(cls):
   cls.server.shutdown();cls.server.server_close();cls.thread.join();cls.module.AUCTION_SERVICE.close();cls.module.ONLINE_SERVICE.store.close();cls.temp.cleanup();os.environ.pop('POWERPLAY_DB_PATH',None);os.environ.pop('POWERPLAY_ONLINE_DB_PATH',None)
  def call(self,path,body=None,token=''):
+  if path=='/api/auction/act' and isinstance(body,dict):
+   import secrets
+   body=dict(body,requestId=secrets.token_hex(16),expectedVersion=self.module.AUCTION_SERVICE.rooms.get(body.get('code'),{}).get('version',0))
   headers={'Content-Type':'application/json','Authorization':f'Bearer {token}'}
   req=Request(self.base+path,data=json.dumps(body).encode() if body is not None else None,headers=headers)
   try:

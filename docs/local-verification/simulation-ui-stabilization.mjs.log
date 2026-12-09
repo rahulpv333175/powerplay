@@ -1,0 +1,4 @@
+PASS: 27 seeded seasons, 2–10 teams, odd/even fixtures, 930 matches after opening rounds, legal opponents, equal schedules, playoffs and deterministic restoration
+PASS: analytics use actual retained/purchased contract totals, legal XIIs, comparable purchases, deterministic ties, empty/unrated/zero-cost handling
+PASS: Player of Match stable identities, losing-team five-for, deterministic results and incomplete matches
+PASS: solo AI reserves funds for missing domestic keeper/bowling roles and rejects impossible completion

@@ -1,0 +1,146 @@
+[
+  {
+    "name": "test_online_service.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_service.py"
+    ],
+    "exitCode": 0,
+    "seconds": 9.938,
+    "tests": 12,
+    "log": "test_online_service.py.log"
+  },
+  {
+    "name": "test_online_http.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_online_http.py"
+    ],
+    "exitCode": 0,
+    "seconds": 2.017,
+    "tests": 1,
+    "log": "test_online_http.py.log"
+  },
+  {
+    "name": "auction-2026.mjs",
+    "command": [
+      "node",
+      "tests/auction-2026.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 3.017,
+    "tests": null,
+    "log": "auction-2026.mjs.log"
+  },
+  {
+    "name": "solo-save.mjs",
+    "command": [
+      "node",
+      "tests/solo-save.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.098,
+    "tests": null,
+    "log": "solo-save.mjs.log"
+  },
+  {
+    "name": "draft-timeout.mjs",
+    "command": [
+      "node",
+      "tests/draft-timeout.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.1,
+    "tests": null,
+    "log": "draft-timeout.mjs.log"
+  },
+  {
+    "name": "playback-render.mjs",
+    "command": [
+      "node",
+      "tests/playback-render.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.096,
+    "tests": null,
+    "log": "playback-render.mjs.log"
+  },
+  {
+    "name": "online-actions.mjs",
+    "command": [
+      "node",
+      "tests/online-actions.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.107,
+    "tests": null,
+    "log": "online-actions.mjs.log"
+  },
+  {
+    "name": "saved-game.mjs",
+    "command": [
+      "node",
+      "tests/saved-game.mjs"
+    ],
+    "exitCode": 0,
+    "seconds": 0.1,
+    "tests": null,
+    "log": "saved-game.mjs.log"
+  },
+  {
+    "name": "browser-chromium",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/browser_flows.py"
+    ],
+    "exitCode": 0,
+    "seconds": 160.964,
+    "tests": null,
+    "log": "browser-chromium.log"
+  },
+  {
+    "name": "test_draft_offers.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_offers.py"
+    ],
+    "exitCode": 0,
+    "seconds": 9.094,
+    "tests": 5,
+    "log": "test_draft_offers.py.log"
+  },
+  {
+    "name": "test_draft_timeout.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_draft_timeout.py"
+    ],
+    "exitCode": 0,
+    "seconds": 3.204,
+    "tests": 8,
+    "log": "test_draft_timeout.py.log"
+  },
+  {
+    "name": "test_parallel_simulation.py",
+    "command": [
+      "-B",
+      "-X",
+      "utf8",
+      "tests/test_parallel_simulation.py"
+    ],
+    "exitCode": 0,
+    "seconds": 57.555,
+    "tests": 15,
+    "log": "test_parallel_simulation.py.log"
+  }
+]

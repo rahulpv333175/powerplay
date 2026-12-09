@@ -14,7 +14,7 @@ const context=vm.createContext({
   state:{screen:'season',name:'My XI',played:0,logged:false},
   live:{done:false,champion:'My XI',playNext(){this.done=true;return [match];},standings:()=>[{team:'My XI'}]},
   screens:{match:()=>'',season:()=>''},online:{active:false,where:''},auction:null,admin:null,
-  SAVE:'powerplay-game-v2',KEEP:'floodlit-v3',BRAND:'Powerplay',
+  SAVE:'powerplay-game-v2',KEEP:'floodlit-v3',BRAND:'Powerplay',savePreserved:true,storageWarning:false,savePlayback(){},
   cabinet:()=>JSON.parse(storage.get('floodlit-v3-cabinet')??'{}'),
   load:()=>JSON.parse(storage.get('powerplay-game-v2')),
   applyFranchiseTheme(){},franchiseCode:()=>null,rememberedFranchise:()=>null,

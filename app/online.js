@@ -3,6 +3,7 @@
 import { SQUAD, MAX_OVERSEAS, MIN_BOWLERS, needs, blockReason, openSlots, slotsFor, isBowler, swap, chemistry, shifts } from "./rules.mjs";
 import { grade } from "./story.mjs";
 import { createAuth } from "./auth.js";
+import {readEdits,writeEdits} from './edit-drafts.mjs';
 
 export function createOnline(ctx) {
   const { data, card, playerCard, icon, esc, ovr, place, side, nameParts, openSheet, closeSheet, inspect, resultRow, scorecard, render, ordinal, allPacks, roster, draftAside, xiButton, swapRows, planEditor, attackEditor, slotHead, reviewSheet, scoutReport, matchups, league, post: matchPost, chemLine, badge, traits, cabinet, tray, slotRow, placed, clubCrest, balanceReport, styleNudge } = ctx;
@@ -21,11 +22,11 @@ export function createOnline(ctx) {
   const auth = createAuth(API);
   let profile = null, retried = false, loaded = false;
   async function post(path, body, retry = true, signal) {
-    const r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+    const r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: signal ?? AbortSignal.timeout(20000) });
     const j = await r.json().catch(() => ({}));
     // the server forgets sessions when it restarts: quietly sign in again and repeat the request once
     if (!r.ok && retry && body.token && /session has ended/.test(j.error ?? "") && o()?.name) { await session(o().name); return post(path, { ...body, token: o().token }, false, signal); }
-    if (!r.ok) throw new Error(j.error || "The server did not answer. Try again.");
+    if (!r.ok) throw new Error((j.error || "The server did not answer. Try again.")+(r.status>=500&&j.reference?` (Ref ${j.reference})`:''));
     return j;
   }
   // a server session for this player; with accounts switched on it is tied to their (guest) account
@@ -71,23 +72,40 @@ export function createOnline(ctx) {
       <p class="muted" style="font-size:13px">Playing as a guest? These live with this browser until you sign in. <button class="link" data-action="account">Sign in to keep them</button></p></section>`;
   }
   const pendingActions = new Set();
+  function saveFormEdits() {
+    if(room && room.phase==='lineup')writeEdits(`online:${room.code}:${room.you}`,{trade:tradeChoice,scout:scoutOpp,planTab});
+  }
   const act = action => {
     const code = o().code, key = code + JSON.stringify(action);
-    if (pendingActions.has(key)) return Promise.resolve(false);
+    if (connection || !room) return Promise.resolve(false);
+    if (pendingActions.size) return Promise.resolve(false);
     pendingActions.add(key);
-    return post(`/api/rooms/${code}/act`, { token: o().token, action })
-      .then(() => { if (o()?.code === code) error = ""; return true; }).catch(e => { if (o()?.code === code) { error = e.message; render(); } return false; })
-      .finally(() => pendingActions.delete(key));
+    if (st().screen === 'online') render();
+    const requestId = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    const body = { token: o().token, action, requestId, expectedVersion: room.version };
+    const send = async () => {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 70000);
+      try { return await post(`/api/rooms/${code}/act`, body, true, controller.signal); }
+      finally { clearTimeout(timer); }
+    };
+    return send().catch(e => {
+      // A transport failure may follow a commit; replay the same reference to resolve it.
+      if (e.name === 'AbortError' || e instanceof TypeError) return send();
+      throw e;
+    })
+      .then(result => { if (o()?.code === code) { error = ""; if (result.room) update(result.room); } return result; }).catch(e => { if (o()?.code === code) { error = e.name === 'AbortError' || e instanceof TypeError ? 'Connection lost. Sync the room before trying again.' : e.message; connect(); render(); } return false; })
+      .finally(() => { pendingActions.delete(key); if (o()?.code === code && st().screen === 'online') render(); });
   };
 
   function connect() {
     stream?.close();
+    connection = "Syncing room…";
     const code = o().code;
     // shortcut: the session token travels in the stream's address because EventSource cannot send headers; move to a cookie with a real sign-in
     const source = stream = new EventSource(`${API}/api/rooms/${code}/events?token=${o().token}`);
     const current = () => stream === source && o()?.code === code;
-    source.onopen = () => { if(current() && connection) { connection = ''; if(st().screen === 'online') render(); } };
-    source.onmessage = e => { if (!current()) return; retried = false; connection = ""; update(JSON.parse(e.data)); };
+    source.onopen = () => { if(current() && st().screen === 'online') render(); };
+    source.onmessage = e => { if (!current()) return; const syncing = !!connection; retried = false; connection = ""; update(JSON.parse(e.data)); if (syncing && st().screen === 'online') render(); };
     source.onerror = () => { if (!current()) return; connection = "Reconnecting… Your match progress is saved."; if(st().screen === 'online') render(); };
     source.addEventListener("refused", e => {
       if (!current()) return;
@@ -115,6 +133,15 @@ export function createOnline(ctx) {
       return render();
     }
     room = next;
+    const edits=readEdits(`online:${room.code}:${room.you}`);
+    if(edits && room.phase==='lineup') {
+      tradeChoice=typeof edits.trade==='object' && edits.trade ? {...edits.trade}:{};
+      if(!me().slots.includes(tradeChoice.give))delete tradeChoice.give;
+      const opponent=room.players.find(p=>p.id===tradeChoice.to);
+      if(!opponent?.slots.includes(tradeChoice.want))delete tradeChoice.want;
+      if(room.players.some(p=>p.id===edits.scout))scoutOpp=edits.scout;
+      if(['home','away'].includes(edits.planTab))planTab=edits.planTab;
+    }
     if (room.me?.team) st().name = room.me.team;   // so results are drawn from this player's side
     // Broadcasts update the room, never replace a match being watched on this phone.
     chat();
@@ -122,7 +149,7 @@ export function createOnline(ctx) {
   }
 
   async function playNext(all = false) {
-    if (simulation || !room || st().screen !== 'online') return;
+    if (simulation || connection || pendingActions.size || !room || st().screen !== 'online') return;
     const request = simulation = { code: room.code, step: room.seasonStep, all };
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 120000);
     error = ''; render();
@@ -175,7 +202,7 @@ export function createOnline(ctx) {
     const text = $say.value.trim();
     if (!text || !room) return;
     $say.value = "";
-    post(`/api/rooms/${o().code}/act`, { token: o().token, action: { type: "say", text } }).catch(err => { $say.value = text; error = err.message; render(); });
+    act({type: 'say', text}).then(ok => { if (!ok && !$say.value) $say.value = text; });
   });
   async function enter(joinCode) {
     if (entering) return;
@@ -246,7 +273,7 @@ export function createOnline(ctx) {
 
   // ---------- drawing ----------
   const clock = () => (room.deadline ? `<span class="clock num" data-deadline="${room.deadline}"></span>` : "");
-  const banner = () => (error ? `<p class="chip warn" role="alert">${icon("warning")} ${esc(error)}</p>` : "");
+  const banner = () => { const message = room?.draft?.error || error; return message ? `<p class="chip warn" role="alert">${icon("warning")} ${esc(message)}</p>` : ''; };
   const managerStatus = () => {
     const progress = Math.max(0, ...room.players.map(p => p.seasonStep ?? 0));
     return `<div class="panel stack"><h3>Room status · ${esc(room.phase)}</h3><div class="sheetlist">${room.players.map(p => {
@@ -449,10 +476,10 @@ export function createOnline(ctx) {
 
   function screen() {
     if (!o()?.code) return views.entry();
-    if (!room) return `<p class="loading">Joining room ${esc(o().code)}…</p>`;
+    if (!room) return `<section class="stack"><p role="status">${esc(connection || 'Joining room ' + o().code + '…')}</p><div class="row"><button class="btn" data-action="o-sync">Retry connection</button><button class="btn ghost" data-action="o-out">My rooms</button></div></section>`;
     const early = ["lobby", "draft", "lineup"].includes(room.phase);
     return `${connection ? `<p class="chip warn" role="status">${esc(connection)}</p>` : ''}<div class="row between roombar"><button class="btn ghost" data-action="o-out">${icon("caret-left")} My rooms</button>
-      ${early ? `<button class="btn ghost mobile-chat" data-action="o-chat">${icon("chat-circle-dots")} Chat</button>` : ""}<span class="row">${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close">${icon("x-circle")} Close room</button>` : ""}<button class="btn ghost" data-action="o-sync">Sync room</button></span></div>${early || room.phase === "season" ? managerStatus() : ""}${views[room.phase]()}`;
+      ${early ? `<button class="btn ghost mobile-chat" data-action="o-chat">${icon("chat-circle-dots")} Chat</button>` : ""}<span class="row">${early && room.host===room.you ? `<button class="btn ghost" data-action="o-close" ${connection || pendingActions.size ? 'disabled' : ''}>${icon("x-circle")} Close room</button>` : ""}<button class="btn ghost" data-action="o-sync">Sync room</button></span></div>${early || room.phase === "season" ? managerStatus() : ""}${pendingActions.size?'<p class="muted" role="status" id="o-action-status">Checking your last action…</p>':''}<fieldset style="border:0;padding:0;margin:0;min-width:0" ${pendingActions.size?'aria-describedby="o-action-status"':''} ${connection || pendingActions.size ? 'disabled aria-busy="true"' : ''}>${views[room.phase]()}</fieldset>`;
   }
 
   // ---------- requests ----------
@@ -482,7 +509,8 @@ export function createOnline(ctx) {
     "o-propose-trade"(el) {
       const give = document.getElementById("o-trade-give")?.value;
       const want = document.getElementById("o-trade-want")?.value;
-      if (give && want && el.dataset.to) act({ type: "propose-trade", to: el.dataset.to, give, want });
+      const code=room.code;
+      if (give && want && el.dataset.to) act({ type: "propose-trade", to: el.dataset.to, give, want }).then(ok=>{if(ok&&room?.code===code){tradeChoice={};saveFormEdits();if(st().screen==='online')render();}});
       return false;
     },
     "o-accept-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: true }); return false; },
@@ -490,7 +518,8 @@ export function createOnline(ctx) {
     "o-reject-trade"(el) { act({ type: "respond-trade", id: el.dataset.id, accept: false }); return false; },
     "o-reroll"() { act({ type: "reroll" }); return false; },
     "o-rematch"() {   // a new room with the same two players; you are taken straight to it, your opponent is offered it on their results screen
-      post(`/api/rooms/${o().code}/act`, { token: o().token, action: { type: "rematch" } }).then(r => { leave(); o().code = r.code; error = ""; connect(); render(); }, e => { error = e.message; render(); });
+      const code = o().code;
+      act({type: 'rematch'}).then(r => { if (r && o()?.code === code) { leave(); o().code = r.code; error = ""; connect(); render(); } });
       return false;
     },
     // step out to the list without leaving the room: it carries on, and is there to open again
@@ -501,10 +530,10 @@ export function createOnline(ctx) {
     "o-takeover"(el) { if (confirm(`Let AI manage ${room.players.find(p => p.id === el.dataset.id)?.name ?? "this manager"}'s team until they reclaim it? Existing picks and match results stay in place.`)) act({ type: "takeover", id: el.dataset.id }); return false; },
     "o-kick"(el) { if (confirm(`Remove ${room.players.find(p => p.id === el.dataset.id)?.name ?? "this manager"} from the draft? Their picks will become available again.`)) act({ type: "kick", id: el.dataset.id }); return false; },
     "o-reclaim"(el) { act({ type: "reclaim", id: el.dataset.id }); return false; },
-    "o-plan-tab"(el) { planTab = el.dataset.t; swapFrom = null; },
+    "o-plan-tab"(el) { planTab = el.dataset.t; swapFrom = null; saveFormEdits(); },
     "o-toss"(el) { act({ type: "toss", where: planTab, call: el.dataset.c || null }); return false; },
     "o-all-rooms"() { allRooms = !allRooms; },
-    "o-scout"(el) { scoutOpp = bowlTab = el.dataset.id; },   // the attack below opens on the same opponent
+    "o-scout"(el) { scoutOpp = bowlTab = el.dataset.id;tradeChoice={};saveFormEdits(); },   // the attack below opens on the same opponent
     "o-bowl-tab"(el) { bowlTab = el.dataset.id; },
     "o-bowl"(el) { act({ type: "bowl", key: el.dataset.key, role: el.dataset.r || null, vs: el.dataset.vs || undefined, reset: !!el.dataset.reset }); return false; },
     "o-next"() { playNext(); return false; },
@@ -568,7 +597,7 @@ export function createOnline(ctx) {
   document.addEventListener("change", e => {
     if (e.target.id === "o-history-day") filterHistory(e.target.value);
     if (e.target.id === "o-team" && room) act({ type: "team", name: e.target.value });
-    if (e.target.id === "o-trade-give" || e.target.id === "o-trade-want") { tradeChoice[e.target.id === "o-trade-give" ? "give" : "want"] = e.target.value; render(); }
+    if (e.target.id === "o-trade-give" || e.target.id === "o-trade-want") { tradeChoice={give:document.getElementById('o-trade-give')?.value,want:document.getElementById('o-trade-want')?.value,to:document.querySelector('[data-action=o-propose-trade]')?.dataset.to};scoutOpp=tradeChoice.to;saveFormEdits(); render(); }
   });
   let historyMatches = [];
   document.addEventListener('visibilitychange', () => { if(!document.hidden && o()?.code) connect(); });

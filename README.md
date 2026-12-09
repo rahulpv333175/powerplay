@@ -20,7 +20,7 @@
   - 12-pick historical franchise pack draft, Playing XII & bowling attack planner, 14-match league against All-Time Franchise XIs, playoffs, ball-by-ball playback, and Career progression.
 - **Draft & League Multiplayer**:
   - Head-to-Head (best of 5), Mini League (4 teams), and Full League (up to 10 teams) powered by SSE (`online_service.py`).
-- **Player Rating Engine (`powerplay-ovr-v6`)**:
+- **Player Rating Engine (`powerplay-ovr-v7`)**:
   - Deterministic, era-normalized, context-adjusted Cricsheet ball-by-ball rating engine (`3,859` audited cards across `2008â€“2026`) with separate `season` and `auction` evaluation contexts.
 - **Dual-Backend Persistence (`db_store.py`)**:
   - SQLite WAL for local development/CI and **Neon PostgreSQL** (`DATABASE_URL`) for permanent production room persistence on Render.
@@ -66,6 +66,13 @@ python -B -X utf8 tests/browser_flows.py
 
 ## Documentation
 
+Start with the [detailed engineering and learning guide](docs/POWERPLAY_ENGINEERING_GUIDE.md): architecture, software/tools, rating and simulation mathematics, reliability protocols, UX recovery, compatibility, tests, setup and operating limits.
+
+The [per-commit version guide](docs/VERSION_GUIDE.md) lists each source commit, its authored explanation, complete changed-file inventory and exact GitHub links. GitHub Actions refreshes it after main-branch pushes. The [engineering reference](docs/ENGINEERING_REFERENCE.md) maps implementation symbols and test commands. Use [.gitmessage](.gitmessage) to record why/how/verification for future commits.
+
+The [gameplay reliability verification](docs/GAMEPLAY_RELIABILITY_REPORT.md) records the current failsafe changes, actual test results and remaining limits.
+The [simple UX failsafes report](docs/SIMPLE_UX_FAILSAFES.md) covers disabled-action hints, unfinished-edit recovery and private-data-free error references.
+
 The latest fixes, local admin API contract, verification matrix, and known limits are documented in [Local admin and gameplay stability release notes](docs/LOCAL_GAMEPLAY_RELEASE_NOTES.md).
 
 Full technical documentation, architecture diagrams, and traceability matrices are available in [docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md](docs/project_report/POWERPLAY_COMPLETE_PROJECT_REPORT.md).
@@ -92,3 +99,5 @@ The performance-based v7 rating update and complete team/year audit are document
 Full-league rooms with 6â€“10 managers still show one pack. Offers prefer several strong legal options, address missing roles late in the draft, and replace dead offers without spending rerolls. Player uniqueness and squad rules are unchanged.
 
 The browser uses a compact catalog, defers the auction module until needed, and avoids replacing unchanged match panels. `python server.py` builds current runtime data and precompressed assets automatically. After editing canonical data manually, run `python tools/build_runtime_assets.py`. See [implementation and verification notes](docs/LIGHTWEIGHT_DRAFT_NOTES.md).
+
+New seasons include broader, rating-independent match-day form; existing seasons keep their original engine. See [simulation variety and UI verification](docs/SIMULATION_VARIETY_AND_UI_REPORT.md).

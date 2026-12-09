@@ -27,7 +27,7 @@ export function explain({ m, sim, home, away, cards, me = null, label = t => t, 
   const here = tally(), neutral = tally();
   const seed0 = [...`${m.home}${m.away}${m.venue}`].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);   // the same match is always explained the same way
   for (let i = 0; i < n; i++) for (const [t, venue] of [[here, m.venue], [neutral, undefined]]) {
-    const r = sim.match({ home, away, venue: venue && venues[venue] ? venue : undefined, seed: seed0 + i * 2 + 1 });
+    const r = sim.match({ home, away, venue: venue && venues[venue] ? venue : undefined, seed: seed0 + i * 2 + 1, engineVersion:m.engineVersion??1 });
     if (r.winner === win) t.wins++;
     for (const inn of r.innings) { const bowlers = inn.team === home.name ? away.name : home.name;
       for (const x of inn.bowling) { const k = t[x.player.kind === "spin" ? "spin" : "pace"][bowlers]; k[0] += x.runs; k[1] += x.balls; } }
@@ -116,7 +116,7 @@ export function review({ matches, me, teams, sim, cards, label = t => t, venues 
     // the odds of this fixture, from replays with the same two sides
     const vs = (t, other) => (t.bowlVs?.[other] ? { ...t, bowl: t.bowlVs[other] } : t);   // his bowling plan for this opponent, as the season used it
     const visitors = teams[m.away], home = vs(teams[m.home], m.away), away = vs(visitors.away ? { ...visitors, ...visitors.away } : visitors, m.home);
-    for (let i = 0; i < n; i++) expected += (sim.match({ home, away, venue: venues[m.venue] ? m.venue : undefined, seed: 1000 * (k + 1) + i }).winner === me) / n;
+    for (let i = 0; i < n; i++) expected += (sim.match({ home, away, venue: venues[m.venue] ? m.venue : undefined, seed: 1000 * (k + 1) + i, engineVersion:m.engineVersion??1 }).winner === me) / n;
     for (const [inn, side, bowlTeam] of [[mine, bat, opp], [theirs, bowl, me]]) {
       for (const o of inn.byOver) { const balls = o.over * 6 <= inn.balls ? 6 : Math.max(0, inn.balls - (o.over - 1) * 6); add(side.ph[o.over <= 6 ? 0 : o.over <= 15 ? 1 : 2], o.runs, balls); add(side.all, o.runs, balls); }
       for (const x of inn.bowling) add(side[kind[`${bowlTeam}|${nm(x)}`] ?? "pace"], x.runs, x.balls);

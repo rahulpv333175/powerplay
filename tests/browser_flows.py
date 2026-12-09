@@ -13,6 +13,8 @@ def page_for(context,expected_statuses=(401,),expected_requests=None):
  def console(message):
   if message.type!='error':return
   detail=message.text
+  if expected_requests and any(r.url == (message.location.get('url') or '') for r in expected_requests):
+   EXPECTED_FAILURES.append(detail);return
   if any(str(status) in detail for status in expected_statuses) or 'favicon.ico' in (message.location.get('url') or ''):EXPECTED_FAILURES.append(detail)
   else:OBSERVED_ERRORS.append('console: '+detail)
  def failed(request):
@@ -50,6 +52,23 @@ def compare_and_plan(page):
  click(page,'close-sheet');click(page,'tools-shortlist');page.locator('#tools-budget').fill('3.5');click(page,'tools-add-target')
  expect(page.locator('.feature-body')).to_contain_text('Budget ₹3.50 Cr');click(page,'close-sheet')
  click(page,'tools-planner');expect(page.locator('.feature-body')).to_contain_text('Legal XII');click(page,'tools-save-lineup')
+
+def visual_polish(browser):
+ context=browser.new_context(viewport={'width':1280,'height':900});page=page_for(context)
+ auction(page)
+ note=page.locator('.auction-pool-note');expect(note).not_to_have_attribute('open','')
+ note.locator('summary').click();expect(note.locator('p')).to_be_visible();note.locator('summary').click()
+ for width in (1280,390,320):
+  page.set_viewport_size({'width':width,'height':900 if width==1280 else 844})
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Auction hub horizontal overflow'
+  primary=page.locator('.auction-hub-actions > .primary');expect(primary).to_be_visible()
+  assert page.locator('.auction-hero .btn.primary').count()==2,'Only the main action and selected bid clock should be emphasized'
+  if width<640:
+   assert primary.bounding_box()['height']>=44
+   assert primary.bounding_box()['width']>=page.locator('.auction-hub-actions').bounding_box()['width']-2,'Main action should occupy its own mobile row'
+  page.screenshot(path=str(ROOT/'scratch'/f'polished-hub-{browser.browser_type.name}-{width}.png'),full_page=True)
+ click(page,'auc-start-room');expect(page.locator('[data-action="auc-end-auction"]')).to_be_visible()
+ context.close();print('PASS: calm auction hierarchy, optional pool details, clear main action and no overflow at 320/390/1280px',flush=True)
 def solo(page):
  auction(page)
  page.locator('[data-action="auc-select-team"][data-code="SRH"]').click()
@@ -102,9 +121,20 @@ def single_player_draft(browser):
  page.evaluate("window.__ballChanges=0;new MutationObserver(()=>window.__ballChanges++).observe(document.querySelector('#m-flash'),{childList:true,subtree:true})")
  page.wait_for_timeout(1500)
  assert page.locator('#m-flash').inner_text()==paused and page.evaluate('window.__ballChanges')==0,'Paused ball refreshed'
+ checkpoint=page.evaluate('JSON.parse(localStorage.getItem("powerplay-playback-v2")).at(-1)')
+ page.reload();click(page,'resume');expect(page.locator('#pause-match')).to_have_text('Resume')
+ assert page.locator('#m-flash').inner_text()==paused
+ assert page.evaluate('JSON.parse(localStorage.getItem("powerplay-playback-v2")).at(-1).index')==checkpoint['index'],'Refresh lost delivery position'
+ page.wait_for_timeout(500);assert page.locator('#m-flash').inner_text()==paused
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Mobile match overflows'
  page.screenshot(path=str(ROOT/'scratch'/'mobile-match-paused.png'),full_page=True)
- click(page,'pause-match');click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible()
+ click(page,'pause-match')
+ page.evaluate('Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"))')
+ hidden=page.locator('#feed').inner_text();page.wait_for_timeout(1000);assert page.locator('#feed').inner_text()==hidden,'Hidden playback advanced'
+ page.evaluate('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"))')
+ click(page,'skip');expect(page.locator('[data-action="after-match"]')).to_be_visible()
+ page.reload();click(page,'resume');expect(page.locator('[data-action="after-match"]')).to_be_visible()
+ expect(page.locator('#verdict.rise')).to_have_count(0)
  page.wait_for_timeout(1500);expect(page.locator('#sheet')).to_be_hidden()
  winner=page.locator('#m-win .mc-prob span').filter(has_text='100%').inner_text().replace('100%','').strip()
  assert winner.lower() in page.locator('#m-flash').inner_text().lower(),'Result and win predictor disagree'
@@ -129,14 +159,14 @@ def single_player_draft(browser):
  print('PASS: full solo draft (12 legal picks), season, ball playback, scorecard/MOTM, playoffs, final and saved-game restoration',flush=True);context.close()
 
 def control_regressions(browser):
- context=browser.new_context();page=page_for(context,expected_statuses=(409,))
+ context=browser.new_context();page=page_for(context,expected_statuses=(409,503))
  page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
  held_config=[];held=[];held_create=[]
  flags={'config':True,'session':True,'create':False,'leave':False}
  page.route('**/api/config',lambda route:held_config.append(route) if flags['config'] else route.continue_())
  page.route('**/api/session',lambda route:held.append(route) if flags['session'] else route.continue_())
  page.route('**/api/rooms',lambda route:held_create.append(route) if flags['create'] else route.continue_())
- page.route('**/api/rooms/*/act',lambda route:route.fulfill(status=409,json={'error':'Test: leave was refused'}) if flags['leave'] and route.request.post_data_json['action']['type']=='leave' else route.continue_())
+ page.route('**/api/rooms/*/act',lambda route:route.fulfill(status=503 if flags['leave']=='server' else 409,json={'error':'Test: leave was refused','reference':'testref'}) if flags['leave'] and route.request.post_data_json['action']['type']=='leave' else route.continue_())
  click(page,'account');expect(page.get_by_role('dialog')).to_contain_text('One moment')
  page.keyboard.press('Escape');click(page,'menu')
  flags['config']=False
@@ -154,6 +184,8 @@ def control_regressions(browser):
  code=page.locator('h1.code').inner_text().strip()
  flags['leave']=True
  click(page,'o-leave');expect(page.locator('[role=alert]')).to_contain_text('leave was refused')
+ expect(page.locator('h1.code')).to_have_text(code)
+ flags['leave']='server';click(page,'o-leave');expect(page.locator('[role=alert]')).to_contain_text('Ref testref')
  expect(page.locator('h1.code')).to_have_text(code)
  flags['leave']=False
  click(page,'o-leave');expect(page.locator('[data-action=o-create]')).to_be_visible()
@@ -205,7 +237,151 @@ def draft_timeout_ui(browser):
  context.close()
  print('PASS: visible two-minute solo clock, unchanged reroll deadline and automatic highest-legal pick after resume',flush=True)
 
+def reliability_ui(browser):
+ import json
+ for raw in ('{broken',json.dumps({'screen':'draft','picks':['unknown']})):
+  context=browser.new_context();page=page_for(context)
+  page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+  page.evaluate('(raw)=>localStorage.setItem("powerplay-game-v2",raw)',raw);page.reload()
+  expect(page.locator('[role=alert]')).to_contain_text('saved game is damaged')
+  with page.expect_download() as download:click(page,'download-save')
+  assert Path(download.value.path()).read_text()==raw
+  assert page.evaluate('localStorage.getItem("powerplay-game-v2")')==raw
+  click(page,'new');expect(page.locator('.packhead h3')).to_contain_text('Pick 1 of 12')
+  assert page.evaluate('localStorage.getItem("powerplay-game-v2-recovery")')==raw
+  context.close()
+ context=browser.new_context();page=page_for(context);page.goto(BASE+'/app/')
+ expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ page.evaluate('localStorage.setItem("powerplay_auction_v9","{broken")')
+ page.locator('[data-action=auction]').first.click();expect(page.get_by_role('heading',name='Saved auction needs recovery')).to_be_visible()
+ with page.expect_download() as download:page.get_by_role('link',name='Download saved auction').click()
+ assert Path(download.value.path()).read_text()=='{broken'
+ assert page.evaluate('localStorage.getItem("powerplay_auction_v9")')=='{broken'
+ context.close()
+ deliberate=set();contexts=[browser.new_context(),browser.new_context()];pages=[page_for(c,expected_requests=deliberate) for c in contexts];host,guest=pages
+ host.goto(BASE+'/app/');host.locator('[data-action=o-open]').first.click();host.locator('#o-name').fill('Retry host');click(host,'o-create');expect(host.locator('h1.code')).to_be_visible();code=host.locator('h1.code').inner_text().strip()
+ guest.goto(BASE+'/app/#room-'+code);guest.locator('#o-name').fill('Retry guest');click(guest,'o-join');expect(host.locator('body')).to_contain_text('Retry guest');click(host,'o-start')
+ for page in pages:expect(page.locator('.packhead h3')).to_contain_text('Round 1')
+ actor=next(p for p in pages if p.locator('.turnbar.mine').count());requests=[]
+ def lost(route):
+  if route.request.post_data_json['action']['type']!='reroll':return route.continue_()
+  requests.append(route.request.post_data_json)
+  if len(requests)==1:
+   assert route.fetch().ok;deliberate.add(route.request);route.abort()
+  else:route.continue_()
+ actor.route('**/api/rooms/*/act',lost)
+ click(actor,'o-reroll');expect(actor.locator('[data-action=o-reroll]')).to_have_attribute('aria-label',re.compile('2 left'))
+ actor.wait_for_timeout(300);assert len(requests)==2 and requests[0]==requests[1]
+ actor.reload();expect(actor.locator('[data-action=o-reroll]')).to_have_attribute('aria-label',re.compile('2 left'))
+ for context in contexts:context.close()
+ print('PASS: recovery downloads preserve damaged solo/auction saves; lost committed reroll replays once and survives refresh',flush=True)
+
+def simple_ux(browser):
+ context=browser.new_context();page=page_for(context);auction(page)
+ page.locator('[data-action=auc-select-team][data-code=SRH]').click();click(page,'tools-planner')
+ removed=page.locator('[data-action=tools-pick]').filter(has_text='Remove').first.get_attribute('data-key')
+ page.locator(f'[data-action=tools-pick][data-key="{removed}"]').click();expect(page.locator('[data-action=tools-save-lineup]')).to_be_disabled()
+ expect(page.locator('#planner-reason')).not_to_be_empty();order=page.locator('.planner-order').inner_text()
+ click(page,'close-sheet');click(page,'tools-planner');assert page.locator('.planner-order').inner_text()==order
+ page.reload();page.get_by_role('button',name='IPL Auction',exact=True).click();click(page,'tools-planner')
+ assert page.locator('.planner-order').inner_text()==order;expect(page.locator('[data-action=tools-save-lineup]')).to_be_disabled()
+ assert page.evaluate('JSON.parse(localStorage.getItem("powerplay_auction_v9")).playingXI') is None,'Restoring edits must not commit a lineup'
+ page.locator(f'[data-action=tools-pick][data-key="{removed}"]').click();click(page,'tools-save-lineup')
+ assert page.evaluate('JSON.parse(localStorage.getItem("powerplay_auction_v9")).playingXI.length')==12
+ page.evaluate('(()=>{const s=JSON.parse(localStorage.getItem("powerplay_auction_v9"));s.career={year:2027,preseason:true,history:[]};s.phase="hub";localStorage.setItem("powerplay_auction_v9",JSON.stringify(s))})()')
+ page.reload();page.get_by_role('button',name='IPL Auction',exact=True).click();click(page,'tools-career')
+ out=page.locator('#tools-trade-out option').nth(1).get_attribute('value');incoming=page.locator('#tools-trade-in option').nth(1).get_attribute('value')
+ page.locator('#tools-trade-out').select_option(out);page.locator('#tools-trade-in').select_option(incoming);page.locator('#tools-trade-cash').fill('1.25')
+ before=page.evaluate('localStorage.getItem("powerplay_auction_v9")')
+ click(page,'close-sheet');click(page,'tools-career');expect(page.locator('#tools-trade-cash')).to_have_value('1.25')
+ page.reload();page.get_by_role('button',name='IPL Auction',exact=True).click();click(page,'tools-career')
+ expect(page.locator('#tools-trade-out')).to_have_value(out);expect(page.locator('#tools-trade-in')).to_have_value(incoming);expect(page.locator('#tools-trade-cash')).to_have_value('1.25')
+ assert page.evaluate('localStorage.getItem("powerplay_auction_v9")')==before,'Restoring a trade form must not spend purse or trade players'
+ if browser.browser_type.name=='chromium':
+  import json
+  cdp=context.new_cdp_session(page);cdp.send('HeapProfiler.collectGarbage');baseline=cdp.send('Memory.getDOMCounters')
+  for _ in range(20):click(page,'close-sheet');click(page,'tools-career')
+  page.wait_for_timeout(700);cdp.send('HeapProfiler.collectGarbage');after=cdp.send('Memory.getDOMCounters')
+  assert after['jsEventListeners']<=baseline['jsEventListeners']+10,'Trade form listeners accumulated'
+  assert after['nodes']<=baseline['nodes']+200,'Closed trade form nodes accumulated'
+  (ROOT/'docs/local-verification/simple-ux-memory.json').write_text(json.dumps(dict(reopens=20,before=baseline,after=after),indent=2))
+ context.close();print('PASS: quiet planner/trade recovery after close and refresh, invalid lineup explanation, and no automatic commits',flush=True)
+
+def accessibility_and_startup(browser):
+ context=browser.new_context(reduced_motion='reduce');deliberate=set();page=page_for(context,expected_statuses=(503,),expected_requests=deliberate)
+ failing={'value':True}
+ def unavailable(route):
+  if failing['value']:deliberate.add(route.request);route.fulfill(status=503,body='Deliberate unavailable catalog')
+  else:route.continue_()
+ page.route('**/sim/runtime-data.json*',unavailable)
+ page.goto(BASE+'/app/');expect(page.get_by_role('alert')).to_contain_text('Game data could not load')
+ failing['value']=False;page.get_by_role('button',name='Retry loading game').click()
+ expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ for width in (320,360,390,430):
+  page.set_viewport_size({'width':width,'height':340})
+  opener=page.locator('[data-action=club-open]').first;opener.click();dialog=page.get_by_role('dialog')
+  expect(dialog).to_be_visible();assert page.evaluate('document.querySelector("[role=dialog]").contains(document.activeElement)')
+  controls=dialog.locator('button:visible,input:visible,select:visible,a[href]:visible')
+  controls.last.focus();page.keyboard.press('Tab');assert page.evaluate('document.querySelector("[role=dialog]").contains(document.activeElement)')
+  controls.first.focus();page.keyboard.press('Shift+Tab');assert page.evaluate('document.querySelector("[role=dialog]").contains(document.activeElement)')
+  page.keyboard.press('Tab');assert page.evaluate('document.activeElement.matches(":focus-visible") && getComputedStyle(document.activeElement).outlineStyle!=="none"')
+  for button in dialog.get_by_role('button').all():
+   if button.is_visible():assert not re.match(r'^- button\s*:',button.aria_snapshot()),'Dialog button has no accessible label'
+  controls.last.scroll_into_view_if_needed();box=controls.last.bounding_box();assert box and box['y']>=0 and box['y']+box['height']<=340
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'Keyboard-height dialog overflows horizontally'
+  page.keyboard.press('Escape');expect(dialog).to_have_count(0);expect(opener).to_be_focused()
+ context.close()
+ context=browser.new_context();page=page_for(context)
+ page.add_init_script('Storage.prototype.setItem=function(){throw new DOMException("Storage full","QuotaExceededError")}')
+ page.goto(BASE+'/app/');page.get_by_role('button',name='Single Player',exact=True).click()
+ expect(page.get_by_role('alert')).to_contain_text('Browser storage is unavailable')
+ expect(page.locator('.packhead h3')).to_contain_text('Pick 1 of 12')
+ context.close();print('PASS: startup retry, storage failure warning, reduced-motion dialogs, focus containment/return, labels and keyboard-height layouts at four widths',flush=True)
+
+def navigation_soak(browser):
+ import json
+ context=browser.new_context();page=page_for(context);requests=[];page.on('request',lambda r:requests.append(r.url));samples=[]
+ page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+ cdp=context.new_cdp_session(page);cdp.send('Performance.enable');started=time.perf_counter()
+ for batch in range(10):
+  for _ in range(20):
+   page.get_by_role('button',name='Single Player',exact=True).click();expect(page.locator('.packhead h3')).to_be_visible()
+   page.locator('[data-action=home]').first.click();page.locator('[data-action=auction]').first.click();expect(page.get_by_role('navigation',name='Franchise tools')).to_be_visible()
+   page.locator('[data-action=home]').first.click()
+  page.wait_for_timeout(2000);cdp.send('HeapProfiler.collectGarbage')
+  sample=cdp.send('Memory.getDOMCounters');sample.update(cycles=(batch+1)*20,seconds=round(time.perf_counter()-started,3),heap=next(m['value'] for m in cdp.send('Performance.getMetrics')['metrics'] if m['name']=='JSHeapUsedSize'))
+  samples.append(sample);print('SOAK:',json.dumps(sample),flush=True)
+ assert sum('/sim/runtime-data.json' in u for u in requests)==1
+ assert sum('/app/auction.js' in u for u in requests)==1
+ assert samples[-1]['heap']<=samples[0]['heap']+5_000_000,'Retained heap grew beyond the soak allowance'
+ assert samples[-1]['nodes']<=samples[0]['nodes']+500,'DOM nodes accumulated'
+ assert samples[-1]['jsEventListeners']<=samples[0]['jsEventListeners']+100,'Listeners accumulated'
+ (ROOT/'docs/local-verification/navigation-soak.json').write_text(json.dumps(dict(cycles=200,samples=samples,catalogRequests=1,auctionModuleRequests=1),indent=2))
+ context.close();print('PASS: 200 navigation cycles with bounded heap, DOM nodes, event listeners and one catalog/module fetch',flush=True)
+
 def performance_smoke(browser):
+ import json
+ comparison={}
+ baseline={path:subprocess.check_output(['git','show','HEAD:'+path],cwd=ROOT).decode('utf-8') for path in ('app/app.js','app/online.js','app/auction.js')}
+ for variant in ('baseline','current'):
+  context=browser.new_context();page=page_for(context);requests=[];page.on('request',lambda r:requests.append(r.url))
+  if variant=='baseline':
+   for path,body in baseline.items():page.route('**/'+path+'*',lambda route,request,body=body:route.fulfill(status=200,content_type='application/javascript',body=body))
+  started=time.perf_counter();page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
+  ready=round(time.perf_counter()-started,3)
+  cdp=context.new_cdp_session(page);cdp.send('Performance.enable');cdp.send('HeapProfiler.collectGarbage')
+  heap=lambda:next(m['value'] for m in cdp.send('Performance.getMetrics')['metrics'] if m['name']=='JSHeapUsedSize')
+  initial=heap()
+  for _ in range(10):
+   page.get_by_role('button',name='Single Player',exact=True).click();expect(page.locator('.packhead h3')).to_be_visible()
+   page.locator('[data-action=home]').first.click();page.locator('[data-action=auction]').first.click();expect(page.get_by_role('navigation',name='Franchise tools')).to_be_visible()
+   page.locator('[data-action=home]').first.click()
+  cdp.send('HeapProfiler.collectGarbage')
+  comparison[variant]=dict(readySeconds=ready,heapBeforeNavigation=initial,heapAfterNavigation=heap(),navigationCycles=10,catalogRequests=sum('/sim/runtime-data.json' in u for u in requests),auctionModuleRequests=sum('/app/auction.js' in u for u in requests))
+  assert comparison[variant]['catalogRequests']==1 and comparison[variant]['auctionModuleRequests']==1
+  context.close()
+ (ROOT/'docs/local-verification/reliability-performance.json').write_text(json.dumps(comparison,indent=2))
+ print('PERFORMANCE COMPARISON:',json.dumps(comparison),flush=True)
  context=browser.new_context(viewport={'width':390,'height':844});page=page_for(context);urls=[]
  page.on('request',lambda r:urls.append(r.url))
  started=time.perf_counter();page.goto(BASE+'/app/');expect(page.get_by_role('button',name='Single Player',exact=True)).to_be_visible()
@@ -309,6 +485,7 @@ def draft_multiplayer_and_reference_pages(browser):
  for page in [host,guest]:expect(page.locator('[data-action="o-ready"]')).to_be_visible();click(page,'o-ready')
  for page in (host,guest):expect(page.locator('[data-action="o-next"]')).to_be_visible()
  click(host,'o-sync');expect(host.locator('.panel').filter(has_text='Room status · season')).to_be_visible()
+ expect(host.locator('[data-action="o-next"]')).to_be_enabled()
  host.set_viewport_size({'width':390,'height':844});guest.set_viewport_size({'width':412,'height':915})
  # Parallel phones and a rapid duplicate tap must request only one round per manager.
  requests=[];host.on('request',lambda r:requests.append(r.post_data_json) if r.method=='POST' and r.url.endswith('/act') else None)
@@ -369,7 +546,7 @@ def draft_host_kick(browser):
  for context in contexts:context.close()
 
 def multiplayer(browser):
- host_context=browser.new_context();guest_context=browser.new_context();host=page_for(host_context);guest=page_for(guest_context)
+ host_context=browser.new_context();guest_context=browser.new_context();deliberate=set();host=page_for(host_context,expected_requests=deliberate);guest=page_for(guest_context)
  host.on('dialog',lambda dialog:dialog.accept())
  auction(host);click(host,'auc-multiplayer-hub');host.locator('#mp-host-name').fill('Host');click(host,'auc-create-room')
  expect(host.get_by_role('heading',name=re.compile('Lobby'))).to_be_visible()
@@ -385,7 +562,19 @@ def multiplayer(browser):
  for page in [host,guest]:
   expect(page.locator('.auctioneer-status')).to_contain_text('Lot #2')
   expect(page.locator('#auc-feed-list')).to_contain_text('Recent unsold players')
- click(host,'auc-bid');click(host,'auc-pause-room')
+ bid_requests=[]
+ def lost_bid(route):
+  if route.request.post_data_json.get('action')!='bid':return route.continue_()
+  bid_requests.append(route.request.post_data_json)
+  if len(bid_requests)==1:
+   assert route.fetch().ok;deliberate.add(route.request);route.abort()
+  else:route.continue_()
+ host.route('**/api/auction/act',lost_bid)
+ host.evaluate('document.querySelector("[data-action=auc-bid]").click();document.querySelector("[data-action=auc-bid]").click()')
+ expect(host.locator('[data-action=auc-pause-room]')).to_be_enabled()
+ assert len(bid_requests)==2 and bid_requests[0]==bid_requests[1],'A committed auction bid must retry the same reference once'
+ host.unroute('**/api/auction/act',lost_bid)
+ click(host,'auc-pause-room')
  expect(host.get_by_role('button',name='Resume clock',exact=True)).to_be_visible()
  expect(guest.get_by_role('button',name='Pause clock',exact=True)).to_have_count(0)
  host.reload();host.get_by_role('button',name='IPL Auction',exact=True).click()
@@ -454,10 +643,14 @@ def stabilization(browser):
  assert pair,'No role-compatible trade candidates'
  expect(host.locator('.panel[role="status"]').filter(has_text='Trade impact preview')).to_be_visible()
  host.locator('#o-trade-give').select_option(pair[0]);host.locator('#o-trade-want').select_option(pair[1]);trade_requests=[];held_trades=[]
+ host.reload();expect(host.locator('#o-trade-give')).to_have_value(pair[0]);expect(host.locator('#o-trade-want')).to_have_value(pair[1]);expect(host.locator('[data-action=o-cancel-trade]')).to_have_count(0)
  host.on('request',lambda r:trade_requests.append(r) if r.method=='POST' and r.url.endswith('/act') and 'propose-trade' in (r.post_data or '') else None)
  host.route('**/api/rooms/*/act',lambda route:held_trades.append(route) if 'propose-trade' in (route.request.post_data or '') else route.continue_())
  try:
-  host.locator('[data-action="o-propose-trade"]').click();host.locator('[data-action="o-propose-trade"]').click()
+  host.locator('[data-action="o-propose-trade"]').click()
+  expect(host.locator('[data-action="o-propose-trade"]')).to_be_disabled()
+  expect(host.get_by_text('Checking your last action…',exact=True)).to_have_count(1)
+  host.evaluate('document.querySelector("[data-action=o-propose-trade]").click()')
   assert len(trade_requests)==1,'Duplicate in-flight trade taps must send one request'
  finally:
   for route in held_trades:route.continue_()
@@ -511,7 +704,12 @@ with tempfile.TemporaryDirectory() as folder:
      page.reload();expect(page.locator('[data-set=\"rules.rerolls\"]')).to_be_visible()
      print('PASS: admin unlock, save, reload, reset, mobile layout and explicit route with a remembered room',flush=True)
     context.close()
+    if not selected or '--visual-polish' in selected:visual_polish(browser)
     if not selected or '--controls' in selected:control_regressions(browser)
+    if not selected or '--reliability' in selected:reliability_ui(browser)
+    if not selected or '--simple-ux' in selected:simple_ux(browser)
+    if not selected or '--accessibility' in selected:accessibility_and_startup(browser)
+    if '--soak' in selected:navigation_soak(browser)
     if '--perf' in selected:performance_smoke(browser)
     if not selected or '--lightweight' in selected:lightweight_ui(browser)
     if not selected or '--timer' in selected:draft_timeout_ui(browser)

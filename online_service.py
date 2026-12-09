@@ -9,7 +9,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from db_store import open_online_store, DB_ERRORS
+from db_store import open_online_store, DB_ERRORS, catalog_compatible
 from online_rules import open_slots,legal_lineup,positions,is_bowler,auction_lineup,preferred_slot
 
 ROOT = Path(__file__).resolve().parent
@@ -45,6 +45,7 @@ class OnlineService:
         self._saved_rooms = {}
         self.conds = {}
         for r in loaded_rooms:
+            if not catalog_compatible(r,self.cards):self.store.recovery_rooms.add(r['code']);continue
             self.rooms[r["code"]] = r
             self._saved_rooms[r["code"]] = json.dumps(r, allow_nan=False)
             self.conds[r["code"]] = threading.Condition(threading.RLock())
@@ -67,7 +68,7 @@ class OnlineService:
 
     def tick(self, r, now=None):
         with self.conds[r['code']]:
-            if r.get('closed') or r['phase'] != 'draft':return
+            if r.get('closed') or r['phase'] != 'draft' or r.get('draft', {}).get('error'):return
             now = time.time() if now is None else now
             if r['draft'].get('deadline') is None:
                 r['draft']['deadline'] = now + DRAFT_SECONDS
@@ -75,6 +76,7 @@ class OnlineService:
                 return
             if now < r['draft']['deadline']:return
             self.refresh_draft_offer(r)
+            if r['draft'].get('error'):return
             player = next(p for p in r['players'] if p['id'] == r['draft']['turn'])
             self._ai_draft_pick(r, player)
             self._advance_draft(r)
@@ -147,6 +149,8 @@ class OnlineService:
 
     def _room(self, code):
         r = self.rooms.get(str(code).upper().strip())
+        if not r and str(code).upper().strip() in getattr(self.store, 'recovery_rooms', set()):
+            raise OnlineError('This saved room needs recovery. Its original data is preserved; ask the server owner to restore its backup.', 409)
         if not r:
             raise OnlineError("Room not found.", 404)
         return r
@@ -312,7 +316,7 @@ class OnlineService:
 
     def _new_room(self, s, mode):
         code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
-        while code in self.rooms:
+        while code in self.rooms or code in getattr(self.store, 'recovery_rooms', set()):
             code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
         return {
                 "code": code,
@@ -391,9 +395,14 @@ class OnlineService:
     def refresh_draft_offer(self, r):
         if r['phase']!='draft':return False
         d=r['draft'];player=next(p for p in r['players'] if p['id']==d['turn'])
+        if d.get('error'):return False
         taken={self.cards[k]['id'] for p in r['players'] for k in p['picks']}
         if any(k in self.cards and self.cards[k]['id'] not in taken and open_slots(self.cards[k],player['slots'],self.cards) for k in d['avail']):return False
-        pack,avail=self._deal_pack(r,d['usedPacks'])
+        try:pack,avail=self._deal_pack(r,d['usedPacks'])
+        except OnlineError:
+            d['error']='No legal player remains for this turn. The host can close this room and start a new draft. Your existing picks are preserved.'
+            self._save_room(r)
+            return True
         d.update(pack=pack,avail=avail);d['usedPacks'].append(pack['id'])
         self._save_room(r)
         return True
@@ -494,6 +503,7 @@ class OnlineService:
             "teams": teams,
             "seed": r.get("seasonSeed") or random.randint(1, 2**30),
             "restore": (r.get("season") or {}).get("restore"),
+            "engineVersion": r.get('engineVersion',1 if r.get('season') else None),
             "action": action,
             "all": play_all,
             "cards": r.get('auctionCards',{}),
@@ -509,6 +519,7 @@ class OnlineService:
                 timeout=60,
             )
             res = json.loads(proc.stdout)
+            r['engineVersion'] = res['restore'].get('engineVersion',1)
         else:
             raise OnlineError('Node.js is required to simulate leagues with the full match engine.',503)
         if res["last"]:
@@ -666,10 +677,38 @@ class OnlineService:
             "champion": state["champion"],
         }
 
-    def act(self, code, body):
+    def act(self, code, body, require_receipt=False):
         r = self._room(code)
         with self.conds[r["code"]]:
             try:
+                request_id = body.get('requestId')
+                if not isinstance(body.get('action'), dict):raise OnlineError('Choose a valid room action.')
+                if require_receipt and request_id is None and (body.get('action') or {}).get('type') != 'next':
+                    self._player(r, body.get('token'))
+                    raise OnlineError('Reload the game before trying this action again.', 409)
+                if request_id is not None:
+                    if not isinstance(request_id, str) or not 1 <= len(request_id) <= 100:
+                        raise OnlineError('Invalid action reference.')
+                    if not isinstance(body.get('action'), dict):raise OnlineError('Choose a valid room action.')
+                    try:action = json.dumps(body['action'], sort_keys=True, allow_nan=False)
+                    except (TypeError, ValueError):raise OnlineError('Choose a valid room action.')
+                    if body['action'].get('type') == 'leave':
+                        session = self._session(body.get('token'))
+                        if any(q['player'] == session['id'] and q['id'] == request_id and q['action'] == action for q in r.get('_actions', [])):
+                            return {'ok': True, 'replayed': True}
+                    p, _ = self._player(r, body.get('token'))
+                    receipts = r.setdefault('_actions', [])
+                    previous = next((q for q in receipts if q['player'] == p['id'] and q['id'] == request_id), None)
+                    if previous:
+                        if previous['action'] != action:raise OnlineError('Action reference already used.', 409)
+                        return {'ok': True, 'replayed': True, 'room': self.view(r, p['id']), **({'code': r['rematch']} if body['action'].get('type') == 'rematch' else {})}
+                    expected = body.get('expectedVersion')
+                    if type(expected) is not int or not p.get('_actionVersion', 0) <= expected <= r.get('version', 0):
+                        raise OnlineError('The room changed. Sync the room and try again.', 409)
+                    # Old receipts can be discarded: their original version can no longer commit.
+                    receipts.append({'player': p['id'], 'id': request_id, 'action': action})
+                    r['_actions'] = receipts[-128:]
+                    p['_actionVersion'] = r.get('version', 0) + 1
                 return self._act(code, body)
             except Exception:
                 self._restore_room(r)
@@ -684,8 +723,10 @@ class OnlineService:
         valid_line=lambda slots:legal_lineup(slots,cards,strict_positions=not r.get('auctionCode'))
         with self.conds[r["code"]]:
             p, s = self._player(r, token)
-            self.refresh_draft_offer(r)
-            timed_out = self.tick(r)
+            recovery = action.get('type') in ('close', 'leave', 'say')
+            if not recovery:self.refresh_draft_offer(r)
+            if not recovery and (r.get('draft') or {}).get('error'):raise OnlineError(r['draft']['error'], 409)
+            timed_out = None if recovery else self.tick(r)
             if timed_out and action.get("type") in ("pick", "reroll"):
                 raise OnlineError("Time expired. Your highest-rated legal player was picked automatically.")
             session_updates=None
@@ -916,6 +957,7 @@ class OnlineService:
                 new_r = self._new_room(s, r["mode"])
                 new_r["players"] = [{
                             **copy.deepcopy(q),
+                            "_actionVersion": 0,
                             "slots": [None] * 12,
                             "away": None,
                             "picks": [],

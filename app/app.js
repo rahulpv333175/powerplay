@@ -5,7 +5,7 @@ import { applyFranchiseTheme, rememberedFranchise, franchiseCode, TEAM_THEMES } 
 // Powerplay: IPL Mega Auction, Franchise Strategy & T20 Engine.
 // Everything runs in the browser; the match engine is the same module the tests use.
 // Design system: app/style.css and docs/brand-guidelines.md.
-import { createSim, TUNE } from "../sim/engine.mjs";
+import { createSim, TUNE, SIMULATION_VERSION } from "../sim/engine.mjs";
 import { applySettings } from "../sim/settings.mjs";
 import { createAdmin } from "./admin.js";
 import { STYLES, balance, gaps } from "./styles.mjs";
@@ -17,6 +17,7 @@ import { story, grade, awards } from "./story.mjs";
 import { explain, review } from "./why.mjs";
 import { scout, edges, duel, played } from "./scout.mjs";
 import { expandRuntimeData } from "../sim/runtime-data.mjs";
+import { validSavedGame, readPlayback, writePlayback } from './saved-game.mjs';
 
 // the mark: a white cricket ball coming in on fire (it reuses the gradients and clip defined once in index.html)
 const MARK = `<svg viewBox="0 2 98 94" aria-hidden="true"><path transform="translate(66 62) rotate(0) scale(1) translate(-66 -62)" fill="url(#fo)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(2) scale(0.85) translate(-66 -62)" fill="url(#fm)" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(4) scale(0.7) translate(-66 -62)" fill="#ff5a4a" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><path transform="translate(66 62) rotate(6) scale(0.55) translate(-66 -62)" fill="#ffb9ad" d="M88 73C94 55 85 38 66 35C50 33 36 24 30 6C30 18 33 26 41 31C28 30 16 24 9 12C12 26 20 37 33 43C20 44 9 40 2 32C8 46 20 56 35 58C25 61 16 60 9 56C17 68 28 74 42 74C36 78 30 80 25 80C44 92 76 92 88 73Z"/><circle cx="66" cy="62" r="20.5" fill="url(#wb)"/><g fill="none" clip-path="url(#wbc)"><path d="M61.0 41.5Q71.5 62 65.5 82.5" stroke="#c1121f" stroke-width="11" stroke-dasharray="1 2.4" opacity=".55"/><path d="M57.0 41.5Q67.5 62 61.5 82.5M61.0 41.5Q71.5 62 65.5 82.5M65.0 41.5Q75.5 62 69.5 82.5" stroke="#c1121f" stroke-width="1.35"/></g><circle cx="66" cy="62" r="20.5" fill="none" stroke="#7a0a12" stroke-opacity=".35" stroke-width=".8"/></svg>`;
@@ -69,7 +70,24 @@ const API = document.querySelector('meta[name="api-base"]')?.content ?? "";   //
 let state = { screen: "home" };
 let appReady = false;
 let auctionLoading = null, auctionLoadError = "", auctionRetries = 0;
-const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
+let saveIssue = '', savePreserved = true, storageWarning = false, recoverySave = null;
+let savePlayback = () => {};
+const load = () => {
+  let raw;
+  try {
+    raw = localStorage.getItem(SAVE);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (validSavedGame(saved, data, allPacks)) { savePreserved = true; return saved; }
+  } catch {}
+  if (raw) {
+    recoverySave = raw;
+    saveIssue = 'This saved game is damaged or uses unavailable player data. Download it for recovery before starting a new game.';
+    savePreserved = false;
+    try { localStorage.setItem(SAVE + '-recovery', raw); savePreserved = true; } catch { storageWarning = true; }
+  }
+  return null;
+};
 const card = key => ({ key, ...data.cards[key], styles: data.cards[key]?.styles || [], country:data.cards[key]?.country || "Unknown" });
 const squadCards = () => (state.picks ?? []).map(card);
 const lineup = () => (state.slots ?? emptyLineup()).map(k => k && card(k));   // the twelve places, null where empty
@@ -225,6 +243,7 @@ const screens = {
           <h1>Cricket, on<br><em>your terms.</em></h1>
           <p class="hero-sub">Ten franchises. One team with your name on it.</p>
           <p>Take a seat at the auction, build a squad you believe in, and play your way to the trophy.</p>
+          ${saveIssue ? `<p class="chip warn" role="alert">${esc(saveIssue)}</p><button class="btn ghost" data-action="download-save">Download saved game</button>` : ''}
           <div class="cta">
             <button class="btn primary big" data-action="auction">${icon("gavel")} IPL Mega Auction</button>
             <button class="btn ghost big" data-action="new">${icon("user")} Single Player</button>
@@ -587,7 +606,9 @@ function inspect(c, why = blockReason(c, lineup()), action = "pick", wait = null
         <div class="places">${choices.map(([n, name]) => `<button class="place ${slotCost(c, n) ? "off" : ""}" data-action="${action}" data-key="${c.key}" data-slot="${n}" aria-label="${name}, rated ${ratingAt(c, n)}${slotCost(c, n) ? ", away from his best place" : ""}"><span>${name}</span><b class="num">${ratingAt(c, n)}</b></button>`).join("")}</div>
         <div class="row"><button class="btn ghost" data-action="close-sheet">Back to the squad</button></div>`}`;
 }
+let sheetReturnFocus = null, sheetActionOpener = null;
 function openSheet(html, labelText, cls = "") {
+  if ($sheet.hidden) sheetReturnFocus = sheetActionOpener ?? document.activeElement;
   $sheet.innerHTML = `<div class="sheet-in ${cls}" role="dialog" aria-modal="true" aria-label="${esc(labelText)}">${html}</div>`;
   $sheet.hidden = false;
   const dialog = $sheet.querySelector('.sheet-in');
@@ -595,7 +616,7 @@ function openSheet(html, labelText, cls = "") {
   dialog.focus({ preventScroll: true });
   dialog.scrollTop = 0;
 }
-const closeSheet = () => { $sheet.hidden = true; $sheet.innerHTML = ""; };
+const closeSheet = () => { $sheet.hidden = true; $sheet.innerHTML = ""; const opener=sheetReturnFocus; sheetReturnFocus=null; if (opener?.isConnected) opener.focus({preventScroll:true}); };
 
 // ---------- match playback: every ball, as a broadcast would show it ----------
 const SPEEDS = [["1×", 1], ["2×", 0.45], ["4×", 0.22], ["8×", 0.1]];
@@ -608,6 +629,9 @@ function playback() {
   const inn = m.innings.map(x => ({ src: x, team: x.team, kit: kit(x.team), score: 0, wkts: 0, legal: 0, crease: [0, 1], next: 2, over: [], bars: [], overRuns: 0, overWk: 0, part: [0, 0], lastWkt: "",
     bat: x.batting.map(b => ({ name: nm(b), runs: 0, balls: 0, fours: 0, sixes: 0 })), bowl: x.bowling.map(b => ({ name: nm(b), balls: 0, runs: 0, wickets: 0 })) }));
   const events = m.innings.flatMap((x, i) => [...x.log.map(([b, w, c]) => ({ i, b, w, c })), { i, end: true }]);
+  const playbackKey = JSON.stringify([state.o?.code ?? state.seasonSeed, m.stage, m.home, m.away, m.innings.map(i => [i.score, i.wickets])]);
+  let checkpoint;
+  try { checkpoint=readPlayback(localStorage,playbackKey,events.length); } catch {}
   const target = () => inn[0].score + 1;
   let k = 0, cur = inn[0], flash = { big: "PLAY", sub: `${label(inn[0].team)} to bat first. Pads on.`, cls: "brk" }, ended = false;
   const lines = [], miles = [];
@@ -698,10 +722,11 @@ function playback() {
     html("feed", lines.slice(0, 5).map(x => `<div>${esc(x)}</div>`).join(""));
   }
   function finish(animate = true) {
-    const firstFinish = !ended;
+    const firstFinish = !ended && !checkpoint?.completed && !checkpoint?.seen;
     clearTimeout(ticker); ticker = null;
     while (k < events.length) apply(events[k++]);
     ended = state.watchDone = true;
+    savePlayback();
     flash = { big: m.winner === state.name ? "YOU WIN" : `${label(m.winner)} WIN`, sub: m.result.replace(m.winner, label(m.winner)), cls: m.winner === state.name ? "six" : "brk" };
     paint(animate && firstFinish);
     el("pause-match").hidden = el("skip").hidden = el("speed").hidden = true;
@@ -713,17 +738,24 @@ function playback() {
         <button class="btn ghost" data-action="view-summary">${icon("television-simple")} Summary</button><button class="btn ghost" data-action="view-post">${icon("chat-circle-text")} Post</button></div>`;
     // Summary and Post are explicit actions; a timed modal can steal a slow tap.
   }
-  if (state.watchDone || reduced) return finish();
+  if (checkpoint && !checkpoint.completed) {
+    while (k < checkpoint.index) apply(events[k++]);
+    state.matchPaused = !!checkpoint.paused;
+    el('pause-match').textContent = state.matchPaused ? 'Resume' : 'Pause';
+  }
+  savePlayback = () => { try { writePlayback(localStorage,{key: playbackKey, index: k, paused: !!state.matchPaused, completed: ended, seen: !!(checkpoint?.seen || checkpoint?.completed || ended)}); } catch {} };
+  if (state.watchDone || reduced || k === events.length) return finish();
   paint();
   const step = () => {
-    if (state.matchPaused) return;
+    if (state.matchPaused || document.hidden) { ticker = null; return; }
     const e = events[k++];
     apply(e); paint();
+    if(k%6===0)savePlayback();
     if (k >= events.length) return finish();
     const wait = e.end ? 2400 : flash.cls === "mile" ? (flash.minor ? 1500 : 2200) : flash.cls === "wkt" ? 1400 : flash.cls ? 850 : 300;
     ticker = setTimeout(step, (wait + (cur.overDone ? 300 : 0)) * SPEEDS[state.speed ?? 1][1]);
   };
-  resumePlayback = () => { if (!state.watchDone && !state.matchPaused && !ticker) ticker = setTimeout(step, 900); };
+  resumePlayback = () => { if (!state.watchDone && !state.matchPaused && !document.hidden && !ticker) ticker = setTimeout(step, 900); };
   redrawPlayback = () => { if (state.watchDone) finish(false); else { paint(false); resumePlayback(); } };
   resumePlayback();
 }
@@ -749,7 +781,7 @@ function buildSeason() {
   if (state.auctionTeams) {
     const teams = state.auctionTeams;
     soloTeams = Object.fromEntries(teams.map(t => [t.name, t]));
-    live = createSeason(sim, teams, { seed: state.seasonSeed });
+    live = createSeason(sim, teams, { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
     for (let i = 0; i < state.played; i++) live.playNext();
     return;
   }
@@ -758,7 +790,7 @@ function buildSeason() {
     away: { players: awaySlots, shift: shifts(awaySlots.map(card)), toss: state.toss?.away } };
   const others = state.opponents.map(name => ({ name, players: data.teams[name], venue: Object.values(data.venues).find(v => v.home === name).name }));
   soloTeams = Object.fromEntries([me, ...others].map(t => [t.name, t]));
-  live = createSeason(sim, [me, ...others], { seed: state.seasonSeed });
+  live = createSeason(sim, [me, ...others], { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
   for (let i = 0; i < state.played; i++) live.playNext();   // the same seed replays the same season
 }
 function playOne() {
@@ -771,12 +803,31 @@ function playOne() {
   return state.last;
 }
 const actions = {
+  'download-save'() {
+    try {
+      const raw = recoverySave ?? localStorage.getItem(SAVE + '-recovery') ?? localStorage.getItem(SAVE);
+      const url = URL.createObjectURL(new Blob([raw], {type: 'application/json'})), link = document.createElement('a');
+      link.href = url; link.download = 'powerplay-save-recovery.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {}
+    return false;
+  },
   home() { state.screen = "home"; },
   auction() { online?.actions?.["o-exit"]?.(); state.screen = "auction"; ensureAuction().then(a => { if (state.screen === "auction") { a.actions.auction(); render(); } }, () => { if (state.screen === "auction") render(); }); },
   "matchday-select"(el) {
     state.viewDay = el.dataset.day === "playoffs" ? "playoffs" : +el.dataset.day;
   },
-  resume() { const saved = load(); if (!saved) return false; if (saved.auctionTeams && !auction) { state.screen = "auction"; ensureAuction().then(() => { if (state.screen === "auction") { actions.resume(); render(); } }, () => { if (state.screen === "auction") render(); }); return; } online?.actions?.["o-exit"]?.(); const o = state.o; state = saved; state.o ??= o; if (state.screen === "match") state.screen = "season"; if (state.screen === "season") buildSeason(); },
+  resume() {
+    const saved = load(); if (!saved) return false;
+    if (saved.auctionTeams && !auction) { state.screen = "auction"; ensureAuction().then(() => { if (state.screen === "auction") { actions.resume(); render(); } }, () => { if (state.screen === "auction") render(); }); return; }
+    const fixture = saved.screen === 'match' && saved.watchFixture;
+    online?.actions?.['o-exit']?.(); const o = state.o; state = saved; state.o ??= o;
+    if (state.screen === 'match') state.screen = 'season';
+    if (state.screen === 'season') {
+      buildSeason();
+      const match = fixture && [...(live.played?.flat() ?? []), ...(live.playoffs ?? [])].find(m => m.stage === fixture.stage && m.home === fixture.home && m.away === fixture.away);
+      if (match) Object.assign(state, {screen: 'match', watch: match});
+    }
+  },
   new() { online?.actions?.["o-exit"]?.(); state = { screen: "draft", picks: [], slots: emptyLineup(), used: [], rerolls: REROLLS, filter: "all", o: state.o, speed: state.speed }; actions.dealPack(); },
   dealPack() { const p = deal(allPacks, state.used, lineup()); Object.assign(state, { pack: p.id, filter: "all", fstyle: null, reveal: true }); state.used.push(p.id); if (state.draftPick !== state.picks.length || !state.draftDeadline) { state.draftPick = state.picks.length; state.draftDeadline = Date.now() + 120000; } },
   reroll() { if (state.draftDeadline && Date.now() >= state.draftDeadline) { draftTick(); return false; } if (state.rerolls) { state.rerolls--; actions.dealPack(); } },
@@ -800,7 +851,7 @@ const actions = {
     state.name = club?.team ?? state.name ?? "My XI";
     if (names.includes(state.name)) state.name += " XI";
     state.opponents = names.filter((_, i) => i !== rest);   // nine of the ten all-time XIs; one sits the season out
-    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), played: 0, last: null, statisticsExpanded: {} });
+    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), engineVersion: SIMULATION_VERSION, played: 0, last: null, statisticsExpanded: {} });
     buildSeason();
   },
   tab(el) { state.tab = el.dataset.t; },
@@ -899,6 +950,7 @@ const actions = {
   speed(el) { state.speed = ((state.speed ?? 1) + 1) % SPEEDS.length; el.textContent = SPEEDS[state.speed][0]; return false; },
   "pause-match"(el) {
     state.matchPaused = !state.matchPaused;
+    savePlayback();
     el.textContent = state.matchPaused ? "Resume" : "Pause";
     if (state.matchPaused) { clearTimeout(ticker); ticker = null; }
     else resumePlayback();
@@ -938,6 +990,8 @@ function rollPack(id) {
 }
 let shown = "";
 function render() {
+  savePlayback();
+  if (state.screen === 'match' && state.watch) state.watchFixture = {stage: state.watch.stage, home: state.watch.home, away: state.watch.away};
   const playing = ["season", "match", "squad"].includes(state.screen);
   applyFranchiseTheme(state.screen === "auction" ? auction?.teamCode : (playing ? state.franchise || franchiseCode(state.name) : undefined) || rememberedFranchise());
   clearInterval(ticker); ticker = null;
@@ -980,9 +1034,11 @@ function render() {
   if (state.screen === "match") playback();
   // the save keeps no scorecards: the season is rebuilt from its seed
   try {
-    if (["draft", "squad", "season", "match"].includes(state.screen)) localStorage.setItem(SAVE, JSON.stringify({ ...state, last: null, watch: null, o: undefined }));
+    if (savePreserved && ["draft", "squad", "season", "match"].includes(state.screen)) localStorage.setItem(SAVE, JSON.stringify({ ...state, saveVersion: 1, last: null, watch: null, o: undefined }));
     if (state.o) localStorage.setItem(KEEP + "-online", JSON.stringify(state.o));   // name, session and room, so a refresh rejoins
-  } catch {}
+    if(savePreserved && (["draft","squad","season","match"].includes(state.screen) || state.o))storageWarning=false;
+  } catch { storageWarning = true; }
+  if(storageWarning)$app.insertAdjacentHTML('afterbegin','<p class="chip warn" role="alert" style="white-space:normal">Browser storage is unavailable. Keep this tab open; progress on this device may not survive closing it.</p>');
 }
 document.addEventListener("click", e => {
   if (e.target === $sheet) return closeSheet();
@@ -992,7 +1048,9 @@ document.addEventListener("click", e => {
   if (el.closest(".menu")) closeSheet();
   const handler=actions[el.dataset.action] ?? online?.actions[el.dataset.action] ?? auction?.actions[el.dataset.action] ?? admin?.actions[el.dataset.action];
   if(!handler)return;
-  if (handler(el) === false) return;   // sheet-only and server requests redraw themselves
+  let outcome;sheetActionOpener=el;
+  try {outcome=handler(el);} finally {sheetActionOpener=null;}
+  if (outcome === false) return;   // sheet-only and server requests redraw themselves
   render();
   if (state.screen !== before || ["pick", "reroll", "tab"].includes(el.dataset.action)) scrollTo({ top: 0 });
 });
@@ -1011,7 +1069,12 @@ function draftTick() {
   render();
 }
 setInterval(draftTick, 500);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) draftTick(); });
+document.addEventListener("visibilitychange", () => {
+  savePlayback();
+  if (document.hidden) { clearTimeout(ticker); ticker = null; }
+  else { draftTick(); if (state.screen === 'match') resumePlayback(); }
+});
+addEventListener('pagehide', () => savePlayback());
 
 // cards lean towards the pointer
 if (!reduced && matchMedia("(hover: hover)").matches) document.addEventListener("pointermove", e => {
@@ -1027,13 +1090,23 @@ addEventListener("hashchange", () => {
   if (/^#room-[A-Za-z]{5}$/.test(location.hash) && online && !online.active) { state.screen = "online"; render(); }
   if (/^#auction/i.test(location.hash)) { actions.auction(); render(); }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$sheet.hidden) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if ($sheet.hidden) return;
+  if (e.key === 'Escape') return closeSheet();
+  if (e.key !== 'Tab') return;
+  const dialog=$sheet.querySelector('[role=dialog]');
+  const focusable=[...dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>!el.matches(':disabled') && el.getClientRects().length);
+  const first=focusable[0],last=focusable.at(-1),active=document.activeElement;
+  if (!first || !dialog.contains(active) || active===dialog || (e.shiftKey?active===first:active===last)) {
+    e.preventDefault(); (e.shiftKey?last:first)?.focus(); if(!first)dialog.focus();
+  }
+});
 document.addEventListener("change", e => { if (e.target.matches("[data-matchday-select]")) { state.viewDay = ["playoffs", "final"].includes(e.target.value) ? e.target.value : Number(e.target.value); render(); } if (e.target.id === "team-name") state.name = e.target.value.trim().slice(0, 24) || "My XI"; });
 
 try {
   // the launch animation gets its full run even when the data arrives at once
   let config;
-  [data, config] = await Promise.all([fetch("../sim/runtime-data.json").then(r => { if (!r.ok) throw new Error("Player data is unavailable. Please reload."); return r.json(); }).then(expandRuntimeData), fetch(`${API}/api/config`).then(r => r.json()).catch(() => ({}))]);
+  [data, config] = await Promise.all([fetch("../sim/runtime-data.json",{signal:AbortSignal.timeout(20000)}).then(r => { if (!r.ok) throw new Error("Player data is unavailable. Please reload."); return r.json(); }).then(expandRuntimeData), fetch(`${API}/api/config`,{signal:AbortSignal.timeout(20000)}).then(r => r.json()).catch(() => ({}))]);
   setNeutral(config.settings?.neutral);
   applySettings(config.settings ?? {}, { data, TUNE, configure });   // whatever the admin has changed: rules, engine, ratings
   sim = createSim(data);
@@ -1054,5 +1127,7 @@ try {
   if ((state.o?.code || invite) && location.hash !== "#admin") { state.screen = "online"; online.resume(); }   // a refresh, or an invite link
   render();
 } catch (err) {
-  $app.innerHTML = `<p class="loading">Rain delay: the game data would not load. ${esc(err.message)}</p>`;
+  console.debug('Game data could not load',err);
+  $app.innerHTML = `<section class="stack"><p role="alert">Game data could not load. Check your connection and try again.</p><button class="btn primary" id="startup-retry">Retry loading game</button></section>`;
+  document.getElementById('startup-retry').addEventListener('click',()=>location.reload(),{once:true});
 }

@@ -100,5 +100,9 @@ modern.update(ratingModel=MODEL_VERSION, ratingMethod=RATING_METHOD)
 modern_path.write_text(prefix + 'export const SEASON_2026 = ' + json.dumps(modern, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf8')
 print('Synchronized', len(modern['cards']), 'auction cards and their pool/retention copies')
 
+import subprocess
+for audit in ('audit_team_seasons.py', 'audit_ratings.py'):
+    subprocess.run([sys.executable, '-B', '-X', 'utf8', str(Path(__file__).with_name(audit))], check=True)
+
 from build_runtime_assets import build
 build()

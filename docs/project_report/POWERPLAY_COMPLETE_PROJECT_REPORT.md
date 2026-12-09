@@ -1,5 +1,7 @@
 # POWERPLAY — IPL MEGA AUCTION & FRANCHISE CRICKET SIMULATOR
 
+> Historical report: this document describes an earlier project snapshot. For the current implementation, newer engine/rating versions, reliability safeguards and recorded checks, read the [engineering and learning guide](../POWERPLAY_ENGINEERING_GUIDE.md) and [per-commit version guide](../VERSION_GUIDE.md).
+
 **Complete Project Documentation, Technical Report, and Development History**
 
 - **Project**: Powerplay (`https://powerplay-62mk.onrender.com/app/`)
