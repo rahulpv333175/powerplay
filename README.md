@@ -3,7 +3,6 @@
 **Powerplay** is a real-time multiplayer IPL Mega Auction and Franchise Cricket Simulator built with vanilla ES Modules on the frontend and Python 3.12 (`ThreadedTCPServer`) on the backend.
 
 - **Live App**: https://powerplay-62mk.onrender.com/app/
-- **CI Status**: GitHub Actions (`Powerplay checks`) â€” Python, Node.js, and Playwright Chromium E2E suites.
 
 ---
 
