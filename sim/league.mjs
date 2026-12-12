@@ -11,7 +11,7 @@ import { rng, SIMULATION_VERSION } from "./engine.mjs";
 export const versus = (team, other) => (team.bowlVs?.[other] ? { ...team, bowl: team.bowlVs[other] } : team);
 
 export function createSeason(sim, teams, { seed = 1, finalVenue = "Motera, Ahmedabad", restore = null, engineVersion=restore?(restore.engineVersion??1):SIMULATION_VERSION } = {}) {
-  if(![1,SIMULATION_VERSION].includes(engineVersion) || (restore && engineVersion!==(restore.engineVersion??1)))throw new Error('Unsupported or mismatched simulation version.');
+  if(![1,2,SIMULATION_VERSION].includes(engineVersion) || (restore && engineVersion!==(restore.engineVersion??1)))throw new Error('Unsupported or mismatched simulation version.');
   if (teams.length < 2 || teams.length > 10 || new Set(teams.map(t=>t.name)).size !== teams.length) throw new Error("a league needs 2 to 10 distinct teams");
   const rand = rng(seed);
   let drawn = 0;   // match seeds handed out so far

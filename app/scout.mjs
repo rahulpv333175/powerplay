@@ -79,9 +79,9 @@ export function played(m, cards, h2h) {
   for (const [k, inn] of m.innings.entries()) {
     const batTeam = inn.team, bowlTeam = m.innings[1 - k].team, find = (t, n) => cards(t).find(c => c.name === n), met = new Map();
     for (const [b, w, code] of inn.log) {
-      if (code === "w" || b < 0 || w < 0) continue;
+      if (code === "n" || code === "w" || b < 0 || w < 0) continue;
       const key = `${b}|${w}`, r = met.get(key) ?? met.set(key, { b, w, balls: 0, runs: 0, out: false }).get(key);
-      r.balls++; if (code === "W") r.out = true; else if (code !== "R" && code !== "b") r.runs += +code;
+      r.balls++; if (code === "W") r.out = true; else if (code !== "R" && code !== "b") r.runs += Number(code.replace(/^n/,""));
     }
     for (const r of met.values()) {
       const bat = find(batTeam, nm(inn.batting[r.b])), bowl = find(bowlTeam, nm(inn.bowling[r.w])), d = bat && bowl && duel(bat, bowl, h2h);

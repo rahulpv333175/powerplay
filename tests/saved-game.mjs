@@ -5,8 +5,8 @@ import {validSavedGame, readPlayback, writePlayback} from '../app/saved-game.mjs
 const data = {cards: {one: {}, alias: {}}, teams: {Opponent: []}}, allPacks = [{id: 'pack'}];
 const save = {screen: 'draft', picks: ['one'], slots: ['one', ...Array(11).fill(null)], used: ['pack'], pack: 'pack', rerolls: 3};
 assert(validSavedGame(save, data, allPacks), 'Unversioned older saves remain compatible');
-for(const engineVersion of [1,2])assert(validSavedGame({...save,engineVersion},data,allPacks));
-for(const engineVersion of [0,3,'2'])assert.equal(validSavedGame({...save,engineVersion},data,allPacks),false);
+for(const engineVersion of [1,2,3])assert(validSavedGame({...save,engineVersion},data,allPacks));
+for(const engineVersion of [0,4,'2'])assert.equal(validSavedGame({...save,engineVersion},data,allPacks),false);
 assert(validSavedGame({...save, picks: ['alias'], slots: ['alias', ...Array(11).fill(null)]}, data, allPacks));
 for (const bad of [null, [], {}, {...save, saveVersion: 2}, {...save, picks: ['missing']}, {...save, slots: []}, {...save, rerolls: -1}, {...save, used: ['missing']}, {...save, screen: 'season', played: Infinity}]) {
   assert.equal(validSavedGame(bad, data, allPacks), false);

@@ -26,10 +26,11 @@ for(let i=0;i<300;i++){
     assert.equal(innings.byOver.reduce((s,o)=>s+o.runs,0),innings.score,'Every over, including the last partial over, is recorded');
     assert.equal(innings.byOver.at(-1).score,innings.score);
     assert.equal(innings.bowling.reduce((s,b)=>s+b.balls,0),innings.balls);
-    assert.equal(innings.batting.reduce((s,b)=>s+b.balls,0),innings.balls);
-    assert.equal(innings.log.filter(row=>row[2]!=='w').length,innings.balls);
+    const illegal=innings.log.filter(row=>row[2].startsWith('n'));
+    assert.equal(innings.batting.reduce((s,b)=>s+b.balls,0),innings.balls+illegal.filter(row=>row[2].length>1).length);
+    assert.equal(innings.log.filter(row=>row[2]!=='w'&&!row[2].startsWith('n')).length,innings.balls);
     assert.equal(innings.log.filter(row=>['R','W'].includes(row[2])).length,innings.wickets);
-    const extras=innings.log.filter(row=>['w','b'].includes(row[2])).length;
+    const extras=illegal.length+innings.log.filter(row=>['w','b'].includes(row[2])).length;
     assert.equal(innings.batting.reduce((s,b)=>s+b.runs,0)+extras,innings.score);
     const byes=innings.log.filter(row=>row[2]==='b').length;
     assert.equal(innings.bowling.reduce((s,b)=>s+b.runs,0)+byes,innings.score);

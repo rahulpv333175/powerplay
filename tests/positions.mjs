@@ -17,7 +17,7 @@ const bowler={...batter,key:'bowler',id:'bowler',role:'bowler',bowl:91,bowl_ball
 assert.deepEqual(slotsFor(bowler),[7,8,9,10,11]);assert.equal(slotDrop(bowler,7),0);assert.equal(slotCost(bowler,0),null);
 
 const data=JSON.parse(fs.readFileSync('sim/data.json','utf8')),team=JSON.parse(fs.readFileSync('tools/data/simulation-fixtures.json','utf8')).fixtures[0].teams[0];
-const sim=createSim(data),before=sim.sides(team),key=team.players[0],after=sim.sides({...team,shift:{[key]:7}});
+const sim=createSim(data),before=sim.sides(team,2),key=team.players[0],after=sim.sides({...team,shift:{[key]:7}},2);
 const get=(side,k)=>[...side.batting,...side.bowling].find(p=>p.key===k);
 assert(get(after,key).rm<get(before,key).rm,'Out-of-position shift must reach batting effectiveness');
 assert.equal(get(after,key).em,get(before,key).em,'Batting position must not reduce bowling economy skill');
@@ -35,7 +35,7 @@ for (const name of ['Matt Henry','Swapnil Singh']) {
 const fixtures=JSON.parse(fs.readFileSync('tools/data/simulation-fixtures.json','utf8')).fixtures;
 const teams=fixtures[0].teams.map(t=>({...t,away:{players:[...t.players].reverse()}}));
 const prepared=teams.map(t=>({...t,shift:shifts(t.players.map(key=>({key,...data.cards[key]}))),away:{...t.away,shift:shifts(t.away.players.map(key=>({key,...data.cards[key]})))}}));
-for(const engineVersion of [1,2]) {
+for(const engineVersion of [1,2,3]) {
  const expected=createSeason(sim,prepared,{seed:193,engineVersion});const matches=expected.playNext();
  const process=spawnSync('node',['tools/online_sim.mjs'],{input:JSON.stringify({teams,seed:193,action:'play',engineVersion}),encoding:'utf8'});
  assert.equal(process.status,0,process.stderr);assert.deepEqual(JSON.parse(process.stdout).last,matches);

@@ -2498,6 +2498,7 @@ export function createAuction(ctx) {
       ast.opponents = opponents.map(o => o.name);
       ast.seasonSeed = Math.floor(Math.random() * 1000000);
       ast.engineVersion = SIMULATION_VERSION;
+      ast.matchInputs = null;
       ast.played = 0;
       ast.tab = "table";
       ast.statisticsExpanded={};

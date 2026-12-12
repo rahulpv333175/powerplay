@@ -102,7 +102,7 @@ export function createOnline(ctx) {
     connection = "Syncing room…";
     const code = o().code;
     // shortcut: the session token travels in the stream's address because EventSource cannot send headers; move to a cookie with a real sign-in
-    const source = stream = new EventSource(`${API}/api/rooms/${code}/events?token=${o().token}`);
+    const source = stream = new EventSource(`${API}/api/rooms/${code}/events?token=${o().token}&compact=1`);
     const current = () => stream === source && o()?.code === code;
     source.onopen = () => { if(current() && st().screen === 'online') render(); };
     source.onmessage = e => { if (!current()) return; const syncing = !!connection; retried = false; connection = ""; update(JSON.parse(e.data)); if (syncing && st().screen === 'online') render(); };
@@ -123,7 +123,11 @@ export function createOnline(ctx) {
       if(next.version<room.version)return;
       if(next.version===room.version && next.players.every(p=>p.online===room.players.find(q=>q.id===p.id)?.online))return;
     }
-    Object.assign(data.cards,next.cards||{});
+    if(next.cards) Object.assign(data.cards,next.cards);
+    else if(room?.code===next.code) {
+      next.cards=room.cards;
+      next.auctionTeams=room.auctionTeams;
+    }
     // a buzz when it becomes your pick, or when someone walks into your lobby
     if (room && ((next.draft?.turn === next.you && room.draft?.turn !== next.you) || (next.phase === "lobby" && next.players.length > room.players.length))) try { navigator.vibrate?.(120); } catch {}
     const phaseChanged = room && next.phase !== room.phase;

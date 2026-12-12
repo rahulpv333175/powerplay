@@ -1,5 +1,6 @@
 """Persistent 12-player Draft & League Multiplayer Service (backing app/online.js)."""
 import copy
+import zlib
 import json
 import random
 import secrets
@@ -35,6 +36,7 @@ class OnlineService:
 
         sim_data = json.loads((ROOT / "sim" / "data.json").read_text(encoding="utf-8"))
         self.cards = sim_data["cards"]
+        self.match_context = {key: sim_data[key] for key in ('base','venues','levels','simulation','h2h')}
         self.venues = list(sim_data["venues"].keys())
         self.ai_teams = sim_data.get("teams", {})
         self.packs = self._build_packs()
@@ -55,7 +57,11 @@ class OnlineService:
         def loop():
             while not self.stop.wait(1):
                 for room in list(self.rooms.values()):
-                    try:self.tick(room)
+                    try:
+                        if room['phase']=='draft':
+                            self.tick(room)
+                        elif room['phase'] in ('season','done') and room.get('matches'):
+                            self._cool_history(room)
                     except (DB_ERRORS + (OnlineError,)):continue
         self.worker = threading.Thread(target=loop, daemon=True, name='draft-clock')
         self.worker.start()
@@ -114,9 +120,28 @@ class OnlineService:
                 self.sessions.pop(token, None)
             raise
 
+    def _cool_history(self, r):
+        # Keep the live room object and its condition stable for SSE listeners.
+        code = r['code']
+        with self.conds[code]:
+            last = max((p.get('lastSeen', 0) for p in r['players']), default=0)
+            saved = self._saved_rooms.get(code)
+            if isinstance(saved, str) and r.get('matches') and time.time()-max(last, r.get('updatedAt',0))>900:
+                self._saved_rooms[code] = zlib.compress(saved.encode(), 1)
+                r.pop('matches')
+
+    def _warm_history(self, r):
+        code = r['code']
+        saved = self._saved_rooms.get(code)
+        if isinstance(saved, bytes):
+            body = zlib.decompress(saved).decode()
+            r['matches'] = json.loads(body)['matches']
+            self._saved_rooms[code] = body
+
     def _restore_room(self, r):
         code = r["code"]
         if code in self._saved_rooms:
+            self._warm_history(r)
             r.clear();r.update(json.loads(self._saved_rooms[code]))
         else:
             self.rooms.pop(code, None);self.conds.pop(code, None)
@@ -125,10 +150,11 @@ class OnlineService:
         rooms = [r, *extra]
         try:
             for room in rooms:
+                self._warm_history(room)
                 room.setdefault('publicVersion', room.get('version', 0))
                 room['version'] = room.get('version', 0) + 1
                 if not private:room['publicVersion'] = room['version']
-            bodies = {room["code"]: json.dumps(room, allow_nan=False) for room in rooms}
+            bodies = {room["code"]: json.dumps(room, allow_nan=False, separators=(",", ":")) for room in rooms}
             sessions = {token: json.dumps(s, allow_nan=False) for token, s in (session_updates or {}).items()}
             self.store.save_batch(bodies,sessions)
             self._saved_rooms.update(bodies);self._saved_sessions.update(sessions)
@@ -160,6 +186,7 @@ class OnlineService:
         p = next((x for x in r["players"] if x["id"] == s["id"]), None)
         if not p:
             raise OnlineError("You are not in this room.", 403)
+        self._warm_history(r)
         p["lastSeen"] = time.time()
         return p, s
 
@@ -227,7 +254,8 @@ class OnlineService:
             if not me or r.get("closed"):
                 continue
             others = [p["name"] for p in r["players"] if p["id"] != pid]
-            season = self._player_season(r, me)[1] if r.get('season') else {}
+            steps = r.get('seasonSteps')
+            season = steps[min(me.get('seasonStep',0), len(steps)-1)] if steps else r.get('season') or {}
             out.append({
                 "code": r["code"],
                 "mode": r["mode"],
@@ -508,6 +536,12 @@ class OnlineService:
             "all": play_all,
             "cards": r.get('auctionCards',{}),
         }
+        if payload['engineVersion'] in (None, 3):
+            if 'seasonCards' not in r:
+                catalog = self.cards | payload['cards']
+                r['seasonCards'] = copy.deepcopy({key: catalog[key] for team in teams for key in team['players']})
+            payload['cards'] = r['seasonCards']
+            payload['context'] = self.match_context
         r["seasonSeed"] = payload["seed"]
         if shutil.which("node"):
             proc = subprocess.run(
@@ -522,6 +556,14 @@ class OnlineService:
             r['engineVersion'] = res['restore'].get('engineVersion',1)
         else:
             raise OnlineError('Node.js is required to simulate leagues with the full match engine.',503)
+        # League totals and awards are already computed. Replays only need
+        # identity/display fields, not the entire training profile per row.
+        for match in res['last']:
+            if match.get('engineVersion') == 3:
+                for innings in match['innings']:
+                    for row in innings['batting'] + innings['bowling']:
+                        card = row['player']
+                        row['player'] = {k:card[k] for k in ('id','key','name','full','season','kind','team') if k in card}
         if res["last"]:
             r.setdefault("matches", []).extend(res["last"])
         r["season"] = {
@@ -993,6 +1035,7 @@ class OnlineService:
             return {"matches": mine}
 
     def view(self, r, pid):
+        self._warm_history(r)
         now = time.time()
         me = next((p for p in r["players"] if p["id"] == pid), None)
         players_view = [

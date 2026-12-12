@@ -154,7 +154,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def token(self):
         value=self.headers.get('Authorization','');return value[7:] if value.startswith('Bearer ') else ''
-    def _sse_room(self,code,token):
+    def _sse_room(self,code,token,compact=False):
         try:
             r=ONLINE_SERVICE._room(code)
             with ONLINE_SERVICE.conds[r['code']]:
@@ -183,7 +183,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         key=('season',r.get('publicVersion',ver),p.get('seasonStep',0)) if r['phase'] in ('season','done') else ('room',ver,tuple(time.time()-q.get('lastSeen',0)<40 for q in r['players']))
                         last_ver=ver
                         if key!=last_key:
-                            last_key=key;payload=json.dumps(ONLINE_SERVICE.view(r,p['id']),allow_nan=False)
+                            view=ONLINE_SERVICE.view(r,p['id'])
+                            if compact and last_key is not None:
+                                view.pop('cards',None)
+                                view.pop('auctionTeams',None)
+                            last_key=key
+                            payload=json.dumps(view,allow_nan=False,separators=(',',':'))
                             message=f"data: {payload}\n\n".encode()
                         else:message=b": ping\n\n"
                     closed=r.get('closed')
@@ -201,7 +206,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 version=int(query.get('version',['0'])[0]) if path.endswith('/poll') else None
                 return self.reply(AUCTION_SERVICE.get(query.get('code',[''])[0],self.token(),version,history=path.endswith('/history')))
             m_ev=re.fullmatch(r'/api/rooms/([A-Za-z0-9]+)/events',path)
-            if m_ev:return self._sse_room(m_ev.group(1),query.get('token',[''])[0])
+            if m_ev:return self._sse_room(m_ev.group(1),query.get('token',[''])[0],query.get('compact')==['1'])
             if path.startswith('/api/'):return self.reply(dict(error='Endpoint not found.'),404)
             m_join=re.fullmatch(r'/join/([A-Za-z]{5})',path)
             if m_join:

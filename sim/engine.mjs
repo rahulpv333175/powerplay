@@ -5,7 +5,7 @@
 //   const match = sim.match({ home, away, venue, seed });
 //
 // A team is { name, players: [12 card keys in batting order] }. The 12th man works as the Impact Player:
-// the side bats without its weakest batter and bowls without its weakest bowler.
+// v3 nominates a starting XI after the toss and exchanges one player at the break.
 //
 // Every ball starts from the league-average ball for that phase and is adjusted, in order, by:
 // batter (level, style, phase shape) -> bowler (same) -> ground (phase, bowler type, batter hand, innings,
@@ -17,7 +17,11 @@ const PHASES = ["powerplay", "middle", "death"];
 const RUNS = [0, 1, 2, 3, 4, 5, 6];
 const phaseOf = over => (over < 6 ? 0 : over < 15 ? 1 : 2);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-export const SIMULATION_VERSION = 2;
+import profiles from './profiles-v3.mjs';
+import {nominate} from './impact.mjs';
+import {slotDrop} from '../app/rules.mjs';
+export const SIMULATION_VERSION = 3;
+const style=p=>profiles[p.id+':'+p.season]??[1,1,1,1,1,1,1];
 
 // Centered, rating-independent form: most days are ordinary; both tails remain possible.
 export function matchDayForm(rand, version=SIMULATION_VERSION) {
@@ -72,7 +76,8 @@ export function rng(seed) {   // mulberry32
   };
 }
 
-export function createSim(data) {
+export function createSim(data, tuning=TUNE) {
+  const TUNE=tuning;
   const card = key => {
     const c = data.cards[key];
     if (!c) throw new Error(`unknown card ${key}`);
@@ -80,12 +85,12 @@ export function createSim(data) {
   };
 
   // 12 named players -> who bats (11) and who bowls (11), by the Impact Player rule
-  function sides(team) {
+  function sides(team,version=SIMULATION_VERSION) {
     // team.chem (optional): { key: level } from the draft's chemistry rule; each level lifts scoring and tightens bowling a little
     // team.shift (optional): { key: rating points } a batter gives up for batting away from his usual place
     const L = data.levels;
     const squad = team.players.map(card).map(p => {
-      const lift = 1 + TUNE.chemistry * (team.chem?.[p.key] ?? 0), drop = (team.shift?.[p.key] ?? 0) / (L?.spread ?? 15);
+      const lift = 1 + TUNE.chemistry * (team.chem?.[p.key] ?? 0), drop = version===3?0:(team.shift?.[p.key] ?? 0) / (L?.spread ?? 15);
       const rm = p.rm * lift * Math.exp(-(L?.bat[0] ?? 0.08) * drop);
       const om = p.om * Math.exp((L?.bat[1] ?? 0.2) * drop);
       const em = p.em / lift;
@@ -96,6 +101,14 @@ export function createSim(data) {
     if (squad.length !== 12) throw new Error(`${team.name}: a squad is 12 players, got ${squad.length}`);
     if (new Set(squad.map(p => p.id)).size !== 12) throw new Error(`${team.name}: the same player appears twice`);
     if (squad.filter(p => p.overseas).length > 4) throw new Error(`${team.name}: more than 4 overseas players`);
+    if(version===3){
+      const xi=nominate(squad,team.bowl);
+      xi.batting=xi.batting.map((p,i)=>{
+        const d=(slotDrop(p,i)??0)/15;
+        return {...p,rm:p.rm*Math.exp(-.08*d),om:p.om*Math.exp(.2*d)};
+      });
+      return {name:team.name,toss:team.toss,roles:team.bowl,...xi};
+    }
     const weakestBat = [...squad].sort((a, b) => (a.bat ?? 0) - (b.bat ?? 0))[0];
     const weakestBowl = [...squad].filter(p => p !== weakestBat).sort((a, b) => (a.bowl ?? 0) - (b.bowl ?? 0))[0];
     return { name: team.name, toss: team.toss, roles: team.bowl, batting: squad.filter(p => p !== weakestBat), bowling: squad.filter(p => p !== weakestBowl) };
@@ -138,7 +151,11 @@ export function createSim(data) {
   }
 
   function innings({ bat, bowl, venue, rand, target = null, second = false, maxOvers = 20, maxWickets = 10, pitch = 1, lean = 0, engineVersion=SIMULATION_VERSION, forms }) {
-    const plan = bowlingPlan(bowl.bowling, rand, bowl.roles);
+    const modern=engineVersion===3;
+    const attack=modern?bowl.bowling.filter(b=>b.bowl!=null && (b.role==='bowler'||b.bowl_balls>=60||bowl.roles?.[b.key])):bowl.bowling;
+    const plan = maxOvers===1 && modern ? [bowl.bowling[0]] : bowlingPlan(attack.length>=5?attack:bowl.bowling, rand, bowl.roles);
+    let free=false, lastFall=-20;
+    const notes={};
     const order = bat.batting;
     const B = order.map(p => ({ player: p, runs: 0, balls: 0, fours: 0, sixes: 0, out: null }));
     const W = new Map();
@@ -149,18 +166,43 @@ export function createSim(data) {
     const innF = second && v ? [v.innings.second.runs / v.overall.runs, v.innings.second.wkts / v.overall.wkts] : [1, 1];
     const form=key=>{
       if(!forms)return matchDayForm(rand,engineVersion);
-      if(!forms.has(key))forms.set(key,matchDayForm(rand,engineVersion));
+      if(!forms.has(key)){
+        const daily=matchDayForm(rand,engineVersion);
+        forms.set(key,modern?1+.85*(daily-1):daily);
+      }
       return forms.get(key);
     };
 
     for (let over = 0; over < maxOvers; over++) {
+      if(modern && maxOvers>1){
+        // Exchange future overs only within a phase, preserving quotas and reservations.
+        const p=B[striker].player;
+        const value=b=>Math.log((b.em??1)*(b.pe?.[phaseOf(over)]??1)*(p.mu?.[b.type]?.[0]??1))-
+          .4*Math.log((b.wm??1)*(b.pw?.[phaseOf(over)]??1))+(plan[over-2]===b ?0.04:0)
+          +(b.kind==='spin'?-lean:lean);
+        let best=over;
+        for(let j=over+2;j<20 && phaseOf(j)===phaseOf(over);j++){
+          if([plan[over-1],plan[over+1]].includes(plan[j]) || [plan[j-1],plan[j+1]].includes(plan[over]))continue;
+          if(value(plan[j])+.04<value(plan[best]))best=j;
+        }
+        [plan[over],plan[best]]=[plan[best],plan[over]];
+      }
       const bowler = plan[over], fig = figures(bowler), ph = phaseOf(over), base = data.base[ph];
       const vk = v?.[bowler.kind]?.[PHASES[ph]] ?? {}, today = Math.exp(bowler.kind === "spin" ? lean : -lean);   // the day's lean, for or against this kind of bowling
       const vRuns = (vk.runs ?? v?.phase[PHASES[ph]].runs ?? 1) / today, vWkts = (vk.wkts ?? v?.phase[PHASES[ph]].wkts ?? 1) * today;
       let ballsThisOver = 0, runsThisOver = 0, extras = 0;
       while (ballsThisOver < 6) {
-        if (extras < 4 && rand() < base.wide) { score++; fig.runs++; runsThisOver++; extras++; log.push([B[striker], fig, "w"]); if (target !== null && score >= target) break; continue; }
+        const bs=modern?style(bowler):null, fatigue=modern?fig.balls/24:0;
+        const draw=extras<4?rand():1, wide=base.wide*(modern?bs[5]*(.96+.1*fatigue):1);
+        if (extras < 4 && draw < wide) { score++; fig.runs++; runsThisOver++; extras++; log.push([B[striker], fig, "w"]); if (target !== null && score >= target) break; continue; }
         const b = B[striker], p = b.player;
+        const nb=modern && extras<4 && draw<wide+.0042*bs[6];
+        const protectedBall=free||nb;
+        if(nb){
+          free=true; extras++; score++; fig.runs++; runsThisOver++;
+          notes[log.length]='no-ball';
+          if(target!==null && score>=target){log.push([b,fig,'n']);break;}
+        }else if(free){notes[log.length]='free hit';free=false;}
         // match-ups: his record against this type of bowling, and on top of it his own record against this very bowler (data.h2h), where the two have met enough for it to mean something
         const bType = bowler.type || (bowler.kind === "spin" ? "off spin" : "right-arm pace");
         const type = (p.mu && p.mu[bType]) ? p.mu[bType] : [1, 1], pair = data.h2h?.[p.id]?.[bowler.id], muRun = type[0] * (pair?.[0] ?? 1), muOut = type[1] * (pair?.[1] ?? 1);
@@ -174,6 +216,14 @@ export function createSim(data) {
           const pressure = clamp((need / left * 6 - TUNE.parRate) / 6, -0.5, 1);
           iRun *= 1 + TUNE.chase[0] * pressure; iOut *= 1 + TUNE.chase[1] * pressure;
         }
+        if(modern){
+          const settled=1-Math.exp(-b.balls/10);
+          const rebuild=legal-lastFall<6 && ph!==2 && spare<0;
+          const urgency=target===null?0:clamp(((target-score)*6/(maxOvers*6-legal)-9)/6,-1,1);
+          const intent=.5*spare+.35*urgency+(ph===2?.25:0)-(rebuild?.35:0);
+          iRun*=(second?1.023:1)*clamp(.942+.055*settled+.045*intent+.025*fatigue,.9,1.1);
+          iOut*=(rebuild?.87:1)*clamp(1.065-.10*settled+.12*intent-.025*fatigue,.85,1.2);
+        }
         // class tells: a top batter is hurt less by a bowler-friendly ground, a top bowler less by a flat one
         const batClass = 1 - TUNE.class * clamp(((p.bat ?? 0) - 85) / 14, 0, 1), bowlClass = 1 - TUNE.class * clamp(((bowler.bowl ?? 0) - 85) / 14, 0, 1);
         const gRuns = 1 + (vRuns - 1) * (vRuns < 1 ? batClass : bowlClass), gWkts = 1 + (vWkts - 1) * (vWkts > 1 ? batClass : bowlClass);
@@ -184,12 +234,15 @@ export function createSim(data) {
         const batterRisk=base.out*(p.om??1)*(p.po?.[ph]??1)*gWkts*innF[1]*muOut*iOut/(engineVersion===1?1:b.formMultiplier);
         const bowlerStrength=(bowler.wm??1)*fig.formMultiplier*(bowler.pw?.[ph]??1);
         const dismissal=dismissalChances(batterRisk,bowlerStrength,data.simulation?.extras.runOut??TUNE.runOut);
-        ballsThisOver++; legal++; b.balls++; fig.balls++;
-        if (rand() < dismissal.total) {
+        if(!nb){ballsThisOver++;legal++;fig.balls++;}
+        b.balls++;
+        if (!nb && rand() < dismissal.total*(protectedBall?dismissal.runOutGivenDismissal:1)) {
           wickets++;
-          const runOut = rand() < dismissal.runOutGivenDismissal;
+          const runOut = protectedBall || rand() < dismissal.runOutGivenDismissal;
           if (!runOut) fig.wickets++;
-          b.out = runOut ? "run out" : `b ${bowler.name}`;
+          lastFall=legal;
+          const kind=modern&&!runOut?rand():1;
+          b.out = kind<.68?'caught b '+bowler.name:kind<.75?'lbw b '+bowler.name:kind<.82&&bowler.kind==='spin'?'st b '+bowler.name:runOut ? "run out" : `b ${bowler.name}`;
           log.push([b, fig, runOut ? "R" : "W"]);
           fall.push({ wicket: wickets, score, over: `${over}.${ballsThisOver}`, batter: p.name });
           if (wickets >= maxWickets || next >= order.length) break;
@@ -206,12 +259,19 @@ export function createSim(data) {
           return x;
         });
         // Solve the tilted distribution's mean instead of using a linear approximation.
+        if(modern){
+          const a=style(p);
+          w0[1]*=a[0]**.8;
+          w0[4]*=(a[1]*bs[3])**.75;
+          w0[6]*=(a[2]*bs[4])**.85;
+        }
         const w=runWeights(w0,M*base.mean);
         const total=w.reduce((sum,x)=>sum+x,0);
         let pick = rand() * total, runs = 6;
         for (let i = 0; i < RUNS.length; i++) { pick -= w[i]; if (pick <= 0) { runs = RUNS[i]; break; } }
-        const bye = runs === 0 && rand() < (data.simulation?.extras.legBye ?? TUNE.legBye) / base.runs[0] ? 1 : 0;   // only off a ball the batter did not score from
-        log.push([b, fig, bye ? "b" : String(runs)]);
+        const bye = !nb && runs === 0 && rand() < (data.simulation?.extras.legBye ?? TUNE.legBye) / base.runs[0] ? 1 : 0;   // only off a ball the batter did not score from
+        if(bye && modern)notes[log.length]=rand()<.15?'bye':'leg bye';
+        log.push([b, fig, nb?'n'+runs:bye ? "b" : String(runs)]);
         score += runs + bye; b.runs += runs; fig.runs += runs; runsThisOver += runs + bye;
         if (runs === 4) b.fours++; if (runs === 6) b.sixes++;
         if ((runs + bye) % 2) [striker, other] = [other, striker];
@@ -224,42 +284,64 @@ export function createSim(data) {
     const batting = B.filter((b,index) => b.balls || b.out || index===striker || index===other || log.some(row=>row[0]===b)), bowling = [...W.values()];
     // codes: "0".."6" runs off the bat, "w" wide, "b" leg bye, "W" wicket, "R" run out; batter and bowler are indexes into the lists below
     return { team: bat.name, score, wickets, balls: legal, overs: `${Math.floor(legal / 6)}.${legal % 6}`,
-             batting, bowling, fall, byOver: overs, log: log.map(([b, f, c]) => [batting.indexOf(b), bowling.indexOf(f), c]) };
+             ...(modern?{notes}:{}), batting, bowling, fall, byOver: overs, log: log.map(([b, f, c]) => [batting.indexOf(b), bowling.indexOf(f), c]) };
   }
 
   function match({ home, away, venue, seed = 1, engineVersion=SIMULATION_VERSION }) {
-    if(![1,SIMULATION_VERSION].includes(engineVersion))throw new Error('Unsupported simulation version.');
+    if(![1,2,SIMULATION_VERSION].includes(engineVersion))throw new Error('Unsupported simulation version.');
     const rand = rng(seed);
     const forms=engineVersion===1?undefined:new Map();
     const v = venue ? data.venues[venue] : null;
     if (venue && !v) throw new Error(`unknown venue ${venue}`);
-    const a = sides(home), b = sides(away);
+    const a = sides(home,engineVersion), b = sides(away,engineVersion);
     const tossWinner = rand() < 0.5 ? a : b;
     // team.toss: "bat" or "bowl" is that side's standing call if it wins the toss; without one the captain goes by the ground's history
     const byGround = rand() < (v ? v.scores.toss_field_first_pct / 100 : 0.6), fieldFirst = tossWinner.toss ? tossWinner.toss === "bowl" : byGround;
     const first = (tossWinner === a) === fieldFirst ? b : a, chasing = first === a ? b : a;
     // the surface on the day: above 1 is a flat pitch (more runs, fewer wickets), below 1 helps the bowlers
-    const pitch = Math.exp(TUNE.pitchOfTheDay * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
+    const pitch = Math.exp((engineVersion===3?Math.min(.055,TUNE.pitchOfTheDay):TUNE.pitchOfTheDay) * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
     // above 0 the surface is drier and helps spin (spinners cheaper and more dangerous, quicks the opposite); below 0 it has more in it for pace
     const lean = TUNE.pitchLean * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
     const pitchReport = (pitch > 1.05 ? "a flat pitch, full of runs" : pitch < 0.95 ? "a pitch with plenty for the bowlers" : "a typical pitch for this ground")
       + (lean > 0.04 ? ", drier than usual and turning" : lean < -0.04 ? ", with a tinge of green for the quicks" : "");
     const one = innings({ bat: first, bowl: chasing, venue: v, rand, pitch, lean, engineVersion, forms });
     const two = innings({ bat: chasing, bowl: first, venue: v, rand, target: one.score + 1, second: true, pitch, lean, engineVersion, forms });
+    const impacts=engineVersion===3?[first,chasing].map(t=>{
+      const battingFirst=t===first;
+      const active=battingFirst?t.batting:t.bowling, after=battingFirst?t.bowling:t.batting;
+      const diff=(x,y)=>x.find(p=>!y.some(q=>q.key===p.key));
+      const out=diff(active,after),incoming=diff(after,active);
+      return {team:t.name,out:out.name,in:incoming.name,outKey:out.key,inKey:incoming.key,active:after.map(p=>p.key)};
+    }):null;
     let winner, result, superOver = null;
     if (two.score > one.score) { winner = chasing.name; result = `${winner} won by ${10 - two.wickets} wicket${10 - two.wickets === 1 ? "" : "s"} with ${120 - two.balls} ball${120 - two.balls === 1 ? "" : "s"} left`; }
     else if (two.score < one.score) { winner = first.name; result = `${winner} won by ${one.score - two.score} run${one.score - two.score === 1 ? "" : "s"}`; }
     else {   // tie: one-over eliminators until someone wins
+      let left=chasing,right=first;
+      const excluded=new Set(), previous=new Map();
+      const decider=t=>{
+        if(engineVersion!==3)return t;
+        const active=t===first?t.bowling:t.batting;
+        return {...t,batting:active.filter(p=>!excluded.has(p)).sort((a,b)=>b.rm*b.pr[2]-a.rm*a.pr[2]),
+          bowling:active.filter(p=>previous.get(t)!==p).sort((a,b)=>(b.bowl??0)-(a.bowl??0))};
+      };
       for (;;) {
-        const s1 = innings({ bat: chasing, bowl: first, venue: v, rand, maxOvers: 1, maxWickets: 2, engineVersion, forms });
-        const s2 = innings({ bat: first, bowl: chasing, venue: v, rand, maxOvers: 1, maxWickets: 2, target: s1.score + 1, engineVersion, forms });
-        superOver = { [chasing.name]: s1.score, [first.name]: s2.score };
-        if (s1.score !== s2.score) { winner = s2.score > s1.score ? first.name : chasing.name; break; }
+        const x=decider(left),y=decider(right);
+        if(x.batting.length<2||y.batting.length<2)throw Error('Super Over batting exhausted');
+        const s1 = innings({ bat: x, bowl: y, venue: v, rand, maxOvers: 1, maxWickets: 2, engineVersion, forms });
+        const s2 = innings({ bat: y, bowl: x, venue: v, rand, maxOvers: 1, maxWickets: 2, target: s1.score + 1, engineVersion, forms });
+        superOver = { [left.name]: s1.score, [right.name]: s2.score };
+        if (s1.score !== s2.score) { winner = s2.score > s1.score ? right.name : left.name; break; }
+        if(engineVersion===3){
+          for(const inn of [s1,s2])for(const b of inn.batting)if(b.out)excluded.add(b.player);
+          previous.set(left,x.bowling[0]);previous.set(right,y.bowling[0]);
+          [left,right]=[right,left];
+        }
       }
       result = `Match tied; ${winner} won the Super Over`;
     }
     const best=playerOfMatch({innings:[one,two],winner});
-    return { venue: venue ?? "neutral", seed, pitch: pitchReport, toss: `${tossWinner.name} won the toss and chose to ${fieldFirst ? "field" : "bat"}`,
+    return { ...(impacts?{impacts}:{}), venue: venue ?? "neutral", seed, pitch: pitchReport, toss: `${tossWinner.name} won the toss and chose to ${fieldFirst ? "field" : "bat"}`,
              innings: [one, two], winner, result, superOver, playerOfMatch: { name: best.name, team: best.team }, ...(engineVersion===1?{}:{engineVersion}) };
   }
 

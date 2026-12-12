@@ -4,7 +4,8 @@ import { shifts } from "../app/rules.mjs";
 import { createSeason } from "../sim/league.mjs";
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-const data = JSON.parse(fs.readFileSync(new URL("../sim/data.json", import.meta.url), "utf8"));
+// New rooms already supply every selected card and the shared match tables.
+const data = input.context ? {...input.context, cards:{}} : JSON.parse(fs.readFileSync(new URL("../sim/data.json", import.meta.url), "utf8"));
 Object.assign(data.cards, input.cards || {});
 const sim = createSim(data);
 for (const team of input.teams) {

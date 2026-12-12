@@ -19,7 +19,7 @@ export function writePlayback(storage, checkpoint) {
 
 export function validSavedGame(s, data, packs) {
   if (!s || typeof s !== 'object' || Array.isArray(s) || (s.saveVersion != null && s.saveVersion !== 1)) return false;
-  if(s.engineVersion!=null && ![1,2].includes(s.engineVersion))return false;
+  if(s.engineVersion!=null && ![1,2,3].includes(s.engineVersion))return false;
   if (!['draft', 'squad', 'season', 'match'].includes(s.screen)) return false;
   const keys = xs => Array.isArray(xs) && xs.every(k => typeof k === 'string' && data.cards[k]);
   if (s.auctionTeams) {

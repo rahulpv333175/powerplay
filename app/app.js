@@ -224,11 +224,14 @@ function playerCard(c, { i = 0, why = null, action = null, hideRating = false } 
 // ---------- helpers for the home page and the reference pages ----------
 const teamTile = t => { const cs = data.teams[t].map(card), v = Object.values(data.venues).find(x => x.home === t);
   return `<button class="teamtile" data-action="official-roster" data-team="${esc(t)}" style="--a:${side(t).a};--b:${side(t).b}">${badge(t, true)}<b>${place(t)}</b><span class="num">${data.officialSquads2026?.[t]?.length ?? 0} players · 2026</span><span>${esc(v.name.split(",")[0])}</span></button>`; };
-const topCards = n => Object.keys(data.cards).map(card).filter(c => c.overall != null).sort((a, b) => b.overall - a.overall || b.runs + 20 * b.wkts - a.runs - 20 * a.wkts).slice(0, n);
+const topCards = n => Object.keys(data.cards).filter(k => data.cards[k].overall != null).sort((x,y)=>{
+  const a=data.cards[x], b=data.cards[y];
+  return b.overall-a.overall || b.runs+20*b.wkts-a.runs-20*a.wkts;
+}).slice(0,n).map(card);
 function playerGrid() {
   const q = (state.pq ?? "").trim().toLowerCase(), f = FILTERS[state.pf ?? "all"][1];
-  const found = Object.keys(data.cards).map(card).filter(c => c.overall != null && f(c) && (!state.pstyle || c.styles.includes(state.pstyle)) && (!q || full(c).toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.aliases || []).some(a => a.toLowerCase().includes(q))))
-    .sort((a, b) => b.overall - a.overall || b.season - a.season).slice(0, 40);
+  const found = Object.keys(data.cards).filter(key => { const c=data.cards[key]; return c.overall != null && f(c) && (!state.pstyle || c.styles?.includes(state.pstyle)) && (!q || full(c).toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.aliases || []).some(a => a.toLowerCase().includes(q))); })
+    .sort((a,b)=>data.cards[b].overall-data.cards[a].overall || data.cards[b].season-data.cards[a].season).slice(0,40).map(card);
   return found.map((c, i) => playerCard(c, { i, action: "peek" })).join("") || '<p class="muted">Nobody by that name. Check the spelling, or try a surname.</p>';
 }
 
@@ -552,7 +555,7 @@ function reviewSheet(matches) {
 function scorecard(m) {
   whyMatch = m;
   const motm = m.playerOfMatch?.name || playerOfMatch(m)?.name;
-  const tableFor = inn => `<div class="stack"><div class="scroll"><table><thead><tr><th class="l">${esc(label(inn.team))} ${inn.score}/${inn.wickets} (${inn.overs})</th><th class="l"></th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
+  const tableFor = inn => `<div class="stack">${(m.impacts??[]).filter(t=>t.team===inn.team).map(t=>`<small>Impact at innings break · ${esc(t.in)} in for ${esc(t.out)}</small>`).join("")}<div class="scroll"><table><thead><tr><th class="l">${esc(label(inn.team))} ${inn.score}/${inn.wickets} (${inn.overs})</th><th class="l"></th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
       ${inn.batting.map(x => `<tr><td class="l">${esc(x.player?.name ?? x.name)}</td><td class="l muted">${esc(x.out ?? "not out")}</td><td><b>${x.runs}</b></td><td>${x.balls}</td><td>${x.fours}</td><td>${x.sixes}</td></tr>`).join("")}</tbody></table></div>
     <div class="scroll"><table><thead><tr><th class="l">Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
       ${inn.bowling.map(x => `<tr><td class="l">${esc(x.player?.name ?? x.name)}</td><td>${Math.floor(x.balls / 6)}${x.balls % 6 ? "." + x.balls % 6 : ""}</td><td>${x.runs}</td><td><b>${x.wickets}</b></td></tr>`).join("")}</tbody></table></div></div>`;
@@ -628,7 +631,7 @@ function playback() {
   if (playingMatch !== m) { playingMatch = m; redrawPlayback = null; state.matchPaused = false; }
   const inn = m.innings.map(x => ({ src: x, team: x.team, kit: kit(x.team), score: 0, wkts: 0, legal: 0, crease: [0, 1], next: 2, over: [], bars: [], overRuns: 0, overWk: 0, part: [0, 0], lastWkt: "",
     bat: x.batting.map(b => ({ name: nm(b), runs: 0, balls: 0, fours: 0, sixes: 0 })), bowl: x.bowling.map(b => ({ name: nm(b), balls: 0, runs: 0, wickets: 0 })) }));
-  const events = m.innings.flatMap((x, i) => [...x.log.map(([b, w, c]) => ({ i, b, w, c })), { i, end: true }]);
+  const events = m.innings.flatMap((x, i) => [...x.log.map(([b, w, c],j) => ({ i, b, w, c, note:x.notes?.[j] })), { i, end: true }]);
   const playbackKey = JSON.stringify([state.o?.code ?? state.seasonSeed, m.stage, m.home, m.away, m.innings.map(i => [i.score, i.wickets])]);
   let checkpoint;
   try { checkpoint=readPlayback(localStorage,playbackKey,events.length); } catch {}
@@ -652,13 +655,21 @@ function playback() {
     if (s.overDone) { s.over = []; s.overRuns = 0; s.overWk = 0; s.overDone = false; }
     const bat = s.bat[e.b], bowl = s.bowl[e.w], c = e.c, was = { score: s.score, stand: s.part[0] }, team = label(s.team);
     s.bowler = e.w;
-    if (c === "w") { s.score++; bowl.runs++; s.overRuns++; s.part[0]++; s.over.push("wd"); }
+    const nb=c.startsWith("n");
+    if(nb){
+      const runs=Number(c.slice(1));
+      s.score+=1+runs; bowl.runs+=1+runs; s.overRuns+=1+runs; s.part[0]+=1+runs;
+      bat.runs+=runs; if(c.length>1)bat.balls++;
+      if(runs===4)bat.fours++;
+      if(runs===6)bat.sixes++;
+      s.over.push("nb"+(runs||"")); s.striker=e.b;
+    }else if (c === "w") { s.score++; bowl.runs++; s.overRuns++; s.part[0]++; s.over.push("wd"); }
     else {
       s.legal++; bat.balls++; bowl.balls++; s.part[1]++; s.striker = e.b;
       if (c === "W" || c === "R") {
         s.wkts++; s.overWk++; s.over.push("W"); if (c === "W") bowl.wickets++;
         s.lastWkt = `${bat.name} ${bat.runs} (${bat.balls})`;
-        flash = { big: "WICKET", sub: `${bat.name} ${c === "R" ? "run out" : "b " + short(bowl.name)} ${bat.runs} (${bat.balls})`, cls: "wkt" };
+        flash = { big: "WICKET", sub: `${bat.name} ${s.src.batting[e.b].out ?? "out"} ${bat.runs} (${bat.balls})`, cls: "wkt" };
         s.crease = s.crease.map(x => (x === e.b ? s.next++ : x)); s.part = [0, 0]; was.stand = 0;
         if (c === "W") {   // the bowler's hauls, and three in three balls
           bowl.run = (bowl.run ?? 0) + 1;
@@ -669,7 +680,7 @@ function playback() {
           const d = duel(who(s.team, bat.name) ?? {}, who(inn[1 - e.i].team, bowl.name) ?? {}, data.h2h);
           if (d?.edge === "bowler") mile("GOT HIM AGAIN", `${bowl.name} has ${short(bat.name)}'s number. In real matches: ${d.record}`, `${short(bowl.name)} got ${short(bat.name)}`);
         } else bowl.run = 0;
-      } else if (c === "b") { s.score++; s.overRuns++; s.part[0]++; s.over.push("lb"); }
+      } else if (c === "b") { s.score++; s.overRuns++; s.part[0]++; s.over.push(e.note==="bye"?"b":"lb"); }
       else {
         const runs = +c;
         s.score += runs; bat.runs += runs; bowl.runs += runs; s.overRuns += runs; s.part[0] += runs; s.over.push(runs ? c : "•");
@@ -684,8 +695,8 @@ function playback() {
       if (s.legal % 6 === 0 && s.overRuns === 0 && !s.over.includes("wd")) mile("MAIDEN", `${bowl.name} ${Math.floor(bowl.balls / 6)}–${bowl.runs}–${bowl.wickets}`, `${short(bowl.name)} maiden`, true);
       if (s.legal % 6 === 0) { s.bars.push({ runs: s.overRuns, wk: s.overWk }); s.overDone = true; }
     }
-    const n = c === "w" ? s.legal : s.legal - 1;
-    lines.unshift(`${Math.floor(n / 6)}.${n % 6 + 1} ${short(bowl.name)} to ${short(bat?.name ?? "")}, ${SAY[c]}`);
+    const n = nb || c === "w" ? s.legal : s.legal - 1;
+    lines.unshift(`${Math.floor(n / 6)}.${n % 6 + 1} ${short(bowl.name)} to ${short(bat?.name ?? "")}, ${nb?"no-ball + "+Number(c.slice(1)):e.note==="bye"?"bye":c==="W"?s.src.batting[e.b].out:SAY[c]}${e.note==="free hit"?" (free hit)":""}`);
     flash ??= { big: s.over.at(-1) === "•" ? "0" : s.over.at(-1), sub: lines[0], cls: "" };
     if (flash.cls === "mile") [lines[0], lines[1]] = [lines[1], lines[0]];   // the ball first, then what it brought up
   }
@@ -777,11 +788,17 @@ async function ensureAuction() {
 }
 
 // ---------- actions ----------
+function seasonEngine(teams){
+  if(state.engineVersion!==3)return sim;
+  const keys=teams.flatMap(t=>[...t.players,...(t.away?.players??[])]);
+  state.matchInputs??=structuredClone({cards:Object.fromEntries(keys.map(k=>[k,data.cards[k]])),tuning:TUNE});
+  return createSim({...data,cards:state.matchInputs.cards},state.matchInputs.tuning);
+}
 function buildSeason() {
   if (state.auctionTeams) {
     const teams = state.auctionTeams;
     soloTeams = Object.fromEntries(teams.map(t => [t.name, t]));
-    live = createSeason(sim, teams, { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
+    live = createSeason(seasonEngine(teams), teams, { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
     for (let i = 0; i < state.played; i++) live.playNext();
     return;
   }
@@ -790,7 +807,7 @@ function buildSeason() {
     away: { players: awaySlots, shift: shifts(awaySlots.map(card)), toss: state.toss?.away } };
   const others = state.opponents.map(name => ({ name, players: data.teams[name], venue: Object.values(data.venues).find(v => v.home === name).name }));
   soloTeams = Object.fromEntries([me, ...others].map(t => [t.name, t]));
-  live = createSeason(sim, [me, ...others], { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
+  live = createSeason(seasonEngine([me,...others]), [me, ...others], { seed: state.seasonSeed, engineVersion: state.engineVersion??1 });
   for (let i = 0; i < state.played; i++) live.playNext();   // the same seed replays the same season
 }
 function playOne() {
@@ -851,7 +868,7 @@ const actions = {
     state.name = club?.team ?? state.name ?? "My XI";
     if (names.includes(state.name)) state.name += " XI";
     state.opponents = names.filter((_, i) => i !== rest);   // nine of the ten all-time XIs; one sits the season out
-    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), engineVersion: SIMULATION_VERSION, played: 0, last: null, statisticsExpanded: {} });
+    Object.assign(state, { screen: "season", tab: "match", seasonSeed: Math.floor(Math.random() * 2 ** 31), engineVersion: SIMULATION_VERSION, matchInputs:null, played: 0, last: null, statisticsExpanded: {} });
     buildSeason();
   },
   tab(el) { state.tab = el.dataset.t; },
@@ -1076,14 +1093,24 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener('pagehide', () => savePlayback());
 
-// cards lean towards the pointer
+// Coalesce pointer and search work to the display refresh rate.
+let tiltFrame, searchFrame;
 if (!reduced && matchMedia("(hover: hover)").matches) document.addEventListener("pointermove", e => {
   const el = e.target.closest?.("button.fc"); if (!el) return;
+  cancelAnimationFrame(tiltFrame);
+  tiltFrame=requestAnimationFrame(()=>{
+  if(!el.isConnected || !el.matches(":hover"))return;
   const r = el.getBoundingClientRect();
   el.style.setProperty("--rx", `${((e.clientY - r.top) / r.height - 0.5) * -12}deg`); el.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`);
+  });
 });
 document.addEventListener("input", e => {   // the player search filters as you type, without losing your place in the box
-  if (e.target.id === "p-q") { state.pq = e.target.value; document.getElementById("p-grid").innerHTML = playerGrid(); }
+  if (e.target.id === "p-q") { state.pq = e.target.value;
+    cancelAnimationFrame(searchFrame);
+    searchFrame=requestAnimationFrame(()=>{
+      const grid=document.getElementById("p-grid");
+      if(grid)grid.innerHTML=playerGrid();
+    }); }
 });
 addEventListener("hashchange", () => {
   if (location.hash === "#admin" && admin) { admin.actions["admin-open"](); render(); }

@@ -44,10 +44,12 @@ class ParallelSimulation(unittest.TestCase):
         return self.service.view(self.r, self.service.sessions[self.ids[who]['token']]['id'])
 
     def test_engine_version_survives_restart_and_preserves_cached_matches(self):
-        for version in (1, 2):
+        for version in (1, 2, 3):
             with self.subTest(version=version):
                 self.room()
-                self.assertEqual(self.r['engineVersion'], 2, 'New seasons use the current engine')
+                self.assertEqual(self.r['engineVersion'], 3, 'New seasons use the current engine')
+                if version == 2:
+                    self.r['engineVersion']=self.r['season']['restore']['engineVersion']=2
                 if version == 1:
                     self.r.pop('engineVersion')
                     self.r['season']['restore'].pop('engineVersion', None)
@@ -66,6 +68,22 @@ class ParallelSimulation(unittest.TestCase):
         if step is None:
             step = self.view(who).get('seasonStep', 0)
         return self.service.act(self.code, {'token': self.ids[who]['token'], 'action': {'type': 'next', 'expectedStep': step, 'all': all}})
+
+    def test_idle_history_wakes_once_for_parallel_readers(self):
+        self.room()
+        self.play()
+        expected = copy.deepcopy(self.r['matches'])
+        for player in self.r['players']:
+            player['lastSeen'] = 0
+        self.r['updatedAt'] = 0
+        self.service._cool_history(self.r)
+        self.assertNotIn('matches', self.r)
+        self.assertTrue(self.service.my_rooms(self.ids[0])['rooms'])
+        self.assertNotIn('matches', self.r)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(self.play, (1,2,3)))
+        self.assertEqual(self.r['matches'],expected)
+        self.assertEqual(self.view(1)['season']['last'],expected)
 
     def test_ten_parallel_phones_generate_only_one_matchday(self):
         self.room(10)

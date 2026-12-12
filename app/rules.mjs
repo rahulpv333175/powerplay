@@ -104,6 +104,8 @@ export function blockReason(card, lineup) {
   return canFinish(put(lineup, free[0], card)) === "keeper" ? "Keep a batting or Impact place free for a wicketkeeper" : "This placement would leave too few places for five bowlers";
 }
 
+const packSources = new WeakMap();
+
 // every team-season that can be dealt, with its pickable cards (best first)
 export function packs(cards) {
   const out = new Map();
@@ -113,15 +115,24 @@ export function packs(cards) {
     if (key !== canonical && cards[canonical]?.team === c.team) continue;
     const id = `${c.team}|${c.season}`;
     if (!out.has(id)) out.set(id, { id, team: c.team, season: c.season, cards: [] });
-    out.get(id).cards.push({ key, ...c, styles:c.styles || [] });
+    out.get(id).cards.push(key);
   }
-  for (const p of out.values()) p.cards.sort((a, b) => b.overall - a.overall);
+  // Keep only keys until a pack is actually viewed. Avoid retaining a second
+  // catalog when deal() scans many packs for a legal pick.
+  for (const p of out.values()) {
+    const keys = p.cards.sort((a,b) => cards[b].overall - cards[a].overall);
+    packSources.set(p, keys.map(key => cards[key]));
+    Object.defineProperty(p, 'cards', {
+      enumerable: true,
+      get: () => keys.map(key => ({key, ...cards[key], styles:cards[key].styles || []}))
+    });
+  }
   return [...out.values()];
 }
 
 // a pack not seen yet in this draft that offers at least one legal pick (lineup: the twelve places so far)
 export function deal(all, used, squad, random = Math.random) {
-  const fresh = all.filter(p => !used.includes(p.id) && p.cards.some(c => !blockReason(c, squad)));
+  const fresh = all.filter(p => !used.includes(p.id) && (packSources.get(p) ?? p.cards).some(c => !blockReason(c, squad)));
   if (!fresh.length) throw new Error("No remaining squad offers a legal pick.");
   return fresh[Math.min(fresh.length-1,Math.floor(random()*fresh.length))];
 }
